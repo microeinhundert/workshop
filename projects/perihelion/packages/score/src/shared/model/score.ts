@@ -1,4 +1,4 @@
-import { MOST_ACTS, MOST_PRESETS, MOST_STORED_DRAWINGS } from '@microeinhundert/perihelion-remote-control';
+import { MOST_ACTS, MOST_PRESETS, MOST_STORED_DRAWINGS, TrackId } from '@microeinhundert/perihelion-remote-control';
 import { Schema, Tuple } from 'effect';
 
 import { actOf } from '#src/shared/model/act.ts';
@@ -14,7 +14,6 @@ import { Song } from '#src/shared/model/song.ts';
 import { STAGE_PARTS } from '#src/shared/model/stage-parts.ts';
 import { storedPositionOf } from '#src/shared/model/stored-position.ts';
 import { lookRefusals, positionRefusals, storedRefusals } from '#src/shared/model/stored-references.ts';
-import { TrackId } from '#src/shared/model/track-id.ts';
 
 /**
  * The version of the format of a Score.

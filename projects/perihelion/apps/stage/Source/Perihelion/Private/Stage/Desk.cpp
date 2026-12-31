@@ -34,11 +34,24 @@ namespace Perihelion
 		{
 			return bIsAnyHeld ? EPerihelionControlSource::Programmer : EPerihelionControlSource::Playback;
 		}
+
+		/**
+		 * What the stage plays at a moment.
+		 */
+		EPerihelionPhase PhaseOf(const FShowMoment& Moment)
+		{
+			if (Moment.IsOver())
+			{
+				return EPerihelionPhase::Over;
+			}
+
+			return Moment.IsOpening() ? EPerihelionPhase::Opening : EPerihelionPhase::Show;
+		}
 	}
 
 	FDesk::FDesk(TSharedRef<const IScoreSource> InScore) : Playback(InScore), Programmer(MoveTemp(InScore))
 	{
-		const FDeviceSeconds Start(Transport.Seconds);
+		const FDeviceSeconds Start(Stands.Seconds);
 		HeadTargets.SetNum(FixtureCount);
 		Asked = MakeUnique<FShowFrame>();
 		TargetAt(Now(), Start);
@@ -50,21 +63,23 @@ namespace Perihelion
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
 	{
-		const double Seconds = Command.Seconds ? Playback.Wrapped(*Command.Seconds) : Transport.Seconds;
-		const bool bIsJump = Command.Seconds && (OpeningSeconds || Seconds != Transport.Seconds);
+		const FShowMoment Wanted = StartsOver(Command) ? FShowMoment() : Playback.MomentInShow({}, Command.Seconds.Get(Stands.Seconds));
+		const bool bIsElsewhere = Stands.IsOver() ? !Wanted.IsOver() : Stands.OpeningSeconds || Wanted.IsOver() || Wanted.Seconds != Stands.Seconds;
+		const bool bIsJump = bIsElsewhere && (Command.Seconds || StartsOver(Command));
 		bIsFrozen = false;
 		bWaitsToPlay = false;
-		Transport = {.Seconds = Seconds, .bIsPlaying = Command.bIsPlaying, .Rate = Command.Rate.Get(Transport.Rate)};
+		Transport = {.bIsPlaying = Command.bIsPlaying, .Rate = Command.Rate.Get(Transport.Rate)};
 
 		if (bIsJump)
 		{
-			OpeningSeconds.Reset();
+			StandAt(Wanted);
 			bIsNameDue = false;
 			++JumpCount;
 			PreRoll();
 		}
 		else
 		{
+			Transport.bIsPlaying &= !Stands.IsOver();
 			Retarget();
 		}
 
@@ -72,18 +87,46 @@ namespace Perihelion
 		++Changes;
 	}
 
-	void FDesk::PlayScore(TSharedRef<const IScoreSource> Score)
+	bool FDesk::StartsOver(const FPerihelionTransport& Command) const
+	{
+		return Stands.IsOver() && Command.bIsPlaying && !Command.Seconds;
+	}
+
+	void FDesk::StandAt(const FShowMoment& Moment)
+	{
+		// What fell in the dark after a show is not in the air of the next.
+		if (Stands.IsOver() && !Moment.IsOver())
+		{
+			Confetti.Clear();
+		}
+
+		Stands = Moment;
+		Transport.bIsPlaying &= !Stands.IsOver();
+	}
+
+	void FDesk::PlayScore(TSharedRef<const IScoreSource> Score, const TOptional<double> ForSeconds)
 	{
 		const double Before = BeatNow();
-		Playback.Play(Score);
-		const FShowMoment Moment = Playback.Within(Now());
-		Transport.Seconds = Moment.Seconds;
-		OpeningSeconds = Moment.OpeningSeconds;
+		const FShowMoment Stood = Now();
+		// The score that plays already goes on in its round once its track is gone, so the light stays as it is.
+		const bool bGoesOn = !ForSeconds && Playback.IsOf(*Score);
+		Playback.Play(Score, ForSeconds);
+
+		if (Stood.IsOver())
+		{
+			Programmer.PlayOver(MoveTemp(Score), Before, Before);
+			LookAheadAnew();
+			++Changes;
+
+			return;
+		}
+
+		StandAt(bGoesOn ? Playback.MomentAt(Stood, Stood.Position()) : Playback.Within(Stood));
 		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow());
 		Confetti.Clear();
 
 		// The opening's sound is the same under every score, and a jump would silence it.
-		if (!OpeningSeconds)
+		if (!Stands.OpeningSeconds)
 		{
 			++JumpCount;
 		}
@@ -325,13 +368,18 @@ namespace Perihelion
 
 	void FDesk::NextAct()
 	{
-		JumpTo({.Seconds = Playback.Wrapped(Playback.NextActAfter(Now()) + NextActEntrySeconds)});
+		if (Stands.IsOver())
+		{
+			Transport.bIsPlaying = bIsWarningGiven;
+			bWaitsToPlay = !bIsWarningGiven;
+		}
+
+		JumpTo({.Seconds = Playback.Wrapped(Playback.IntoActAfter(Now(), NextActEntrySeconds))});
 	}
 
 	void FDesk::JumpTo(const FShowMoment& Moment)
 	{
-		Transport.Seconds = Moment.Seconds;
-		OpeningSeconds = Moment.OpeningSeconds;
+		StandAt(Moment);
 		bIsNameDue = false;
 		++JumpCount;
 		PreRoll();
@@ -364,6 +412,12 @@ namespace Perihelion
 		const bool bWereDevicesShowing = !bIsShowMoving && EffectDevices::IsAnyShowing(AgedDevices(Firings.Latest(), Heads.ClockAt(SinceStep)));
 		const double Moved = bIsShowMoving ? MoveOn(World) : World;
 
+		if (!bIsShowMoving && Stands.IsOver() && World > 0.0)
+		{
+			Stands.OverSeconds += World;
+			++Changes;
+		}
+
 		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's
 		// heads do not depend on the frames that led to it. The show is sampled at its own steps, so a
 		// cue on one of them starts there whatever rounding the frames before it left; a hold that
@@ -389,9 +443,13 @@ namespace Perihelion
 			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving || bAreExposuresMoving;
 		}
 
-		if (bIsShowMoving)
+		if (bIsShowMoving || Stands.IsOver())
 		{
 			TakeDevices(false);
+		}
+
+		if (bIsShowMoving)
+		{
 			bHasShowRun |= Moved > 0.0;
 
 			// A picture that comes in as the opening plays waits for the show's first beat too.
@@ -420,8 +478,7 @@ namespace Perihelion
 		const double InOpening = Before.IsOpening() ? FMath::Min(World, Opening::LengthSeconds - Before.Position()) : 0.0;
 		const double Moved = InOpening + (World - InOpening) * Transport.Rate;
 		const FShowMoment After = Playback.MomentAt(Before, Before.Position() + Moved);
-		Transport.Seconds = After.Seconds;
-		OpeningSeconds = After.OpeningSeconds;
+		StandAt(After);
 		constexpr double NameSeconds = Opening::NameBeat * 60.0 / Opening::Tempo;
 		bIsNameDue |= Before.IsOpening() && Before.Position() < NameSeconds && After.Position() >= NameSeconds;
 		++Changes;
@@ -441,7 +498,12 @@ namespace Perihelion
 
 	double FDesk::Seconds() const
 	{
-		return Transport.Seconds;
+		return Stands.Seconds;
+	}
+
+	double FDesk::Rate() const
+	{
+		return Transport.Rate;
 	}
 
 	const FPerihelionViewCommand& FDesk::View() const
@@ -506,9 +568,11 @@ namespace Perihelion
 		const bool bIsOpening = Moment.IsOpening();
 
 		FPerihelionStageState State;
-		State.Phase = bIsOpening ? EPerihelionPhase::Opening : EPerihelionPhase::Show;
+		State.Phase = PhaseOf(Moment);
 		State.OpeningSecondsLeft = bIsOpening ? Opening::LengthSeconds - Moment.Position() : 0.0;
-		State.Seconds = Transport.Seconds;
+		// A track that was taken up in the dark after another is over with that one.
+		State.Seconds = Moment.IsOver() ? Playback.LengthSeconds() : Moment.Seconds;
+		State.LengthSeconds = Playback.LengthSeconds();
 		State.bIsPlaying = Transport.bIsPlaying;
 		State.Rate = Transport.Rate;
 		State.Tempo = Clock.Tempo;
@@ -542,19 +606,19 @@ namespace Perihelion
 
 	double FDesk::BeatNow() const
 	{
-		return ShowStateAt({.Seconds = Transport.Seconds}).Clock.Beat;
+		return ShowStateAt(Stands.IsOver() ? Stands : FShowMoment{.Seconds = Stands.Seconds}).Clock.Beat;
 	}
 
 	FShowMoment FDesk::Now() const
 	{
-		return {.Seconds = Transport.Seconds, .OpeningSeconds = OpeningSeconds};
+		return Stands;
 	}
 
 	double FDesk::AmbientSeconds() const
 	{
 		const FShowMoment Moment = Now();
 
-		return Moment.IsOpening() ? Playback.Wrapped(Moment.Position() - Opening::LengthSeconds) : Moment.Seconds;
+		return Moment.IsOpening() ? Playback.InScore(Moment.Position() - Opening::LengthSeconds) : Moment.SinceStart();
 	}
 
 	FStringView FDesk::Announcement() const
@@ -649,7 +713,7 @@ namespace Perihelion
 			return Forecaster.Forecast();
 		}
 
-		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step, bIsRinging))
+		if (const int32 Step = ShowSteps::Nearest(Stands.Seconds); !Pictures || !Pictures->Serves(Step, bIsRinging))
 		{
 			Pictures = MakeShared<FPicturesAhead>(Programmer, Playback, From, Transport.Rate);
 		}
@@ -729,7 +793,7 @@ namespace Perihelion
 			Firings.Rebuild(Devices, Moment, Clock, DevicesAt);
 			bHasShowRun = false;
 
-			if (Confetti.IsJump(Moment.Seconds, Playback.LengthSeconds()))
+			if (Confetti.IsJump(Moment.SinceStart(), Playback.LengthSeconds()))
 			{
 				Confetti.Clear();
 			}
@@ -739,7 +803,7 @@ namespace Perihelion
 			Firings.Follow(Devices, Moment, Clock, DevicesAt);
 		}
 
-		Confetti.Follow(Devices.Confetti, Moment.Seconds, Clock);
+		Confetti.Follow(Devices.Confetti, Moment.SinceStart(), Clock);
 	}
 
 	FEffectDevicesState FDesk::AgedDevices(FEffectDevicesState Devices, const FDeviceSeconds DeviceSeconds) const
@@ -786,7 +850,8 @@ namespace Perihelion
 		Programmer.RunUpTo(BeatNow());
 		ParallelFor(Run.Num(), [this, &Run, &Moment, First](const int32 Step) {
 			const double Clock = MomentOf(First + Step);
-			Run[Step] = AskedAt(Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
+			// Nothing leads up to the end: the stage stands dark there, and no head still shines from a step before it.
+			Run[Step] = AskedAt(Moment.IsOver() ? Moment : Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
 		});
 		Programmer.RunUpTo({});
 

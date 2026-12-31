@@ -55,16 +55,25 @@ namespace Perihelion
 		/**
 		 * Sets whether and how fast the show plays, and jumps to a moment where it is given one, which ends the
 		 * opening. Without a moment, the opening or the show holds where it is or plays on from there, and without a
-		 * rate it keeps the one it has. A moment the show stands at already is no jump.
+		 * rate it keeps the one it has. A moment the show stands at already is no jump. At the end of a show with a
+		 * track it stands, whatever is asked, and one that is over is played from its start again (`StartsOver`).
 		 */
 		void SetTransport(const FPerihelionTransport& Command);
 
 		/**
-		 * Plays another score from now on, as a desk made with it plays it at this moment: standing,
-		 * playing, frozen or in the opening as before, at the same moment, or at the score's end
-		 * where it is over by then. The View, the flashes and all the programmer holds stay.
+		 * Whether a command for the transport plays a show that is
+		 * over again: one that has it play and names no moment.
 		 */
-		void PlayScore(TSharedRef<const IScoreSource> Score);
+		bool StartsOver(const FPerihelionTransport& Command) const;
+
+		/**
+		 * Plays another score from now on, over and over or for the seconds of a track, in which it goes round, as a
+		 * desk made with it plays it at this moment: standing, playing, frozen or in the opening as before, at the
+		 * same moment, or at the show's end where it is over by then. The score that plays already goes on in its
+		 * round once it has no track. The View, the flashes and all the programmer holds stay, and so does the dark
+		 * after a show that is over, until something is played.
+		 */
+		void PlayScore(TSharedRef<const IScoreSource> Score, TOptional<double> ForSeconds = {});
 
 		/**
 		 * Plays the show from a moment on, at the rate the transport has: from its first beat,
@@ -204,7 +213,7 @@ namespace Perihelion
 		void SetWorkingLight(double Share);
 
 		/**
-		 * Jumps to 1.25 s into the next act.
+		 * Jumps to 1.25 s into the next act; from a show that is over into the first, which plays.
 		 */
 		void NextAct();
 
@@ -248,9 +257,14 @@ namespace Perihelion
 		uint32 Jumps() const;
 
 		/**
-		 * The transport's moment, seconds, from 0 up to the score's length; 0 while the opening plays.
+		 * The transport's moment, seconds, from 0 up to the show's length; 0 while the opening plays.
 		 */
 		double Seconds() const;
+
+		/**
+		 * How fast the show plays, a multiple of real time, whether it plays now or not.
+		 */
+		double Rate() const;
 
 		/**
 		 * The moment, seconds, that what moves through a show without a cue goes by, such as the crane's camera: the
@@ -335,8 +349,14 @@ namespace Perihelion
 		void JumpTo(const FShowMoment& Moment);
 
 		/**
+		 * Takes a moment for the one the desk stands at. A show that is over does not play on.
+		 */
+		void StandAt(const FShowMoment& Moment);
+
+		/**
 		 * Moves on by a span of the world's time, seconds: the opening by as much, and the show by as much times its
-		 * rate, over the hand-over from one to the other too. Gives how far that was on the mechanics' clock.
+		 * rate, over the hand-over from one to the other too, up to the end of a show with a
+		 * track. Gives how far that was on the mechanics' clock.
 		 */
 		double MoveOn(double World);
 
@@ -418,8 +438,9 @@ namespace Perihelion
 		void Retarget();
 
 		/**
-		 * Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds`
-		 * before, then run up to it through the same steps of the show.
+		 * Lands the heads at the transport's moment as playing up to it would: settled
+		 * at the moment `PreRollSeconds` before, then run up to it through the same
+		 * steps of the show. A show that is over has them settled at its end.
 		 */
 		void PreRoll();
 
@@ -437,15 +458,10 @@ namespace Perihelion
 		FEffectDevicesState AgedDevices(FEffectDevicesState Devices, FDeviceSeconds DeviceSeconds) const;
 
 		/**
-		 * Where the show is, whether it plays and how fast.
+		 * Whether what the desk plays moves, and how fast.
 		 */
 		struct FTransport
 		{
-			/**
-			 * The moment on its timeline, seconds, from 0 up to the score's length.
-			 */
-			double Seconds = FPerihelionTransport::LaunchSeconds;
-
 			/**
 			 * Whether it, or the opening before it, plays on.
 			 */
@@ -478,9 +494,9 @@ namespace Perihelion
 		bool bIsNameDue = false;
 
 		/**
-		 * How long ago the opening began, seconds (`FShowMoment::OpeningSeconds`).
+		 * What `Now` says.
 		 */
-		TOptional<double> OpeningSeconds;
+		FShowMoment Stands{.Seconds = FPerihelionTransport::LaunchSeconds};
 
 		/**
 		 * The ID of the announcement that goes with the last opening; empty where it was given none.

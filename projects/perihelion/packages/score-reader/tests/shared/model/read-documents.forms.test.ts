@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { TrackId } from '@microeinhundert/perihelion-score';
+import { TrackId } from '@microeinhundert/perihelion-remote-control';
 import { Effect, String } from 'effect';
 
 import { scoreReaderFor } from '#src/shared/model/read-documents.ts';

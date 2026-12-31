@@ -128,9 +128,7 @@ void UPerihelionHallSoundComponent::LayOver(const TConstArrayView<Perihelion::FS
 		return;
 	}
 
-	const TArray<FSoundCue> Taken = Cues.FilterByPredicate([&DeviceRate](const FSoundCue& Cue) {
-		return Cue.Clip->SampleRate == *DeviceRate;
-	});
+	const TArray<FSoundCue> Taken = OfRate(Cues, *DeviceRate);
 	Over.Append(Taken);
 
 	// What stood there before keeps its clips, so a run that goes on with the sheet hears no seam.
@@ -139,10 +137,17 @@ void UPerihelionHallSoundComponent::LayOver(const TConstArrayView<Perihelion::FS
 		Whole = Whole->With(Taken);
 	}
 
-	if (StartedAt)
+	if (StartedAt && !bIsAlone)
 	{
 		Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = Run, .Sheet = SheetAt(*DeviceRate), .Seconds = *StartedAt}));
 	}
+}
+
+TArray<Perihelion::FSoundCue> UPerihelionHallSoundComponent::OfRate(const TConstArrayView<Perihelion::FSoundCue> Cues, const int32 SampleRate)
+{
+	return Cues.FilterByPredicate([SampleRate](const Perihelion::FSoundCue& Cue) {
+		return Cue.Clip->SampleRate == SampleRate;
+	});
 }
 
 void UPerihelionHallSoundComponent::Lift()
@@ -167,21 +172,33 @@ TOptional<double> UPerihelionHallSoundComponent::Reachable() const
 
 void UPerihelionHallSoundComponent::Play(const double Seconds)
 {
+	if (const FAudioDevice* const Device = GetAudioDevice())
+	{
+		bIsAlone = false;
+		Begin(*Device, SheetAt(FMath::RoundToInt32(Device->GetSampleRate())), Seconds);
+	}
+}
+
+void UPerihelionHallSoundComponent::PlayAlone(const TConstArrayView<Perihelion::FSoundCue> Cues, const double Seconds)
+{
+	if (const FAudioDevice* const Device = GetAudioDevice())
+	{
+		const int32 SampleRate = FMath::RoundToInt32(Device->GetSampleRate());
+		bIsAlone = true;
+		Begin(*Device, MakeShared<const Perihelion::FSoundCueSheet>(OfRate(Cues, SampleRate), SampleRate), Seconds);
+	}
+}
+
+void UPerihelionHallSoundComponent::Begin(const FAudioDevice& Device, const TSharedRef<const Perihelion::FSoundCueSheet>& Played, const double Seconds)
+{
 	using namespace Perihelion;
 
-	const FAudioDevice* const Device = GetAudioDevice();
-
-	if (!Device)
-	{
-		return;
-	}
-
-	Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = ++Run, .Sheet = SheetAt(FMath::RoundToInt32(Device->GetSampleRate())), .Seconds = Seconds}));
+	Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = ++Run, .Sheet = Played, .Seconds = Seconds}));
 	StartedAt = Seconds;
 
 	// Asked on the game thread, of the audio server: the log keeps what it said and how long it took to say it.
 	const double AskedAt = FPlatformTime::Seconds();
-	Latency = LatencyOf(*Device);
+	Latency = LatencyOf(Device);
 	const double Millis = Latency * 1000.0;
 	const double Asking = (FPlatformTime::Seconds() - AskedAt) * 1000.0;
 	UE_LOGFMT(LogPerihelionStage, Display, "The hall's sound starts at {Seconds} s. The output says it takes {Latency} ms, and took {Asking} ms to say so.", Seconds, Millis, Asking);

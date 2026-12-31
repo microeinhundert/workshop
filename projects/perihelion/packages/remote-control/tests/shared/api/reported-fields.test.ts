@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema, Struct } from 'effect';
 
-import { reported } from '#src/shared/api/reported-screens.ts';
+import { reported } from '#src/shared/api/reported-fields.ts';
 import { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
 import { Level } from '#src/shared/model/desk-measures.ts';
 import { DrawingName, LayerName, ScreenPresetName } from '#src/shared/model/screen-measures.ts';

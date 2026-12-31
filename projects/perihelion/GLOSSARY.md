@@ -166,7 +166,7 @@ _In the docs_: left out
 ### The performance
 
 **Show**:
-One performance of a **Score** on the **Stage**, from its first beat to its last.
+One performance of a **Score** on the **Stage**, from its first beat to its last. Played to a **Track**, it ends with it; without one it begins again.
 _Avoid_: Run, session
 _In the docs_: with a capital
 

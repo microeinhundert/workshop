@@ -1,11 +1,14 @@
 #include "Misc/AutomationTest.h"
 
 #include "Algo/Find.h"
+#include "Engine/World.h"
 #include "Internationalization/Regex.h"
 #include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
+#include "ShowFrame.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
@@ -74,6 +77,33 @@ namespace
 void FShowParametersSpec::Define()
 {
 	using namespace Perihelion;
+
+	Describe(TEXT("Push"), [this]() {
+		It(TEXT("names no act once the show is over, so the canopy leaves the last act's tint"), [this]() {
+			const UMaterialParameterCollection* const Collection = ShowParameters::FindCollection();
+
+			if (!TestNotNull(TEXT("The collection (run `npm run unreal:generate`)"), Collection))
+			{
+				return;
+			}
+
+			UWorld* const World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("ShowParametersSpec"));
+			UMaterialParameterCollectionInstance* const Written = World->GetParameterCollectionInstance(Collection);
+
+			for (const bool bIsOver : {false, true})
+			{
+				FShowState State;
+				State.Clock.Act = 4;
+				State.bIsOver = bIsOver;
+				ShowParameters::Push(*Written, State);
+				float Act = 0.0f;
+				TestTrue(TEXT("The act is there"), Written->GetScalarParameterValue(ShowParameters::Act, Act));
+				TestEqual(bIsOver ? TEXT("Act, over") : TEXT("Act, in the show"), Act, bIsOver ? static_cast<float>(ShowParameters::NoAct) : 4.0f);
+			}
+
+			World->DestroyWorld(false);
+		});
+	});
 
 	Describe(TEXT("Fields"), [this]() {
 		It(TEXT("are the parameters the Generator writes into the show's collection, in its order"), [this]() {

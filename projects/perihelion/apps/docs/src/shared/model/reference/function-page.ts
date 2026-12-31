@@ -32,6 +32,14 @@ const OPENING_GUIDE: Guide = {
 };
 
 /**
+ * The guide that plays the Show to a Track and goes back to the built-in Show.
+ */
+const TRACKS_GUIDE: Guide = {
+  page: 'lights/tracks',
+  says: 'Play the Show to your own track',
+};
+
+/**
  * The guide that stores and removes the colour presets.
  */
 const PRESETS_GUIDE: Guide = {
@@ -67,6 +75,7 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'remote-control/state',
     says: 'Read and follow the state',
   },
+  LoadTrack: TRACKS_GUIDE,
   NextAct: TRANSPORT_GUIDE,
   Release: {
     page: 'lights/playback-and-programmer',
@@ -114,6 +123,7 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
   SetView: TRANSPORT_GUIDE,
   SkipOpening: OPENING_GUIDE,
   StartShow: OPENING_GUIDE,
+  UnloadTrack: TRACKS_GUIDE,
 });
 
 /**

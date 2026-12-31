@@ -1,7 +1,6 @@
 #include "HallSound/OpeningVoice.h"
 
 #include "Logging/StructuredLog.h"
-#include "Tasks/Task.h"
 
 #include "OpeningSound.h"
 
@@ -30,7 +29,7 @@ namespace Perihelion
 		}
 	}
 
-	FOpeningVoice::FOpeningVoice(const TOptional<int32> Port, FWorker Worker) : Port(Port), Worker(MoveTemp(Worker))
+	FOpeningVoice::FOpeningVoice(const TOptional<int32> Port, FSoundWorker Worker) : Port(Port), Worker(MoveTemp(Worker))
 	{
 	}
 
@@ -67,13 +66,6 @@ namespace Perihelion
 		return AwaitedParts;
 	}
 
-	FOpeningVoice::FWorker FOpeningVoice::OnTasks()
-	{
-		return [](TUniqueFunction<void()>&& Work) {
-			UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Work));
-		};
-	}
-
 	double FOpeningVoice::MomentOf(const AnnouncementFetch::EPart Part)
 	{
 		const double Beat = Part == AnnouncementFetch::EPart::Greeting ? Opening::GreetingBeat : Opening::WelcomeBeat;
@@ -100,18 +92,17 @@ namespace Perihelion
 		for (const AnnouncementFetch::EPart Part : {AnnouncementFetch::EPart::Greeting, AnnouncementFetch::EPart::Welcome})
 		{
 			const TSharedRef<FReady> Ready = MakeShared<FReady>();
-			AnnouncementFetch::FFetch Asked = AnnouncementFetch::Fetch(*Port, Id, Part, [Ready, Part, SampleRate, Making = Worker](AnnouncementFetch::FOutcome&& Outcome) {
+			FileFetch::FFetch Asked = AnnouncementFetch::Fetch(*Port, Id, Part, [Ready, Part, SampleRate, Making = Worker](AnnouncementFetch::FOutcome&& Outcome) {
 				Take(Ready, Part, MoveTemp(Outcome), SampleRate, Making);
 			});
 			Open.Add({.Part = Part, .Asked = MoveTemp(Asked), .Ready = Ready});
 		}
 	}
 
-	void FOpeningVoice::Take(const TSharedRef<FReady>& Ready, const AnnouncementFetch::EPart Part, AnnouncementFetch::FOutcome&& Outcome, const int32 SampleRate, const FWorker& Worker)
+	void FOpeningVoice::Take(const TSharedRef<FReady>& Ready, const AnnouncementFetch::EPart Part, AnnouncementFetch::FOutcome&& Outcome, const int32 SampleRate, const FSoundWorker& Worker)
 	{
 		if (Outcome.HasValue() && Outcome.GetValue().Seconds() <= LongestOf(Part))
 		{
-			// Off the game thread: the best resampler takes long enough for a picture to stand still.
 			Worker([Ready, Clip = MakeShared<const FSoundClip>(Outcome.StealValue()), SampleRate]() {
 				Ready->Come(MakeValue(SoundClips::AtRate(Clip, SampleRate)));
 			});

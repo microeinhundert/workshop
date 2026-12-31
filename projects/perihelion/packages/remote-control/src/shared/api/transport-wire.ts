@@ -19,8 +19,3 @@ export const WireTransport = StageTransport.mapFields(
     seconds: 'Seconds',
   }),
 );
-
-/**
- * `FPerihelionNextAct`, the command of `NextAct`, which carries nothing: the stage jumps to the next Act.
- */
-export const WireNextAct = Schema.Struct({});

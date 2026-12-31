@@ -2,8 +2,6 @@
 
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
-#include "HttpManager.h"
-#include "HttpModule.h"
 
 #include "HallSound/AnnouncementFetch.h"
 #include "HallSound/HallSoundComponent.h"
@@ -57,7 +55,7 @@ TOptional<Perihelion::AnnouncementFetch::FOutcome> Fetched(const FString& Asked,
 	using namespace Perihelion;
 
 	TOptional<AnnouncementFetch::FOutcome> Outcome;
-	const AnnouncementFetch::FFetch Held = AnnouncementFetch::Fetch(Port, Asked, Part, [&Outcome](AnnouncementFetch::FOutcome&& Got) {
+	const FileFetch::FFetch Held = AnnouncementFetch::Fetch(Port, Asked, Part, [&Outcome](AnnouncementFetch::FOutcome&& Got) {
 		Outcome.Emplace(MoveTemp(Got));
 	});
 	Perihelion::FStandInLauncher::Work([&Outcome]() {
@@ -84,15 +82,6 @@ void FAnnouncementFetchSpec::Define()
 			{FString(), FString(TEXT("/etc/passwd")), FString(TEXT("../../reports.json")), FString(TEXT("http://example.com/a.wav")), Id.ToUpper(), Id.LeftChop(1), Id + TEXT("0"), Id.LeftChop(3) + TEXT("/.."), Id.LeftChop(1) + TEXT("?")})
 		{
 			TestFalse(FString::Printf(TEXT("\"%s\" has no address"), *Asked), AnnouncementFetch::AddressOf(Port, Asked, EPart::Greeting).IsSet());
-		}
-	});
-
-	It(TEXT("takes a port as the Launcher writes it, and no other text"), [this]() {
-		TestEqual(TEXT("A port"), AnnouncementFetch::PortOf(TEXT("49152")).Get(0), 49152);
-
-		for (const TCHAR* const Text : {TEXT(""), TEXT("80"), TEXT("70000"), TEXT("49152@example.com"), TEXT("port")})
-		{
-			TestFalse(FString::Printf(TEXT("\"%s\" is none"), Text), AnnouncementFetch::PortOf(Text).IsSet());
 		}
 	});
 
@@ -143,7 +132,7 @@ void FAnnouncementFetchSpec::Define()
 
 		It(TEXT("stops a body that is longer than the longest sound's file where it passes that"), [this]() {
 			TArray<uint8> Long = VoiceFile();
-			Long.AddZeroed(SoundClips::LongestWavBytes + 4 * 1024 * 1024 - Long.Num());
+			Long.AddZeroed(SoundClips::MostWavBytes(AnnouncementFetch::LongestSeconds) + 4 * 1024 * 1024 - Long.Num());
 			Launcher->Serve(GreetingPath(), Long);
 			// The stand-in may still be sending as the stage ends the request, and the
 			// engine's server then says that its send failed: in one run of some hundred.
@@ -154,78 +143,6 @@ void FAnnouncementFetchSpec::Define()
 			{
 				TestTrue(FString::Printf(TEXT("It was stopped as it came: %s"), *Outcome->GetError()), Outcome->GetError().Contains(TEXT("was stopped there")));
 			}
-		});
-
-		It(TEXT("hands nothing over of a fetch that was let go, or that another took the place of"), [this]() {
-			Launcher->Serve(GreetingPath(), VoiceFile());
-			Launcher->Serve(FString::Printf(TEXT("/%s/welcome.wav"), *Id), VoiceFile());
-			TArray<FString> Came;
-
-			/**
-			 * Notes that a part came.
-			 */
-			const auto Noting = [&Came](const TCHAR* const Name) {
-				return [&Came, Name](AnnouncementFetch::FOutcome&&) {
-					Came.Add(Name);
-				};
-			};
-
-			{
-				const AnnouncementFetch::FFetch LetGo = AnnouncementFetch::Fetch(Port, Id, EPart::Greeting, Noting(TEXT("let go")));
-			}
-
-			// A show that is started twice asks twice, into the same place.
-			AnnouncementFetch::FFetch Held = AnnouncementFetch::Fetch(Port, Id, EPart::Greeting, Noting(TEXT("first")));
-			Held = AnnouncementFetch::Fetch(Port, Id, EPart::Welcome, Noting(TEXT("second")));
-			FStandInLauncher::Work([&Came]() {
-				return Came.Contains(TEXT("second"));
-			});
-			// Long enough for an answer to the others to have come too.
-			int32 Ticks = 0;
-			FStandInLauncher::Work([&Ticks]() {
-				return ++Ticks > 60;
-			});
-
-			TestEqual(TEXT("What came"), FString::Join(Came, TEXT(", ")), FString(TEXT("second")));
-		});
-
-		It(TEXT("ends the request of a fetch that was let go, though nothing has answered it"), [this]() {
-			Launcher->Hold(GreetingPath());
-			TArray<FHttpRequestRef> Asked;
-			FHttpManager& Manager = FHttpModule::Get().GetHttpManager();
-			const FDelegateHandle Noting = Manager.OnRequestAdded().AddLambda([&Asked](const FHttpRequestRef& Request) {
-				Asked.Add(Request);
-			});
-
-			{
-				const AnnouncementFetch::FFetch LetGo = AnnouncementFetch::Fetch(Port, Id, EPart::Greeting, [](AnnouncementFetch::FOutcome&&) {});
-			}
-
-			Manager.OnRequestAdded().Remove(Noting);
-
-			if (!TestEqual(TEXT("The requests it made"), Asked.Num(), 1))
-			{
-				return;
-			}
-
-			// Without an answer a request that nobody ended is under way until its time is up, 20 seconds on.
-			FStandInLauncher::Work([&Asked]() {
-				return Asked[0]->GetStatus() != EHttpRequestStatus::Processing;
-			});
-
-			TestTrue(TEXT("It is no longer under way"), Asked[0]->GetStatus() == EHttpRequestStatus::Failed);
-			TestTrue(TEXT("It was ended, not answered"), Asked[0]->GetFailureReason() == EHttpFailureReason::Cancelled);
-		});
-
-		It(TEXT("refuses a sound it is sent on to, and one that comes with an error"), [this]() {
-			Launcher->Serve(TEXT("/elsewhere.wav"), VoiceFile());
-			Launcher->Serve(GreetingPath(), {}, EHttpServerResponseCodes::Redirect, FString::Printf(TEXT("http://127.0.0.1:%d/elsewhere.wav"), Port));
-			Launcher->Serve(FString::Printf(TEXT("/%s/welcome.wav"), *Id), VoiceFile(), EHttpServerResponseCodes::NotFound);
-			const TOptional<AnnouncementFetch::FOutcome> SentOn = Fetched(Id, EPart::Greeting);
-			const TOptional<AnnouncementFetch::FOutcome> Missing = Fetched(Id, EPart::Welcome);
-
-			TestTrue(TEXT("Sent on"), SentOn && SentOn->HasError());
-			TestTrue(TEXT("With an error"), Missing && Missing->HasError());
 		});
 	});
 }

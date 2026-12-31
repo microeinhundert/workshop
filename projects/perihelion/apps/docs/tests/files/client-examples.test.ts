@@ -40,6 +40,7 @@ import { layAGradient } from '#examples/client/lay-a-gradient.ts';
 import { leavesOnTheDeck } from '#examples/client/leaves-on-the-deck.ts';
 import { lightAStretch } from '#examples/client/light-a-stretch.ts';
 import { lightThePool } from '#examples/client/light-the-pool.ts';
+import { loadATrack } from '#examples/client/load-a-track.ts';
 import { makeAWash } from '#examples/client/make-a-wash.ts';
 import { openTheShow } from '#examples/client/open-the-show.ts';
 import { openTwoWings } from '#examples/client/open-two-wings.ts';
@@ -78,6 +79,7 @@ import { tearTheRings } from '#examples/client/tear-the-rings.ts';
 import { tiltARail } from '#examples/client/tilt-a-rail.ts';
 import { turnTheGaps } from '#examples/client/turn-the-gaps.ts';
 import { twistTheStars } from '#examples/client/twist-the-stars.ts';
+import { unloadTheTrack } from '#examples/client/unload-the-track.ts';
 import { watchFromTheCrane } from '#examples/client/watch-from-the-crane.ts';
 import { exampleTabsOf } from '#tests/helpers/example-tabs.ts';
 import { guides, requestOf, withoutQuestions } from '#tests/helpers/guide-requests.ts';
@@ -125,6 +127,7 @@ const PROGRAMS = LookupTable.make({
   'client/leaves-on-the-deck.ts': Effect.asVoid(leavesOnTheDeck),
   'client/light-a-stretch.ts': Effect.asVoid(lightAStretch),
   'client/light-the-pool.ts': Effect.asVoid(lightThePool),
+  'client/load-a-track.ts': Effect.asVoid(loadATrack),
   'client/make-a-wash.ts': Effect.asVoid(makeAWash),
   'client/open-the-show.ts': Effect.asVoid(openTheShow),
   'client/open-two-wings.ts': Effect.asVoid(openTwoWings),
@@ -163,6 +166,7 @@ const PROGRAMS = LookupTable.make({
   'client/tilt-a-rail.ts': Effect.asVoid(tiltARail),
   'client/turn-the-gaps.ts': Effect.asVoid(turnTheGaps),
   'client/twist-the-stars.ts': Effect.asVoid(twistTheStars),
+  'client/unload-the-track.ts': Effect.asVoid(unloadTheTrack),
   'client/watch-from-the-crane.ts': Effect.asVoid(watchFromTheCrane),
 });
 

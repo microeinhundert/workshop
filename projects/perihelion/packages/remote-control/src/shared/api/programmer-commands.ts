@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
 
 import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/colour-wire.ts';
+import { EmptyCommand } from '#src/shared/api/empty-command.ts';
 import { WireFixtures } from '#src/shared/api/fixtures-wire.ts';
 import { WireStageAnswer } from '#src/shared/api/flashes-wire.ts';
 import { WireLasers } from '#src/shared/api/lasers-wire.ts';
@@ -11,7 +12,6 @@ import { WireShow } from '#src/shared/api/show-wire.ts';
 import { commandEncoder, readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
-import { WireNextAct } from '#src/shared/api/transport-wire.ts';
 import { WireTrusses } from '#src/shared/api/trusses-wire.ts';
 import type { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import type { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
@@ -31,7 +31,7 @@ const encodeRelease = commandEncoder(WireRelease);
 /**
  * Writes a `NextAct` command as the stage actor takes it.
  */
-const encodeNextAct = commandEncoder(WireNextAct);
+const encodeNextAct = commandEncoder(EmptyCommand);
 
 /**
  * Writes a `SetShow` command as the stage actor takes it.

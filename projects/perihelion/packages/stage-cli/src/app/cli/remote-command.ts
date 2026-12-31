@@ -6,6 +6,7 @@ import { getApiCommand } from '#src/app/cli/get-api-command.ts';
 import { getPropertyCommand } from '#src/app/cli/get-property-command.ts';
 import { getStateCommand } from '#src/app/cli/get-state-command.ts';
 import { infoCommand } from '#src/app/cli/info-command.ts';
+import { loadTrackCommand } from '#src/app/cli/load-track-command.ts';
 import { nextActCommand } from '#src/app/cli/next-act-command.ts';
 import { releaseCommand } from '#src/app/cli/release-command.ts';
 import { removeColourPresetsCommand } from '#src/app/cli/remove-color-presets-command.ts';
@@ -26,6 +27,7 @@ import { setTrussesCommand } from '#src/app/cli/set-trusses-command.ts';
 import { setViewCommand } from '#src/app/cli/set-view-command.ts';
 import { skipOpeningCommand } from '#src/app/cli/skip-opening-command.ts';
 import { startShowCommand } from '#src/app/cli/start-show-command.ts';
+import { unloadTrackCommand } from '#src/app/cli/unload-track-command.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
 
 /**
@@ -40,6 +42,8 @@ export const remoteCommand = Command.make('remote').pipe(
     setViewCommand,
     setTransportCommand,
     nextActCommand,
+    loadTrackCommand,
+    unloadTrackCommand,
     startShowCommand,
     skipOpeningCommand,
     setShowCommand,

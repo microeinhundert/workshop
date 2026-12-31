@@ -18,7 +18,7 @@ const announcementsLayer = Layer.succeed(
     announce: Function.constant(Effect.succeed(AnnouncementId.make(String.repeat('0', 64)))),
     beginUnannounced: Function.identity,
     stageVariables: {
-      PERIHELION_ANNOUNCEMENTS_PORT: '49152',
+      PERIHELION_FILES_PORT: '49152',
     },
     voice: Stream.succeed('ready'),
   }),
@@ -47,7 +47,7 @@ it.effect('the Stage is started with the port of the announcements and with wher
     const variables = yield* stageEnvironment('1.4.0');
 
     assert.deepStrictEqual(variables, {
-      PERIHELION_ANNOUNCEMENTS_PORT: '49152',
+      PERIHELION_FILES_PORT: '49152',
       SENTRY_RELEASE: '1.4.0',
     });
   }).pipe(provideBuilt(startedStageLayer.pipe(Layer.provide([announcementsLayer, agreedReportsLayer]))));

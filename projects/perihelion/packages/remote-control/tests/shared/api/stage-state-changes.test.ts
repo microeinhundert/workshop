@@ -7,7 +7,7 @@ import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Op
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
 import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
-import { PUSHED_PALETTE, PUSHED_SCREEN_PRESETS, SESSION_DRAWINGS, SESSION_SCREENS, sessionQuotes } from '#tests/helpers/session-quotes.ts';
+import { PUSHED_PALETTE, PUSHED_SCREEN_PRESETS, SESSION_DRAWINGS, SESSION_SCREENS, SESSION_TRACK, sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 import { changesPush, wholePush } from '#tests/helpers/state-pushes.ts';
@@ -95,6 +95,7 @@ layer(NodeServices.layer, {
         isFlashWarningGiven: true,
         isPlaying: false,
         lasersSource: 'playback',
+        lengthSeconds: 90,
         mostFlashesASecond: 3,
         mostFlashesInFiveSeconds: 11,
         openingSecondsLeft: 0,
@@ -110,6 +111,7 @@ layer(NodeServices.layer, {
         showSource: 'playback',
         strobesSource: 'playback',
         tempo: 128,
+        track: SESSION_TRACK,
         trussesSource: 'playback',
         view: 'crane',
         yaw: 0,

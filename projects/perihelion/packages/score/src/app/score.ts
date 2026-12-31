@@ -17,5 +17,3 @@ export type { DocumentPath } from '#src/shared/model/refusal.ts';
 export { type Act, Score, SCORE_VERSION, scoreFor } from '#src/shared/model/score.ts';
 
 export { ClipBeats, FadeBeats, OffsetBeats, ShowBeat, SLOWEST_TEMPO, WholeBeats } from '#src/shared/model/show-time.ts';
-
-export { TrackId } from '#src/shared/model/track-id.ts';

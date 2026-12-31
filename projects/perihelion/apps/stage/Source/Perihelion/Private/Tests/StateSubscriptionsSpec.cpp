@@ -151,7 +151,9 @@ void FStateSubscriptionsSpec::Define()
 		TestHolds(TEXT("\"View\":\"FrontRow\""));
 		TestHolds(TEXT("\"Beats\":{\"Beats\":16}"));
 		TestHolds(TEXT("\"Screens\":[]"));
-		TestFalse(TEXT("What is unset or empty below the state's own fields"), Client.Pushes[0].Contains(TEXT("\"Seed\"")) || Client.Pushes[0].Contains(TEXT("\"Palette\"")) || Client.Pushes[0].Contains(TEXT("{}")));
+		TestHolds(TEXT("\"Track\":{}"));
+		const FString Below = Client.Pushes[0].Replace(TEXT("\"Track\":{}"), TEXT(""), ESearchCase::CaseSensitive);
+		TestFalse(TEXT("What is unset or empty below the state's own fields"), Below.Contains(TEXT("\"Seed\"")) || Below.Contains(TEXT("\"Palette\"")) || Below.Contains(TEXT("{}")));
 		const TOptional<FPerihelionStageState> ReadBack = Client.State();
 		TestTrue(TEXT("The same state"), ReadBack && *ReadBack == State);
 	});

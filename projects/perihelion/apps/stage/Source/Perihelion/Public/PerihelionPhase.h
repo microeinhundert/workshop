@@ -19,4 +19,9 @@ enum class EPerihelionPhase : uint8
 	 * The opening before it, which runs on a clock of its own and ends on the show's first beat.
 	 */
 	Opening,
+
+	/**
+	 * Nothing any more: the show was played to a track and ended with it, and the stage is dark until it is played on.
+	 */
+	Over,
 };

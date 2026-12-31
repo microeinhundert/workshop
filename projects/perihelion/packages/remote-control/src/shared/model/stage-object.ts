@@ -22,6 +22,7 @@ export const COMMAND_PARAMETER = 'Command';
 export type StageFunction =
   | 'GetApi'
   | 'GetState'
+  | 'LoadTrack'
   | 'NextAct'
   | 'Release'
   | 'RemoveColorPresets'
@@ -41,7 +42,8 @@ export type StageFunction =
   | 'SetTrusses'
   | 'SetView'
   | 'SkipOpening'
-  | 'StartShow';
+  | 'StartShow'
+  | 'UnloadTrack';
 
 /**
  * The properties of the stage actor Remote Control reads, by their C++ names: the stage's state, which its guard lets

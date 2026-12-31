@@ -7,7 +7,7 @@ The **Opening** is what the Stage plays before the Show's first beat: 26 seconds
 
 <Capture name="opening-name">The Opening 22 seconds in, seen from the floor.</Capture>
 
-You hear it, too, from the PA into the hall. The star beats like a heart. Low brass rises with the fire, the sound stutters with the glitch, and near the ring the hall is almost silent, so that you hear the voice. Once the voice has named the artist the brass answers, a pulse builds up and is cut for the dark beat, and the hit falls on the Show's first beat. The light follows the sound, so a pause, a skip and a jump keep the two together, and the Stage plays on in silence where the Mac has no output. The Show itself has no sound yet.
+You hear it, too, from the PA into the hall. The star beats like a heart. Low brass rises with the fire, the sound stutters with the glitch, and near the ring the hall is almost silent, so that you hear the voice. Once the voice has named the artist the brass answers, a pulse builds up and is cut for the dark beat, and the hit falls on the Show's first beat. The light follows the sound, so a pause, a skip and a jump keep the two together, and the Stage plays on in silence where the Mac has no output. The Show itself has a sound once you [load a track](/docs/lights/tracks), whose first beat then falls on the hit.
 
 In the Launcher you need none of the commands below. It asks who is on stage before it starts the Show, has a voice announce the name, and offers **Skip** while the Opening plays.
 
@@ -49,7 +49,7 @@ Set `bHasOpening` to `false`, and the Show starts on its first beat:
 npm run unreal:remote -- start-show --no-opening
 ```
 
-Only `StartShow` plays the Opening. A jump with `SetTransport`, a pause and the Show starting over by itself never do.
+Only `StartShow` plays the Opening, and playing a Show again [that is over](/docs/lights/transport-and-views#when-the-show-is-over) and had one. A jump with `SetTransport`, a pause and the built-in Show starting over by itself never do.
 
 ## Pause it
 
@@ -92,7 +92,7 @@ While the Show plays, it does nothing.
 
 ## Know how long is left
 
-[The state](/docs/remote-control/state) says `Opening` as its `Phase` while the Opening plays, and `OpeningSecondsLeft` counts down to the Show's first beat. `Seconds` stays at 0 until then. Start your music when the Show does.
+[The state](/docs/remote-control/state) says `Opening` as its `Phase` while the Opening plays, and `OpeningSecondsLeft` counts down to the Show's first beat. `Seconds` stays at 0 until then. If another program plays your music, start it when the Show does.
 
 The Opening always runs in real time. The `Rate` you set holds from the Show's first beat on.
 
@@ -106,3 +106,4 @@ The Opening asks for no flash that [the limit on flicker](/docs/lights/flicker-l
 
 - [StartShow](/docs/reference/start-show) and [SkipOpening](/docs/reference/skip-opening) in the API reference
 - [Move the Show and choose a View](/docs/lights/transport-and-views)
+- [Play the Show to your own track](/docs/lights/tracks), the next step

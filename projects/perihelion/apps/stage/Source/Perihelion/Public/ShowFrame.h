@@ -822,6 +822,11 @@ namespace Perihelion
 		bool bIsActHeld = false;
 
 		/**
+		 * Whether the show has ended with its track: its act is still the last one, and lights nothing.
+		 */
+		bool bIsOver = false;
+
+		/**
 		 * The beat of the score the lights under the roof are struck and run on: playback's own whatever clock the
 		 * programmer holds, as the effects are, so that a held beat never leaves a flash burning.
 		 */
@@ -1434,6 +1439,12 @@ namespace Perihelion
 		 * How bright what the audience films is, a share of a lit stage, 0 to 1: the screens of its phones show it.
 		 */
 		double Filmed = 1.0;
+
+		/**
+		 * When the show ended, on the clock of the music that played, seconds, once it is over: the
+		 * show's clock runs on past it, and the audience and the performer come to rest from there.
+		 */
+		TOptional<double> EndSeconds;
 	};
 
 	/**

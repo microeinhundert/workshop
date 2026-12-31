@@ -1,4 +1,4 @@
-import { AnnouncementId, ContentHash } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { AnnouncementId, MusicId, ScoreId, TrackId } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Option, Schema } from 'effect';
 
 /**
@@ -10,37 +10,6 @@ export const AnnouncementPart = Schema.Literals(['greeting', 'welcome']);
  * One of the two parts.
  */
 export type AnnouncementPart = typeof AnnouncementPart.Type;
-
-/**
- * What the sound of a Track is asked for by: its hash. The music
- * of a Track may be corrected and it stays the same Track.
- */
-export const TrackId = ContentHash.pipe(Schema.brand('TrackId'));
-
-/**
- * What the sound of a Track is asked for by.
- */
-export type TrackId = typeof TrackId.Type;
-
-/**
- * What the music of a Track is asked for by: the hash of its document.
- */
-export const MusicId = ContentHash.pipe(Schema.brand('MusicId'));
-
-/**
- * What the music of a Track is asked for by.
- */
-export type MusicId = typeof MusicId.Type;
-
-/**
- * What a Score is asked for by: the hash of its document.
- */
-export const ScoreId = ContentHash.pipe(Schema.brand('ScoreId'));
-
-/**
- * What a Score is asked for by.
- */
-export type ScoreId = typeof ScoreId.Type;
 
 /**
  * What a Stage may ask for. Nothing else has an address.

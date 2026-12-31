@@ -43,7 +43,7 @@ namespace Perihelion
 
 		Length = ShowSteps::MomentOf(ShowSteps::From(InLengthSeconds.Get(SecondsAt(Beat))));
 		check(Length > 0.0);
-		End = BeatFromStart(Length);
+		End = BeatRunningOn(Length);
 
 		// One that starts between the last step and the end is never played.
 		const int32 Begun = Algo::UpperBound(ActSeconds, LastSeconds() + SameSecond);
@@ -120,10 +120,10 @@ namespace Perihelion
 	{
 		const double Rest = FMath::Fmod(Seconds, Length);
 
-		return BeatFromStart(Rest < 0.0 ? Rest + Length : Rest);
+		return BeatRunningOn(Rest < 0.0 ? Rest + Length : Rest);
 	}
 
-	double FMusic::BeatFromStart(const double Seconds) const
+	double FMusic::BeatRunningOn(const double Seconds) const
 	{
 		const int32 Next = Algo::UpperBoundBy(Tempos, Seconds, &FTempoSpan::Seconds);
 		const FTempoSpan& Span = Tempos[FMath::Max(Next - 1, 0)];

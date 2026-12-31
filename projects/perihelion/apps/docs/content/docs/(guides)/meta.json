@@ -11,6 +11,7 @@
     "lights/playback-and-programmer",
     "lights/transport-and-views",
     "lights/opening",
+    "lights/tracks",
     "---Program the lights---",
     "lights/heads",
     "lights/beams",

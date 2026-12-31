@@ -21,8 +21,8 @@ export const ShowSeconds = Schema.Finite.check(between(0, LONGEST_SHOW)).pipe(Sc
 export type ShowSeconds = typeof ShowSeconds.Type;
 
 /**
- * The moment the transport moves to, seconds, any finite number:
- * the stage wraps a moment outside the Score that plays into its loop.
+ * The moment the transport moves to, seconds, any finite number: the stage wraps a moment
+ * outside the built-in Show into its loop, and takes one past a Track's end for that end.
  */
 export const TransportSeconds = Schema.Finite.pipe(Schema.brand('TransportSeconds'));
 

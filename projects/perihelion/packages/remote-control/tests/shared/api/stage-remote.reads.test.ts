@@ -7,7 +7,7 @@ import type { StageRemote } from '#src/shared/api/stage-remote.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { againstRemote, STAGE } from '#tests/helpers/scripted-stage.ts';
-import { FIRST_PALETTE, FIRST_SCREEN_PRESETS, SESSION_DRAWINGS, SESSION_SCREENS, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
+import { FIRST_PALETTE, FIRST_SCREEN_PRESETS, SESSION_DRAWINGS, SESSION_SCREENS, SESSION_TRACK, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 
 /**
  * Calls `NextAct`, keeping how it ended.
@@ -45,6 +45,7 @@ describe('Stage remote reads', () => {
         isFlashWarningGiven: true,
         isPlaying: true,
         lasersSource: 'playback',
+        lengthSeconds: 90,
         mostFlashesASecond: 3,
         mostFlashesInFiveSeconds: 11,
         openingSecondsLeft: 0,
@@ -60,6 +61,7 @@ describe('Stage remote reads', () => {
         showSource: 'playback',
         strobesSource: 'playback',
         tempo: 128,
+        track: SESSION_TRACK,
         trussesSource: 'playback',
         view: 'floor',
         yaw: 0,

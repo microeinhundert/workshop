@@ -1,9 +1,9 @@
 import { describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { AnnouncementId } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { AnnouncementId, MusicId, ScoreId, TrackId } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { String } from 'effect';
 
-import { AskedFile, askedFile, MusicId, ScoreId, TrackId } from '#src/shared/model/asked-file.ts';
+import { AskedFile, askedFile } from '#src/shared/model/asked-file.ts';
 
 /**
  * A text that is an ID.

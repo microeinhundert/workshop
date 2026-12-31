@@ -17,7 +17,7 @@ static TSharedRef<const Perihelion::FSoundClip> Level(const int32 SampleRate)
 {
 	const TSharedRef<Perihelion::FSoundClip> Clip = MakeShared<Perihelion::FSoundClip>();
 	Clip->SampleRate = SampleRate;
-	Clip->Samples.Init(0.5f, SampleRate / 10);
+	Clip->Samples.Init(Perihelion::SoundClips::SampleOf(0.5f), SampleRate / 10);
 
 	return Clip;
 }

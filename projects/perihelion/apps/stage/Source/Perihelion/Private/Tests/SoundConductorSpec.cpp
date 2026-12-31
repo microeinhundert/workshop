@@ -40,7 +40,8 @@ static constexpr int32 HalfBeatFrames = 11250;
 static constexpr float TickLevel = 0.1f;
 
 /**
- * Where the light stood as a frame began: the frame of sound that was rendered next, and the moment of the opening.
+ * Where the light stood as a frame began: the frame of sound that was rendered next, and
+ * the moment on the opening's clock, on which the show starts where the opening ends.
  */
 struct FLight
 {
@@ -89,7 +90,7 @@ static TSharedRef<const Perihelion::FSoundClip> MakeTick()
 
 	for (int32 Frame = 0; Frame < 480; ++Frame)
 	{
-		Tick->Samples.Add((Frame % 24 < 12 ? 0.8f : -0.8f) * (1.0f - static_cast<float>(Frame) / 480.0f));
+		Tick->Samples.Add(Perihelion::SoundClips::SampleOf((Frame % 24 < 12 ? 0.8f : -0.8f) * (1.0f - static_cast<float>(Frame) / 480.0f)));
 	}
 
 	return Tick;
@@ -120,8 +121,72 @@ void Run(const double Seconds)
 {
 	Rendered->Run(Seconds, [this](const double Frame) {
 		Desk->Advance(Conductor->Follow(*Desk, Frame));
-		Lights.Add({.Frame = Rendered->Rendered(), .Moment = Desk->Now().Position()});
+		const Perihelion::FShowMoment Moment = Desk->Now();
+		Lights.Add({.Frame = Rendered->Rendered(), .Moment = Moment.IsOpening() ? *Moment.OpeningSeconds : Perihelion::Opening::LengthSeconds + Moment.Seconds});
 	});
+}
+
+/**
+ * A track of some seconds: a tick on every beat of a show, the first included.
+ */
+static TSharedRef<const Perihelion::FSoundClip> TickingTrack(const double Seconds)
+{
+	const TSharedRef<const Perihelion::FSoundClip> Tick = MakeTick();
+	const TSharedRef<Perihelion::FSoundClip> Track = MakeShared<Perihelion::FSoundClip>();
+	Track->Samples.SetNumZeroed(FMath::RoundToInt32(Seconds * Track->SampleRate));
+
+	for (int32 Start = 0; Start + Tick->Samples.Num() <= Track->Samples.Num(); Start += FMath::RoundToInt32(BeatSeconds * Track->SampleRate))
+	{
+		FMemory::Memcpy(Track->Samples.GetData() + Start, Tick->Samples.GetData(), Tick->Samples.NumBytes());
+	}
+
+	return Track;
+}
+
+/**
+ * A track of some seconds that ticks once, at a moment of the show, seconds.
+ */
+static TSharedRef<const Perihelion::FSoundClip> TrackWithOneTick(const double Seconds, const double At)
+{
+	const TSharedRef<const Perihelion::FSoundClip> Tick = MakeTick();
+	const TSharedRef<Perihelion::FSoundClip> Track = MakeShared<Perihelion::FSoundClip>();
+	Track->Samples.SetNumZeroed(FMath::RoundToInt32(Seconds * Track->SampleRate));
+	FMemory::Memcpy(Track->Samples.GetData() + FMath::RoundToInt32(At * Track->SampleRate), Tick->Samples.GetData(), Tick->Samples.NumBytes());
+
+	return Track;
+}
+
+/**
+ * A track of some seconds that hums one low tone, in which any cut is heard as a click.
+ */
+static TSharedRef<const Perihelion::FSoundClip> HummingTrack(const double Seconds)
+{
+	const TSharedRef<Perihelion::FSoundClip> Track = MakeShared<Perihelion::FSoundClip>();
+	Track->Samples.SetNumUninitialized(FMath::RoundToInt32(Seconds * Track->SampleRate));
+
+	for (int32 Frame = 0; Frame < Track->Samples.Num(); ++Frame)
+	{
+		Track->Samples[Frame] = Perihelion::SoundClips::SampleOf(static_cast<float>(0.9 * FMath::Sin(UE_DOUBLE_TWO_PI * 100.0 * Frame / Track->SampleRate)));
+	}
+
+	return Track;
+}
+
+/**
+ * Has the desk and the sound play the built-in show to a track, as the stage does once one is loaded.
+ */
+void PlayTo(const TSharedRef<const Perihelion::FSoundClip>& Track) const
+{
+	Desk->PlayScore(Perihelion::Score::BuiltIn(), Track->Seconds());
+	Conductor->PlayTrack(Track);
+}
+
+/**
+ * Sends the show to one of its moments, seconds, and has it play from there.
+ */
+void GoTo(const double Seconds) const
+{
+	Desk->SetTransport({.Seconds = Seconds, .bIsPlaying = true});
 }
 
 /**
@@ -401,7 +466,7 @@ void FSoundConductorSpec::Define()
 		});
 
 		It(TEXT("lets the light play on by itself where no sound comes"), [this]() {
-			AddExpectedMessagePlain(TEXT("The opening's sound is not heard"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			AddExpectedMessagePlain(TEXT("The sound is not heard"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			Start(0.0);
 			// The desk alone moves on, and the device renders nothing.
 			constexpr double Frame = FRenderedSound::FrameSeconds;
@@ -416,6 +481,203 @@ void FSoundConductorSpec::Define()
 
 			TestEqual(TEXT("How long it waited, seconds"), Waited, FSoundConductor::PatienceSeconds, 0.05);
 			TestEqual(TEXT("Where it stands, seconds"), Desk->Now().Position(), Frames * Frame - Waited, 0.001);
+		});
+
+		It(TEXT("plays a track at the moment the show stands at, wherever it is sent"), [this]() {
+			PlayTo(TrackWithOneTick(120.0, 100.0));
+
+			for (const double Before : {3.0, 0.5, 1.7})
+			{
+				const int32 Sent = Rendered->Rendered();
+				GoTo(100.0 - Before);
+				Run(Before + 0.5);
+				const TOptional<int32> Heard = Rendered->FirstLouder(TickLevel, Sent);
+
+				if (TestTrue(TEXT("Its tick is heard"), Heard.IsSet()))
+				{
+					TestEqual(TEXT("Where the light stands then, seconds of the show"), LightAt(*Heard) - Opening::LengthSeconds, 100.0, FRenderedSound::FrameSeconds);
+				}
+			}
+
+			const int32 Away = Rendered->Rendered();
+			GoTo(10.0);
+			Run(3.0);
+			TestTrue(TEXT("It is not heard elsewhere"), IsSilentFrom(Away));
+		});
+
+		It(TEXT("leads from the opening into the track, whose first beat is the show's, without losing a beat"), [this]() {
+			PlayTo(TickingTrack(120.0));
+			Start(Opening::LengthSeconds - 2.0);
+			const int32 Started = Rendered->Rendered();
+			Run(Opening::RingSeconds + 6.0);
+			// Four beats before the hit, and every one from it on:
+			// 4 + 8 + 8 beats, and the one that waits for the output.
+			TestTrue(TEXT("Every beat is heard"), TestTogether(TEXT("Over the hand-over"), Started) >= 4 + Opening::RingBeats + 7);
+		});
+
+		It(TEXT("takes a track in that is ready while the opening plays, and plays the opening on as if it had been there"), [this]() {
+			// The track ticks on a beat, as all else that is heard.
+			constexpr double TicksAt = 13.0 * BeatSeconds;
+
+			/**
+			 * Plays the end of an opening into a show with a track that is there
+			 * from the start or comes after a second. Gives what was rendered.
+			 */
+			const auto Played = [this](const bool bIsLate) {
+				const TSharedRef<const FSoundClip> Track = TrackWithOneTick(60.0, TicksAt);
+				const int32 Started = Rendered->Rendered();
+				Start(Opening::LengthSeconds - 3.0);
+
+				if (!bIsLate)
+				{
+					PlayTo(Track);
+				}
+
+				Run(1.0);
+
+				if (bIsLate)
+				{
+					PlayTo(Track);
+				}
+
+				Run(1.5);
+				const int32 InOpening = Rendered->Rendered();
+				Run(7.0);
+				TestTrue(TEXT("The opening's beats stay with the light"), TestTogether(TEXT("Before the hit"), Started) >= 4);
+				const TOptional<int32> Heard = Rendered->FirstLouder(TickLevel, InOpening + FMath::RoundToInt32(5.0 * FRenderedSound::SampleRate));
+				TestTrue(TEXT("The track is heard"), Heard.IsSet());
+				TestEqual(TEXT("Where the light stands then, seconds of the show"), LightAt(Heard.Get(0)) - Opening::LengthSeconds, TicksAt, FRenderedSound::FrameSeconds);
+
+				// Until the hall is silent again for the next.
+				SetPlaying(false);
+				Run(8.0);
+
+				return TArray<float>(Rendered->Samples().Slice(2 * Started, 2 * (InOpening - Started)));
+			};
+
+			const TArray<float> There = Played(false);
+			Desk->PlayScore(Score::BuiltIn());
+			Conductor->PlayTrack(nullptr);
+			Run(0.1);
+			const TArray<float> Late = Played(true);
+			TestEqual(TEXT("The largest step in the opening as the track comes in, as without that"), SoundSamples::LargestStep(Late, 0, Late.Num() / 2), SoundSamples::LargestStep(There, 0, There.Num() / 2), 0.02f);
+		});
+
+		It(TEXT("comes in where the show stands with a track that is ready meanwhile, changes it for another, and is silent once there is none"), [this]() {
+			GoTo(20.0);
+			Run(1.0);
+			TestTrue(TEXT("Nothing is heard without one"), IsSilentFrom(0));
+			PlayTo(TickingTrack(120.0));
+			Run(3.0);
+			TestTrue(TEXT("The track is heard"), TestTogether(TEXT("Once it is ready"), 0) >= 5);
+			const int32 Changed = Rendered->Rendered();
+			PlayTo(TrackWithOneTick(120.0, 26.0));
+			Run(4.0);
+			const TOptional<int32> Heard = Rendered->FirstLouder(TickLevel, Changed + 4 * FRenderedSound::BlockFrames);
+			TestTrue(TEXT("The other is heard"), Heard.IsSet());
+			TestEqual(TEXT("And nothing of the first: the light at the first tick, seconds of the show"), LightAt(Heard.Get(0)) - Opening::LengthSeconds, 26.0, FRenderedSound::FrameSeconds);
+			const int32 Gone = Rendered->Rendered();
+			Desk->PlayScore(Score::BuiltIn());
+			Conductor->PlayTrack(nullptr);
+			const double Stood = Desk->Seconds();
+			Run(2.0);
+			TestTrue(TEXT("Nothing is heard once there is none"), IsSilentFrom(Gone));
+			TestEqual(TEXT("The show plays on by the world's time, seconds"), Desk->Seconds() - Stood, 2.0, 0.001);
+		});
+
+		It(TEXT("ends the show with its track, whose last beat is heard, and rings out without a click"), [this]() {
+			const TSharedRef<const FSoundClip> Humming = HummingTrack(12.0);
+			PlayTo(Humming);
+			GoTo(10.0);
+			Run(1.0);
+			const float Own = Rendered->LargestStep(24000, 48000);
+			Run(4.0);
+			TestTrue(TEXT("The show is over"), Desk->Now().IsOver());
+			TestTrue(TEXT("No step is larger than the tone's own and a fade's"), Rendered->LargestStep(0, Rendered->Rendered()) < 1.5f * Own);
+
+			PlayTo(TickingTrack(20.1));
+			Desk->SetTransport({.bIsPlaying = true});
+			GoTo(15.0);
+			const int32 Before = Rendered->Rendered();
+			Run(8.0);
+			// The beat it is sent to comes in with the fade; the ten after it are whole.
+			TestEqual(TEXT("The beats of its last five seconds that are heard"), TestTogether(TEXT("Up to its end"), Before), 10);
+			TestTrue(TEXT("Nothing is heard after it"), IsSilentFrom(Rendered->Rendered() - 2 * FRenderedSound::SampleRate));
+		});
+
+		It(TEXT("leaves a show that plays at another speed silent, and comes in where it stands once it plays at its own"), [this]() {
+			PlayTo(TickingTrack(120.0));
+			GoTo(10.0);
+			Run(1.0);
+			const int32 Faster = Rendered->Rendered();
+			const double Stood = Desk->Seconds();
+			Desk->SetTransport({.bIsPlaying = true, .Rate = 2.0});
+			Run(2.0);
+			TestTrue(TEXT("Nothing is heard"), IsSilentFrom(Faster + 4 * FRenderedSound::BlockFrames + 480));
+			TestEqual(TEXT("How far the show has played, seconds"), Desk->Seconds() - Stood, 4.0, 0.05);
+			const int32 Back = Rendered->Rendered();
+			Desk->SetTransport({.bIsPlaying = true, .Rate = 1.0});
+			Run(3.0);
+			TestTrue(TEXT("The track is heard again"), TestTogether(TEXT("At its own speed"), Back) >= 5);
+		});
+
+		It(TEXT("starts, holds, goes on, jumps and lets go of a track without a click"), [this]() {
+			PlayTo(HummingTrack(120.0));
+			GoTo(10.0);
+			Run(1.0);
+			const int32 Playing = Rendered->Rendered();
+			const float Own = Rendered->LargestStep(Playing - 24000, Playing);
+			SetPlaying(false);
+			Run(0.5);
+			SetPlaying(true);
+			Run(0.5);
+			// Half a swing off, where a cut would be the largest.
+			GoTo(40.005);
+			Run(0.5);
+			Conductor->PlayTrack(nullptr);
+			Run(0.5);
+			AddInfo(FString::Printf(TEXT("The largest step from sample to sample is %.5f in the tone, and %.5f in all that was heard"), Own, Rendered->LargestStep(0, Rendered->Rendered())));
+			TestTrue(TEXT("The tone is heard"), Own > 0.0f);
+			TestTrue(TEXT("No step is larger than the tone's own and a fade's"), Rendered->LargestStep(0, Rendered->Rendered()) < 1.5f * Own);
+		});
+
+		It(TEXT("lets the show play on by itself where a track is not heard"), [this]() {
+			AddExpectedMessagePlain(TEXT("The sound is not heard"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			PlayTo(TickingTrack(60.0));
+			GoTo(10.0);
+			constexpr double Frame = FRenderedSound::FrameSeconds;
+
+			for (int32 Index = 0; Index < 180; ++Index)
+			{
+				Desk->Advance(Conductor->Follow(*Desk, Frame));
+			}
+
+			TestEqual(TEXT("Where it stands after three seconds, seconds"), Desk->Seconds(), 13.0 - FSoundConductor::PatienceSeconds, 0.05);
+		});
+
+		It(TEXT("keeps the light with a track over ten minutes: led in, held, played on, jumped and slowed by long frames"), [this]() {
+			PlayTo(TickingTrack(660.0));
+			Start(Opening::LengthSeconds - 2.0);
+			Run(122.0);
+			SetPlaying(false);
+			Run(1.0);
+			SetPlaying(true);
+			Run(120.0);
+			GoTo(400.3);
+			Run(60.0);
+			GoTo(130.1);
+			Run(60.0);
+
+			// A picture that comes four times as seldom, as on a machine that is busy.
+			for (int32 Slow = 0; Slow < 900; ++Slow)
+			{
+				Rendered->Run(3.0 * FRenderedSound::FrameSeconds, [](double) {});
+				Run(FRenderedSound::FrameSeconds);
+			}
+
+			Run(180.0);
+			const int32 Heard = TestTogether(TEXT("Over ten minutes"), 0);
+			TestTrue(FString::Printf(TEXT("%d beats are heard in %.0f s"), Heard, static_cast<double>(Rendered->Rendered()) / FRenderedSound::SampleRate), Heard > 1250);
 		});
 	});
 }

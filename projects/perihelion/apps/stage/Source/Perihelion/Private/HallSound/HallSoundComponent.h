@@ -73,6 +73,13 @@ public:
 	void Play(double Seconds);
 
 	/**
+	 * Plays cues of their own from a moment of the same clock on, seconds, in place of what plays and without what was
+	 * laid out, which stays for the next `Play`. Nothing that is laid over meanwhile is heard in this run. Their clips
+	 * have the device's rate, as those that are laid over have.
+	 */
+	void PlayAlone(TConstArrayView<Perihelion::FSoundCue> Cues, double Seconds);
+
+	/**
 	 * Has the PA ask another for how long a sound a device has rendered takes to be heard, seconds, in place of the
 	 * engine and the machine (`Perihelion::OutputLatency::Of`): a check does, whose device has no output to wait for.
 	 */
@@ -101,6 +108,16 @@ private:
 	 * anew only where the device has another rate than the sheet.
 	 */
 	TSharedRef<const Perihelion::FSoundCueSheet> SheetAt(int32 SampleRate);
+
+	/**
+	 * Starts a run of a sheet at a moment, seconds, on the audio device there is.
+	 */
+	void Begin(const FAudioDevice& Device, const TSharedRef<const Perihelion::FSoundCueSheet>& Played, double Seconds);
+
+	/**
+	 * Those of some cues whose clips have the device's rate: nothing is converted on the game thread.
+	 */
+	static TArray<Perihelion::FSoundCue> OfRate(TConstArrayView<Perihelion::FSoundCue> Cues, int32 SampleRate);
 
 	/**
 	 * How far ahead of the moment the rendering thread last said, or of a run's start it
@@ -149,6 +166,11 @@ private:
 	 * The moment that run started at, seconds; none while nothing plays.
 	 */
 	TOptional<double> StartedAt;
+
+	/**
+	 * Whether that run plays cues of its own (`PlayAlone`).
+	 */
+	bool bIsAlone = false;
 
 	/**
 	 * Who is asked how long a rendered sound takes to be heard.

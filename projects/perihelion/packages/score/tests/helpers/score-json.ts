@@ -1,6 +1,5 @@
+import { TrackId } from '@microeinhundert/perihelion-remote-control';
 import { Array, Record, type Schema, Tuple } from 'effect';
-
-import { TrackId } from '#src/shared/model/track-id.ts';
 
 /**
  * Some fields of a document as its JSON has them.

@@ -17,8 +17,8 @@ namespace Perihelion
 		constexpr int32 MostThreads = 4;
 	}
 
-	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, const FShowMoment& InFrom, const double InRate)
-		: Programmer(MoveTemp(InProgrammer)), Playback(MoveTemp(InPlayback)), From(InFrom), First(ShowSteps::Nearest(From.Seconds)), Rate(InRate),
+	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, FPlayback InPlayback, FShowMoment InFrom, const double InRate)
+		: Programmer(MoveTemp(InProgrammer)), Playback(MoveTemp(InPlayback)), From(MoveTemp(InFrom)), First(ShowSteps::Nearest(From.Seconds)), Rate(InRate),
 		  State(Programmer.StateOver(Playback.StateAt(From.OpeningSeconds ? Playback.MomentInShow(From, Opening::RingSeconds) : From), Rate))
 	{
 	}
@@ -33,6 +33,12 @@ namespace Perihelion
 	FPanelsLight FPicturesAhead::LightAt(const int32 Step) const
 	{
 		const FShowMoment Moment = Playback.MomentInShow(From, ShowSteps::MomentOf(Step));
+
+		if (Moment.IsOver())
+		{
+			return {};
+		}
+
 		const FShowState Then = Programmer.StateOver(Playback.StateAt(Moment), Rate);
 
 		return Moment.OpeningSeconds ? Programmer.PicturesFrom(Then)(Then.Clock.Beat) : PictureAt(Then.Clock.Beat);

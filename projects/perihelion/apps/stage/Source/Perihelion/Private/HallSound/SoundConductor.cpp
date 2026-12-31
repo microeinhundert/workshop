@@ -4,6 +4,7 @@
 
 #include "HallSound/HallSoundComponent.h"
 #include "OpeningSound.h"
+#include "Score/Opening.h"
 #include "Stage/Desk.h"
 #include "Stage/ShowMoment.h"
 #include "Stage/StageLog.h"
@@ -17,6 +18,14 @@ namespace Perihelion
 		 * took long, as the first does, held up the game and not the sound.
 		 */
 		constexpr double LongestWait = 0.1;
+
+		/**
+		 * A moment on the sound's clock, seconds: the opening's, on which the show starts where the opening ends.
+		 */
+		double OnSoundClock(const FShowMoment& Moment)
+		{
+			return Moment.IsOpening() ? *Moment.OpeningSeconds : Opening::LengthSeconds + Moment.Seconds;
+		}
 	}
 
 	FSoundConductor::FSoundConductor(UPerihelionHallSoundComponent& Sound, const TConstArrayView<FSoundCue> Cues, const TOptional<int32> Port, TSharedPtr<const FSoundClip> Answer) : Sound(&Sound), Voice(Port), Answer(MoveTemp(Answer))
@@ -38,6 +47,11 @@ namespace Perihelion
 		}
 	}
 
+	void FSoundConductor::PlayTrack(TSharedPtr<const FSoundClip> Clip)
+	{
+		Track = MoveTemp(Clip);
+	}
+
 	double FSoundConductor::Follow(const FDesk& Desk, const double WorldSeconds)
 	{
 		if (!Sound.IsValid())
@@ -46,21 +60,20 @@ namespace Perihelion
 		}
 
 		const FShowMoment Moment = Desk.Now();
-		const bool bIsMoving = Desk.IsShowMoving();
 		const bool bHasJumped = Desk.Jumps() != Jumps;
 		Jumps = Desk.Jumps();
 
-		// The run is left to ring out where the show moves on past the opening's last beats.
-		if (!State.IsType<FSilent>() && (bHasJumped || !bIsMoving))
+		// The run is left to ring out where the show moves on past the opening's last beats, and where it is over.
+		if (bHasJumped || (!Desk.IsShowMoving() && !Moment.IsOver()))
 		{
-			Sound->Silence();
-			State.Emplace<FSilent>();
+			EndRun();
 		}
 
 		if (bHasJumped)
 		{
 			// What was spoken in the show before is not heard in this one, and no skip or jump is survived by a voice.
 			Sound->Lift();
+			Said.Reset();
 			bIsAnswerLaid = false;
 
 			if (!bIsAnnounced)
@@ -71,69 +84,155 @@ namespace Perihelion
 
 		bIsAnnounced = false;
 
-		// Before a run that no announcement goes with starts, so a moment sounds the same played to and jumped to.
-		LayAnswer();
-
-		if (State.IsType<FSilent>() && bIsMoving && Moment.OpeningSeconds)
+		if (Moment.IsOver())
 		{
-			Sound->Play(Moment.Position());
-			State.Emplace<FWaiting>();
+			return WorldSeconds;
 		}
 
-		if (const TOptional<int32> Rate = Sound->Rate(); Rate && Moment.OpeningSeconds)
+		if (const TSharedPtr<const FSoundClip> Wanted = Desk.Rate() == 1.0 ? Track : nullptr; Wanted != Sounding)
 		{
-			// Asked every frame, while the sound is heard too: a part is ready whenever its fetch and its task end.
-			if (const TArray<FSoundCue> Spoken = Voice.Due(Sound->Reachable().Get(Moment.Position()), *Rate); !Spoken.IsEmpty())
-			{
-				Sound->LayOver(Spoken);
-			}
+			Sounding = Wanted;
+			ChangeTrack(Moment);
+		}
 
+		if (Moment.OpeningSeconds)
+		{
+			// Before a run that no announcement goes with starts, so a moment sounds the same played to and jumped to.
 			LayAnswer();
+		}
+
+		if (State.IsType<FSilent>() && Desk.IsShowMoving())
+		{
+			StartRun(Moment);
+		}
+
+		if (Moment.OpeningSeconds)
+		{
+			LayVoice(Moment);
 		}
 
 		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();
 
-		return bIsFollowed && Moment.IsOpening() ? StepWithSound(Moment.Position(), WorldSeconds) : WorldSeconds;
+		return bIsFollowed && (Moment.IsOpening() || Sounding) ? StepWithSound(OnSoundClock(Moment), WorldSeconds) : WorldSeconds;
+	}
+
+	void FSoundConductor::EndRun()
+	{
+		if (!State.IsType<FSilent>())
+		{
+			Sound->Silence();
+			State.Emplace<FSilent>();
+		}
+	}
+
+	void FSoundConductor::StartRun(const FShowMoment& Moment)
+	{
+		if (Moment.OpeningSeconds)
+		{
+			LayAllOver();
+			Sound->Play(OnSoundClock(Moment));
+		}
+		else if (Sounding)
+		{
+			Sound->PlayAlone(TrackCue(), OnSoundClock(Moment));
+		}
+		else
+		{
+			return;
+		}
+
+		State.Emplace<FWaiting>();
+	}
+
+	void FSoundConductor::ChangeTrack(const FShowMoment& Moment)
+	{
+		const TOptional<double> Reachable = Sound->Reachable();
+
+		if (Moment.IsOpening() && Reachable && *Reachable <= Opening::LengthSeconds)
+		{
+			LayAllOver();
+		}
+		else
+		{
+			EndRun();
+		}
+	}
+
+	TArray<FSoundCue> FSoundConductor::TrackCue() const
+	{
+		return Sounding ? TArray<FSoundCue>{{.Clip = Sounding.ToSharedRef(), .Seconds = Opening::LengthSeconds, .Gain = TrackGain}} : TArray<FSoundCue>();
+	}
+
+	void FSoundConductor::LayOver(const TConstArrayView<FSoundCue> Cues)
+	{
+		Said.Append(Cues);
+		Sound->LayOver(Cues);
+	}
+
+	void FSoundConductor::LayAllOver()
+	{
+		TArray<FSoundCue> All = Said;
+		All.Append(TrackCue());
+		Sound->Lift();
+		Sound->LayOver(All);
+	}
+
+	void FSoundConductor::LayVoice(const FShowMoment& Moment)
+	{
+		const TOptional<int32> Rate = Sound->Rate();
+
+		if (!Rate)
+		{
+			return;
+		}
+
+		// Asked every frame, while the sound is heard too: a part is ready whenever its fetch and its task end.
+		if (const TArray<FSoundCue> Spoken = Voice.Due(Sound->Reachable().Get(OnSoundClock(Moment)), *Rate); !Spoken.IsEmpty())
+		{
+			LayOver(Spoken);
+		}
+
+		LayAnswer();
 	}
 
 	void FSoundConductor::LayAnswer()
 	{
 		if (Answer && !bIsAnswerLaid && !Voice.AwaitsWelcome())
 		{
-			Sound->LayOver({FSoundCue{.Clip = Answer.ToSharedRef(), .Seconds = OpeningSound::AnswerAt(Voice.SpokenUntil()), .Gain = static_cast<float>(OpeningSound::Level)}});
+			LayOver({FSoundCue{.Clip = Answer.ToSharedRef(), .Seconds = OpeningSound::AnswerAt(Voice.SpokenUntil()), .Gain = static_cast<float>(OpeningSound::Level)}});
 			bIsAnswerLaid = true;
 		}
 	}
 
 	double FSoundConductor::StepWithSound(const double Light, const double WorldSeconds)
 	{
-		const TOptional<double> Heard = Sound->Heard();
+		const TOptional<double> Moment = Sound->Heard();
 		const FHeard* const Last = State.TryGet<FHeard>();
-		const bool bIsFirst = Heard.IsSet() && Last == nullptr;
-		const bool bIsNew = bIsFirst || (Heard && *Heard > Last->Moment);
+		const bool bIsFirst = Moment.IsSet() && Last == nullptr;
+		const bool bIsNew = bIsFirst || (Moment && *Moment > Last->Moment);
 		const double WaitedBefore = Last != nullptr ? Last->Waited : State.Get<FWaiting>().Seconds;
 		const double Waited = bIsNew ? 0.0 : WaitedBefore + FMath::Min(WorldSeconds, LongestWait);
 
 		if (Waited > PatienceSeconds)
 		{
-			UE_LOGFMT(LogPerihelionStage, Warning, "The opening's sound is not heard, so it plays on without.");
+			UE_LOGFMT(LogPerihelionStage, Warning, "The sound is not heard, so the light plays on without it.");
 			Sound->Silence();
 			State.Emplace<FGivenUp>();
 
 			return WorldSeconds;
 		}
 
-		if (!Heard)
+		if (!Moment)
 		{
 			State.Emplace<FWaiting>(FWaiting{.Seconds = Waited});
 
 			return 0.0;
 		}
 
-		State.Emplace<FHeard>(FHeard{.Moment = *Heard, .Waited = Waited});
+		State.Emplace<FHeard>(FHeard{.Moment = *Moment, .Waited = Waited});
 
 		// The light stood still until now, so there is no movement of its own to keep smooth.
-		return bIsFirst ? FMath::Max(*Heard - Light, 0.0) : StepToward(*Heard, Light, WorldSeconds);
+		return bIsFirst ? FMath::Max(*Moment - Light, 0.0) : StepToward(*Moment, Light, WorldSeconds);
 	}
 
 	double FSoundConductor::StepToward(const double Heard, const double Light, const double WorldSeconds)

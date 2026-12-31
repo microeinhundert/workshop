@@ -1,0 +1,104 @@
+---
+title: Play the Show to your own track
+description: Have the Stage load a sound file, start the Show with it, and go back to the built-in Show.
+---
+
+A **Track** is a sound file that the Stage plays from the PA while the Show runs. The light keeps to it: pause, jump or start with [the Opening](/docs/lights/opening), and the two stay together.
+
+The file has to be a WAV file with 16-bit samples, in one or two channels and at most 15 minutes long.
+
+## Serve the file
+
+The Stage takes no path. It asks for a Track by its ID at the address of the program that started it, so start it with the folder your files lie in:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:game -- --serve ~/Music/perihelion
+```
+
+Put your file at `tracks/<name>/sound.wav` in that folder. The command prints its ID, 64 digits long. [Serve Tracks and Scores from a folder](/docs/command-line#serve-tracks-and-scores-from-a-folder) says more about the folder.
+
+## Load it
+
+Send the ID:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/load-track.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="load-a-track.ts"'>../../../../examples/client/load-a-track.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- load-track --track 59670125be8595581c9853b29aa6db8958f400c75f49abebe9cba1299b45aa38
+```
+
+</Tab>
+</Tabs>
+
+The answer comes at once, before the Track is there. Wait until [the state](/docs/remote-control/state) names it as `Loaded`:
+
+- **`Fetching`** is the Track on its way. What plays goes on until it is ready.
+- **`Loaded`** is the Track the Show plays to. `LengthSeconds` is now its length.
+- **`Failed`** is a Track that could not be loaded, and `Failure` says why. What played before plays on.
+
+A Track of a few minutes is ready in about a second. One that is recorded at another rate than your sound output takes a few seconds longer.
+
+`Music` names the document of the Track's beats by its ID. The Stage repeats it in the state and does not read it.
+
+## Start the Show with it
+
+Loading starts nothing. Send [`StartShow`](/docs/lights/opening#start-the-show-with-a-name) for the Show from its beginning, or [`SetTransport`](/docs/lights/transport-and-views) for any moment of the Track.
+
+If a Show plays already, the Track comes in at the moment the Show has reached. To hear it from its first beat, load it first and start the Show once it is `Loaded`.
+
+- **The lights are still the built-in Show's.** They go round every 90 seconds until the Track ends, at 128 BPM whatever the Track's tempo.
+- **The Show ends with the Track.** The Stage goes dark and stays dark [until you play it again](/docs/lights/transport-and-views#when-the-show-is-over).
+- **At another rate the Track is silent.** With a `Rate` other than 1 the light plays on alone, and at 1 the sound comes back in where the Show stands.
+- **Without a sound output** the Show plays on in silence.
+
+## Go back to the built-in Show
+
+`UnloadTrack` takes the Track away. The Show plays on without a sound, and a Track that is still on its way is dropped:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/unload-track.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="unload-the-track.ts"'>../../../../examples/client/unload-the-track.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- unload-track
+```
+
+</Tab>
+</Tabs>
+
+## If it does not work
+
+`Failure` in the state says what is wrong:
+
+- **`Nobody serves files to this stage`:** the Stage was started without a folder. **Fix:** end it and [start it with the folder](#serve-the-file).
+- **`answers with 404`:** no file has that ID. **Fix:** use the ID that was printed last for the file. A changed file gets a new one.
+- **`is no WAV file`, `not 16-bit PCM`, `cut off` or `not between one and 900 seconds' worth`:** the file is one the Stage cannot play. **Fix:** export the sound again as a 16-bit WAV of at most 15 minutes.
+- **`sends more than the … bytes of the longest file`:** the file is far too long. **Fix:** cut it to at most 15 minutes.
+- **`does not answer, or not to the end`:** the program that serves the folder has ended, or took more than a minute. **Fix:** end the Stage and [start it with the folder](#serve-the-file) again.
+
+`is no ID` is an answer to the request itself, for a `Track` or `Music` that is not 64 digits from 0 to 9 and a to f.
+
+## Related
+
+- [LoadTrack](/docs/reference/load-track) and [UnloadTrack](/docs/reference/unload-track) in the API reference
+- [Follow a track that another program plays](/docs/lights/show#follow-a-track)

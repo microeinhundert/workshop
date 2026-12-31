@@ -7,7 +7,8 @@
 namespace Perihelion
 {
 	/**
-	 * A score the desk can play: a show as long as its music (`IPlaybackSource::Music`), after which it begins again.
+	 * A score the desk can play: a show as long as its music (`IPlaybackSource::Music`), which begins
+	 * again after that where nothing else ends the show (`FPlayback`).
 	 */
 	class IScoreSource : public IPlaybackSource
 	{

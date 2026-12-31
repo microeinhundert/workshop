@@ -6,6 +6,8 @@
 #include "Interfaces/IAudioFormat.h"
 #include "Sound/SoundWave.h"
 
+#include "HallSound/SoundTimeline.h"
+
 namespace Perihelion
 {
 	int32 FSoundClip::FrameSamples() const
@@ -38,9 +40,15 @@ namespace Perihelion
 			constexpr uint32 SampleBits = 16;
 
 			/**
-			 * What a 16-bit sample is divided by to lie between -1 and 1.
+			 * How many frames a conversion takes at a time.
 			 */
-			constexpr float FullScale = 32768.0f;
+			constexpr int32 FramesAtATime = 65536;
+
+			/**
+			 * How many more frames than its input makes one step of a conversion
+			 * may give: what the resampler held back of the steps before, and rounding.
+			 */
+			constexpr int32 FramesHeldBack = 4096;
 
 			/**
 			 * How many bytes a WAV file begins with before its chunks: its kind, its length and what it holds.
@@ -188,32 +196,29 @@ namespace Perihelion
 			// The decoder's own word on how many samples there are: the frames the asset names are counted by the
 			// engine in single precision, which comes out one short for about one length in twenty.
 			FSoundClip Clip{.Channels = *Channels, .SampleRate = SampleRate};
-			TArray<int16> Decoded;
-			Decoded.SetNumZeroed(static_cast<int32>(Told.SampleDataSize / sizeof(int16)));
+			Clip.Samples.SetNumZeroed(static_cast<int32>(Told.SampleDataSize / sizeof(int16)));
 			const int32 Named = Data->GetNumFrames();
-			const int64 Wanted = static_cast<int64>(Decoded.NumBytes());
-			const int64 Got = DecodedBytes(*Decoder, bIsStreamed, Decoded);
+			const int64 Wanted = static_cast<int64>(Clip.Samples.NumBytes());
+			const int64 Got = DecodedBytes(*Decoder, bIsStreamed, Clip.Samples);
 
-			if (Wanted == 0 || Got != Wanted || Decoded.Num() / Clip.FrameSamples() < Named)
+			if (Wanted == 0 || Got != Wanted || Clip.Frames() < Named)
 			{
 				return MakeError(FString::Printf(TEXT("%s gave %lld bytes of the %lld its samples have, for the %d frames it names."), *Wave.GetPathName(), Got, Wanted, Named));
-			}
-
-			Clip.Samples.Reserve(Decoded.Num());
-
-			for (const int16 Sample : Decoded)
-			{
-				Clip.Samples.Add(static_cast<float>(Sample) / FullScale);
 			}
 
 			return MakeValue(MoveTemp(Clip));
 		}
 
-		TValueOrError<FSoundClip, FString> OfWav(const TConstArrayView<uint8> Bytes)
+		int16 SampleOf(const float Level)
 		{
-			if (Bytes.Num() < WavHeadBytes || Bytes.Num() > LongestWavBytes || !IsNamed(Bytes, 0, ANSITEXTVIEW("RIFF")) || !IsNamed(Bytes, 8, ANSITEXTVIEW("WAVE")))
+			return static_cast<int16>(FMath::Clamp(FMath::RoundToInt32(Level * FSoundClip::FullScale), MIN_int16, MAX_int16));
+		}
+
+		TValueOrError<FSoundClip, FString> OfWav(const TConstArrayView<uint8> Bytes, const double LongestSeconds)
+		{
+			if (const int32 Most = MostWavBytes(LongestSeconds); Bytes.Num() < WavHeadBytes || Bytes.Num() > Most || !IsNamed(Bytes, 0, ANSITEXTVIEW("RIFF")) || !IsNamed(Bytes, 8, ANSITEXTVIEW("WAVE")))
 			{
-				return MakeError(FString::Printf(TEXT("Its %d bytes are no WAV file of at most %d."), Bytes.Num(), LongestWavBytes));
+				return MakeError(FString::Printf(TEXT("Its %d bytes are no WAV file of at most %d."), Bytes.Num(), Most));
 			}
 
 			const TConstArrayView<uint8> Chunks = Bytes.RightChop(WavHeadBytes);
@@ -243,14 +248,27 @@ namespace Perihelion
 				return MakeError(FString::Printf(TEXT("It holds %d frames at %d Hz, not between one and %.0f seconds' worth."), Frames, Clip.SampleRate, LongestSeconds));
 			}
 
-			Clip.Samples.Reserve(Frames * Clip.FrameSamples());
-
-			for (int32 Sample = 0; Sample < Frames * Clip.FrameSamples(); ++Sample)
-			{
-				Clip.Samples.Add(static_cast<float>(static_cast<int16>(NumberAt(*Data, Sample * static_cast<int32>(sizeof(int16)), 2))) / FullScale);
-			}
+			static_assert(PLATFORM_LITTLE_ENDIAN, "A WAV file spells its samples the lowest byte first, as the machine does.");
+			Clip.Samples.SetNumUninitialized(Frames * Clip.FrameSamples());
+			FMemory::Memcpy(Clip.Samples.GetData(), Data->GetData(), Clip.Samples.NumBytes());
 
 			return MakeValue(MoveTemp(Clip));
+		}
+
+		void FadeOut(FSoundClip& Clip)
+		{
+			const int32 Fade = FMath::Min(FMath::CeilToInt32(FSoundTimeline::FadeSeconds * Clip.SampleRate), Clip.Frames());
+
+			for (int32 Left = 0; Left < Fade; ++Left)
+			{
+				const int32 Frame = (Clip.Frames() - 1 - Left) * Clip.FrameSamples();
+
+				for (int32 Channel = 0; Channel < Clip.FrameSamples(); ++Channel)
+				{
+					int16& Sample = Clip.Samples[Frame + Channel];
+					Sample = static_cast<int16>(Sample * Left / Fade);
+				}
+			}
 		}
 
 		TSharedRef<const FSoundClip> AtRate(const TSharedRef<const FSoundClip>& Clip, const int32 SampleRate)
@@ -260,21 +278,51 @@ namespace Perihelion
 				return Clip;
 			}
 
-			Audio::VectorOps::FAlignedFloatBuffer Input(Clip->Samples);
-			Audio::VectorOps::FAlignedFloatBuffer Output;
-			const Audio::FResamplingParameters Parameters{Audio::EResamplingMethod::BestSinc, Clip->FrameSamples(), static_cast<float>(Clip->SampleRate), static_cast<float>(SampleRate), Input};
-			Output.SetNumZeroed(Audio::GetOutputBufferSize(Parameters));
-			Audio::FResamplerResults Results;
-			Results.OutBuffer = &Output;
-			const bool bIsResampled = Audio::Resample(Parameters, Results);
-			checkf(bIsResampled, TEXT("The engine resamples any clip between two rates it knows."));
+			const std::atomic<bool> bIsLetGo = false;
 
-			const TSharedRef<FSoundClip> Resampled = MakeShared<FSoundClip>();
-			Resampled->Channels = Clip->Channels;
-			Resampled->SampleRate = SampleRate;
-			Resampled->Samples.Append(Output.GetData(), Results.OutputFramesGenerated * Clip->FrameSamples());
+			return MakeShared<const FSoundClip>(*ConvertedUnless(*Clip, SampleRate, bIsLetGo));
+		}
 
-			return Resampled;
+		TOptional<FSoundClip> ConvertedUnless(const FSoundClip& Clip, const int32 SampleRate, const std::atomic<bool>& bIsLetGo)
+		{
+			const int32 Channels = Clip.FrameSamples();
+			const double Ratio = static_cast<double>(SampleRate) / Clip.SampleRate;
+			FSoundClip Converted{.Channels = Clip.Channels, .SampleRate = SampleRate};
+			Converted.Samples.Reserve((FMath::CeilToInt32(Clip.Frames() * Ratio) + FramesHeldBack) * Channels);
+
+			Audio::FResampler Resampler;
+			Resampler.Init(Audio::EResamplingMethod::BestSinc, static_cast<float>(Ratio), Channels);
+			TArray<float> In;
+			In.SetNumUninitialized(FramesAtATime * Channels);
+			const int32 MostFrames = FMath::CeilToInt32(FramesAtATime * Ratio) + FramesHeldBack;
+			TArray<float> Out;
+			Out.SetNumUninitialized(MostFrames * Channels);
+
+			for (int32 First = 0; First < Clip.Frames(); First += FramesAtATime)
+			{
+				if (bIsLetGo)
+				{
+					return {};
+				}
+
+				const int32 Frames = FMath::Min(FramesAtATime, Clip.Frames() - First);
+
+				for (int32 Sample = 0; Sample < Frames * Channels; ++Sample)
+				{
+					In[Sample] = static_cast<float>(Clip.Samples[First * Channels + Sample]) / FSoundClip::FullScale;
+				}
+
+				int32 Came = 0;
+				const int32 Error = Resampler.ProcessAudio(In.GetData(), Frames, First + Frames == Clip.Frames(), Out.GetData(), MostFrames, Came);
+				checkf(Error == 0 && Came < MostFrames, TEXT("The engine resamples any clip between two rates it knows, and holds little of it back."));
+
+				for (int32 Sample = 0; Sample < Came * Channels; ++Sample)
+				{
+					Converted.Samples.Add(SampleOf(Out[Sample]));
+				}
+			}
+
+			return Converted;
 		}
 	}
 }

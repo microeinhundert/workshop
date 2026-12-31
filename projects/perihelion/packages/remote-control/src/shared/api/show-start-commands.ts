@@ -2,8 +2,9 @@
 
 import { Effect } from 'effect';
 
+import { EmptyCommand } from '#src/shared/api/empty-command.ts';
 import { functionSpan } from '#src/shared/api/sentry-operations.ts';
-import { WireShowStart, WireSkipOpening } from '#src/shared/api/show-start-wire.ts';
+import { WireShowStart } from '#src/shared/api/show-start-wire.ts';
 import { commandEncoder, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import type { ShowStart } from '#src/shared/model/show-start.ts';
@@ -16,7 +17,7 @@ const encodeShowStart = commandEncoder(WireShowStart);
 /**
  * Writes a `SkipOpening` command as the stage actor takes it.
  */
-const encodeSkipOpening = commandEncoder(WireSkipOpening);
+const encodeSkipOpening = commandEncoder(EmptyCommand);
 
 /**
  * Starts the Show from its beginning, with the Opening before it or without (`StartShow`).

@@ -647,6 +647,35 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("StartShow"), With(TEXT("7")), TEXT("Command.Announcement is no ID: 64 digits, 0 to 9 and a to f."));
 		});
 
+		It(TEXT("load a track by its ID and its music's alone, never without one or by a path, and unload it"), [this]() {
+			const FString Id = TEXT("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+
+			/**
+			 * A load of a track with a music.
+			 */
+			const auto With = [](const FString& Track, const FString& Music) {
+				return FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\", \"Music\": {\"Music\": \"%s\"}}}"), *Track, *Music);
+			};
+
+			TestTaken(TEXT("LoadTrack"), FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\"}}"), *Id));
+			TestTaken(TEXT("LoadTrack"), With(Id, Id));
+			TestTaken(TEXT("UnloadTrack"), TEXT("{\"Command\": {}}"));
+
+			for (const FString& Other : {FString(), Id.LeftChop(1), Id + TEXT("0"), Id.ToUpper(), Id.LeftChop(1) + TEXT("g"), FString(TEXT("../../../../Users/ada/song.wav")), FString(TEXT("http://127.0.0.1:4000/sound.wav"))})
+			{
+				TestRefusedField(TEXT("LoadTrack"), With(Other, Id), TEXT("Command.Track"));
+				TestRefusedField(TEXT("LoadTrack"), With(Id, Other), TEXT("Command.Music"));
+			}
+
+			for (const TCHAR* const Nothing : {TEXT("{}"), TEXT("{\"Command\": {}}"), TEXT("{\"Command\": {\"Music\": {}}}")})
+			{
+				TestRefused(TEXT("LoadTrack"), Nothing, TEXT("Command.Track is no ID: 64 digits, 0 to 9 and a to f."));
+			}
+
+			TestRefused(TEXT("LoadTrack"), FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\", \"Address\": \"http://127.0.0.1\"}}"), *Id), TEXT("Command.Address is no field of PerihelionTrackLoad"));
+			TestRefused(TEXT("UnloadTrack"), FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\"}}"), *Id), TEXT("Command.Track is no field of PerihelionTrackUnload"));
+		});
+
 		It(TEXT("take a clock and an effect at any moment of the longest score, and refuse one past it"), [this]() {
 			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Seconds\": {\"Seconds\": 600}, \"Beat\": {\"Beat\": 4500}, \"Bar\": {\"Bar\": 1124}, \"Phrase\": {\"Phrase\": 4499}, \"PhraseBeat\": {\"PhraseBeat\": 4500}, \"Act\": {\"Act\": 63}}, "
 											"\"Effects\": {\"Flames\": {\"StartSeconds\": {\"StartSeconds\": 700}, \"DurationSeconds\": {\"DurationSeconds\": 900}, \"Elapsed\": {\"Elapsed\": 900}}}}}"));

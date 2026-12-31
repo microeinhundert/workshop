@@ -156,7 +156,7 @@ layer(Layer.merge(INSTALL_PLATFORM, NodeHttpClient.layerUndici), {
         yield* pid;
 
         const variables = yield* announcementsVariables;
-        const port = String.replace(Array.join(variables, ' '), 'PERIHELION_ANNOUNCEMENTS_PORT=', '');
+        const port = String.replace(Array.join(variables, ' '), 'PERIHELION_FILES_PORT=', '');
         const id = yield* announcedIn(folder);
         const welcome = yield* answerFor(port, `/${id}/welcome.wav`);
         const unknown = yield* answerFor(port, `/${String.repeat('0', 64)}/welcome.wav`);

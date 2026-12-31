@@ -2,6 +2,7 @@
 
 #include <atomic>
 
+#include "Algo/AnyOf.h"
 #include "Async/ParallelFor.h"
 #include "HAL/Event.h"
 
@@ -211,6 +212,30 @@ namespace
 	}
 
 	/**
+	 * Whether no head, laser, strobe, tube, screen or edge light gives light in a frame.
+	 */
+	bool IsDark(const FShowFrame& Frame)
+	{
+		const bool bIsAnyHeadLit = Algo::AnyOf(Frame.Fixtures, [](const FFixtureState& Head) {
+			return Head.Dimmer > 0.0;
+		});
+		const bool bIsAnyLaserLit = Algo::AnyOf(Frame.Lasers, [](const FLaserState& Laser) {
+			return Laser.Level > 0.0;
+		});
+		const bool bIsAnyStrobeLit = Algo::AnyOf(Frame.Strobes, [](const FStrobeState& Strobe) {
+			return Strobe.Intensity > 0.0 || Strobe.Plates > 0.0;
+		});
+		const bool bIsAnyTubeLit = Algo::AnyOf(Frame.PixelTubes, [](const FPixelTubeState& Tube) {
+			return Tube.Level > 0.0;
+		});
+
+		const FShowPalette& Edges = Frame.Show.Palette;
+		const bool bIsAnyEdgeLit = Edges.Primary != FLinearColor::Black || Edges.Secondary != FLinearColor::Black;
+
+		return !bIsAnyEdgeLit && !bIsAnyHeadLit && !bIsAnyLaserLit && !bIsAnyStrobeLit && !bIsAnyTubeLit && IPlaybackSource::Of(Frame.Show).PicturesFrom(Frame.Show.Screens, Frame.Show.Clock).IsEmpty();
+	}
+
+	/**
 	 * How many of the crowd's tracks jump in a frame.
 	 */
 	int32 JumpingIn(const FShowFrame& Frame)
@@ -252,6 +277,29 @@ namespace
 	{
 		return One.Fixtures == Other.Fixtures && One.Rails == Other.Rails && One.Flown == Other.Flown && One.Lasers == Other.Lasers && One.Strobes == Other.Strobes && One.PixelTubes == Other.PixelTubes && One.Crowd.StoodBeats == Other.Crowd.StoodBeats &&
 			   One.Show.Clock == Other.Show.Clock && One.Show.Screens == Other.Show.Screens && One.Picture == Other.Picture;
+	}
+
+	/**
+	 * Whether two frames show the same but for the rounding that a moment some rounds on leaves: where
+	 * the score stands, how each head points and shines, and the pictures.
+	 */
+	bool AreNearlyAlike(const FShowFrame& One, const FShowFrame& Other)
+	{
+		constexpr double Rounding = 1e-6;
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			const FFixtureState& Head = One.Fixtures[Id];
+			const FFixtureState& Beside = Other.Fixtures[Id];
+
+			if (!FMath::IsNearlyEqual(Head.Pan, Beside.Pan, Rounding) || !FMath::IsNearlyEqual(Head.Tilt, Beside.Tilt, Rounding) || !FMath::IsNearlyEqual(Head.Dimmer, Beside.Dimmer, Rounding))
+			{
+				return false;
+			}
+		}
+
+		return FMath::IsNearlyEqual(One.Show.Clock.Seconds, Other.Show.Clock.Seconds, Rounding) && FMath::IsNearlyEqual(One.Show.Clock.Beat, Other.Show.Clock.Beat, Rounding) && One.Show.Clock.Act == Other.Show.Clock.Act &&
+			   One.Show.Screens.Look == Other.Show.Screens.Look;
 	}
 
 	/**
@@ -439,6 +487,241 @@ void FPlaybackSpec::Define()
 				Jumped.SetTransport({.Seconds = Desk.Seconds()});
 				TestTrue(TEXT("It shows there what a jump there shows"), AreAlike(Desk.Targets(), Jumped.Targets()));
 			}
+		});
+	});
+
+	Describe(TEXT("A score played to a track"), [this]() {
+		It(TEXT("goes round within the track's length, which the show's own moments are counted by"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 25.3);
+			TestEqual(TEXT("How long the show lasts, up to the end of a step, s"), Desk.State().LengthSeconds, 1114.0 / 44.0, 1e-9);
+
+			for (const double Seconds : {3.0, 12.0, 24.5})
+			{
+				const TUniquePtr<FDesk> Alone = DeskAt(FMath::Fmod(Seconds, 11.0));
+				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = false});
+				TestEqual(TEXT("Where the show stands, s"), Desk.State().Seconds, Seconds, 1e-9);
+				TestTrue(FString::Printf(TEXT("At %.1f s it shows what the score shows at its own moment"), Seconds), AreNearlyAlike(Desk.Targets(), Alone->Targets()));
+			}
+		});
+
+		It(TEXT("plays over the end of a round as a score does that begins again"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>(ShortMusic(), FSmallScoreExtras{.ShotBeats = 6.0});
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 60.0);
+			FDesk Alone(Short);
+			Desk.SetTransport({.Seconds = 10.0});
+			Alone.SetTransport({.Seconds = 10.0});
+
+			for (int32 Look = 0; Look < 5; ++Look)
+			{
+				PlayOn(Desk, 0.5);
+				PlayOn(Alone, 0.5);
+				TestTrue(FString::Printf(TEXT("Alike after %.1f s"), 0.5 * (Look + 1)), AreNearlyAlike(Desk.Targets(), Alone.Targets()) && AreNearlyAlike(Desk.Frame(), Alone.Frame()));
+			}
+
+			TestEqual(TEXT("Where the show stands, s"), Desk.Seconds(), 12.5, 1e-9);
+			TestEqual(TEXT("Where the score stands alone, s"), Alone.Seconds(), 1.5, 1e-9);
+		});
+
+		It(TEXT("jumps to the acts of every round, and from the last there is time for to the first"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 25.3);
+			Desk.SetTransport({.Seconds = 8.0});
+
+			for (const double Start : {11.0, 15.0, 18.0, 22.0, 0.0, 4.0})
+			{
+				Desk.NextAct();
+				TestEqual(TEXT("A little into the next act, s"), Desk.Seconds(), Start + 1.25, 1e-9);
+			}
+
+			// The act at 22 s has only a second of this track left, less than its entry.
+			Desk.PlayScore(Short, 23.0);
+			Desk.SetTransport({.Seconds = 19.0});
+			Desk.NextAct();
+			TestEqual(TEXT("From the last act that is long enough to the first, s"), Desk.Seconds(), 1.25, 1e-9);
+		});
+
+		It(TEXT("is over with a shorter track where it has played further, and goes on in its score's round without one"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 60.0);
+			Desk.SetTransport({.Seconds = 24.0});
+			const FShowFrame Before = Desk.Targets();
+			Desk.PlayScore(Short);
+			TestEqual(TEXT("In the score's third round, s"), Desk.Seconds(), 2.0, 1e-9);
+			TestTrue(TEXT("The light stays as it was"), AreNearlyAlike(Desk.Targets(), Before));
+			TestEqual(TEXT("How long the show lasts, s"), Desk.State().LengthSeconds, 11.0, 1e-9);
+
+			Desk.PlayScore(Short, 60.0);
+			Desk.SetTransport({.Seconds = 40.0});
+			Desk.PlayScore(Short, 25.0);
+			TestTrue(TEXT("Over"), Desk.State().Phase == EPerihelionPhase::Over);
+			// The heads are a step of their mechanics behind what they are asked for.
+			PlayOn(Desk, 0.05);
+			TestTrue(TEXT("Dark"), IsDark(Desk.Frame()));
+		});
+	});
+
+	Describe(TEXT("The end of a show with a track"), [this]() {
+		It(TEXT("leaves the stage dark and the transport standing, and no frame shows the beginning"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			// As long as two rounds, so that the score would begin again right at its end.
+			Desk.PlayScore(Short, 22.0);
+			Desk.SetTransport({.Seconds = 21.0});
+			int32 Dark = 0;
+			int32 Early = 0;
+
+			for (int32 Drawn = 0; Drawn < 240; ++Drawn)
+			{
+				Desk.Advance(1.0 / 60.0);
+				Dark += IsDark(Desk.Frame()) && IsDark(Desk.Targets()) ? 1 : 0;
+				Early += Desk.Frame().Show.Clock.Beat < 19.5 || Desk.Frame().Show.Clock.Act != 2 ? 1 : 0;
+			}
+
+			// The heads are a step of their mechanics behind what they are asked for: two frames at most.
+			TestTrue(FString::Printf(TEXT("%d frames are dark, of the 180 after its end"), Dark), Dark >= 178 && Dark <= 180);
+			TestEqual(TEXT("Frames of the beginning"), Early, 0);
+			const FPerihelionStageState State = Desk.State();
+			TestTrue(TEXT("The state says that it is over"), State.Phase == EPerihelionPhase::Over);
+			TestFalse(TEXT("It does not play"), State.bIsPlaying);
+			TestEqual(TEXT("Where it stands, s"), State.Seconds, 22.0, 1e-9);
+			TestFalse(TEXT("The desk moves no show"), Desk.IsShowMoving());
+		});
+
+		It(TEXT("puts out every light of the built-in show, whose last act burns brightest"), [this]() {
+			FDesk Desk;
+			Desk.PlayScore(Score::BuiltIn(), 90.0);
+			Desk.SetTransport({.Seconds = 89.0});
+			TestFalse(TEXT("Lit a second before"), IsDark(Desk.Frame()));
+			PlayOn(Desk, 1.5);
+			TestTrue(TEXT("Dark half a second after"), IsDark(Desk.Frame()));
+		});
+
+		It(TEXT("stands dark where it is jumped to, frozen or not"), [this]() {
+			for (const double Length : {90.0, 150.0})
+			{
+				for (const bool bIsFrozen : {false, true})
+				{
+					FDesk Desk;
+					Desk.PlayScore(Score::BuiltIn(), Length);
+					Desk.SetTransport({.Seconds = 61.25, .bIsPlaying = false});
+					Desk.SetTransport({.Seconds = Length, .bIsPlaying = false});
+
+					if (bIsFrozen)
+					{
+						Desk.Freeze();
+					}
+
+					TestTrue(FString::Printf(TEXT("Dark at once, %.3f s long, %s"), Length, bIsFrozen ? TEXT("frozen") : TEXT("running")), IsDark(Desk.Frame()));
+					PlayOn(Desk, 0.5);
+					TestTrue(FString::Printf(TEXT("Dark later, %.3f s long, %s"), Length, bIsFrozen ? TEXT("frozen") : TEXT("running")), IsDark(Desk.Frame()));
+				}
+			}
+		});
+
+		It(TEXT("lets what was fired play out, and fires nothing more"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>(ShortMusic(), FSmallScoreExtras{.ShotBeats = 6.0});
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 22.0);
+			Desk.SetTransport({.Seconds = 21.0});
+			PlayOn(Desk, 0.9);
+			double Age = Desk.Frame().Show.Effects.Devices.Confetti.Shot.SinceFiredSeconds;
+
+			for (int32 Drawn = 0; Drawn < 240; ++Drawn)
+			{
+				Desk.Advance(1.0 / 60.0);
+				const FEffectDevicesState Devices = Desk.Frame().Show.Effects.Devices;
+				Age += 1.0 / 60.0;
+
+				if (!FMath::IsNearlyEqual(Devices.Confetti.Shot.SinceFiredSeconds, Age, 1.0 / 44.0) || !FMath::IsNearlyEqual(Devices.Co2Jets[0].Shot.SinceFiredSeconds, Age, 1.0 / 44.0))
+				{
+					AddError(FString::Printf(TEXT("%.2f s after its last cue the confetti is %.2f s old and the jet %.2f s"), Age, Devices.Confetti.Shot.SinceFiredSeconds, Devices.Co2Jets[0].Shot.SinceFiredSeconds));
+					break;
+				}
+			}
+		});
+
+		It(TEXT("brings the audience and the performer to rest"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 22.0);
+			Desk.SetTransport({.Seconds = 21.0});
+			PlayOn(Desk, 5.0);
+			int32 Moved = 0;
+
+			for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
+			{
+				const CrowdMotion::FTrackPose Pose = CrowdIn(Desk.Frame(), Track);
+				const EPerihelionCrowdMotion Body = Pose.Layer(CrowdAssets::ELayer::Body).Motion;
+				Moved += (Body == EPerihelionCrowdMotion::IdleSway || Body == EPerihelionCrowdMotion::HoldRail) && Pose.Layer(CrowdAssets::ELayer::Arms).Weight == 0.0 ? 0 : 1;
+			}
+
+			TestEqual(TEXT("Tracks of the crowd that do not stand"), Moved, 0);
+			TestFalse(TEXT("The performer's hand is down"), IsHandUpIn(Desk.Frame()));
+		});
+
+		It(TEXT("plays on from a jump back, from the start where it is played, and from the first act where that is next"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+
+			/**
+			 * A desk whose show has been over for a second.
+			 */
+			const auto Over = [&Short]() {
+				TUniquePtr<FDesk> Desk = MakeUnique<FDesk>(Short);
+				Desk->SetFlashes({.bIsWarningGiven = true});
+				Desk->PlayScore(Short, 22.0);
+				Desk->SetTransport({.Seconds = 21.0});
+				PlayOn(*Desk, 2.0);
+
+				return Desk;
+			};
+
+			const TUniquePtr<FDesk> Back = Over();
+			Back->SetTransport({.Seconds = 12.0});
+			PlayOn(*Back, 1.0);
+			TestEqual(TEXT("A second after a jump back to 12 s, s"), Back->State().Seconds, 13.0, 1e-9);
+			TestTrue(TEXT("The show"), Back->State().Phase == EPerihelionPhase::Show);
+			TestFalse(TEXT("Lit"), IsDark(Back->Frame()));
+
+			const TUniquePtr<FDesk> Again = Over();
+			TestTrue(TEXT("Played where it stands, it starts over"), Again->StartsOver({.bIsPlaying = true}));
+			TestFalse(TEXT("Held there, it does not"), Again->StartsOver({.bIsPlaying = false}));
+			TestFalse(TEXT("Nor where it is sent back"), Again->StartsOver({.Seconds = 12.0}));
+			Again->SetTransport({.Seconds = 22.0, .bIsPlaying = true});
+			TestTrue(TEXT("Sent to its end once more, it stays over"), Again->State().Phase == EPerihelionPhase::Over);
+			TestFalse(TEXT("It starts over only where no moment is named"), Again->StartsOver({.Seconds = 22.0, .bIsPlaying = true}));
+			Again->SetTransport({.bIsPlaying = false});
+			TestTrue(TEXT("Held there, it stays over"), Again->State().Phase == EPerihelionPhase::Over);
+			Again->SetTransport({.bIsPlaying = true});
+			PlayOn(*Again, 1.0);
+			TestEqual(TEXT("A second after it is played, s"), Again->State().Seconds, 1.0, 1e-9);
+
+			const TUniquePtr<FDesk> Next = Over();
+			Next->NextAct();
+			TestEqual(TEXT("The next act, s"), Next->State().Seconds, 1.25, 1e-9);
+			TestTrue(TEXT("It plays"), Next->State().bIsPlaying);
+		});
+
+		It(TEXT("is where a moment past it lies, and stays dark while another score and track are taken up"), [this]() {
+			const TSharedRef<const IScoreSource> Short = MakeShared<FSmallScore>();
+			FDesk Desk(Short);
+			Desk.PlayScore(Short, 22.0);
+			Desk.SetTransport({.Seconds = 30.0});
+			TestTrue(TEXT("Over"), Desk.State().Phase == EPerihelionPhase::Over);
+			PlayOn(Desk, 1.0);
+			Desk.PlayScore(MakeShared<FSmallScore>(FastMusic()), 60.0);
+			PlayOn(Desk, 1.0);
+			TestTrue(TEXT("Over still"), Desk.State().Phase == EPerihelionPhase::Over);
+			TestTrue(TEXT("Dark still"), IsDark(Desk.Frame()));
+			TestEqual(TEXT("It stands at the other's end, s"), Desk.State().Seconds, 60.0, 1e-9);
+			Desk.SetTransport({.bIsPlaying = true});
+			PlayOn(Desk, 1.0);
+			TestEqual(TEXT("The other plays from its start, s"), Desk.State().Seconds, 1.0, 1e-9);
+			TestEqual(TEXT("In its tempo, BPM"), Desk.State().Tempo, 240.0, 1e-9);
 		});
 	});
 

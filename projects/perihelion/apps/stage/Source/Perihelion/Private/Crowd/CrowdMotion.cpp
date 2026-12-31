@@ -360,6 +360,27 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
+		 * What a track decides on a beat after the show is over: to stand, hands on the
+		 * rail where it has one. Who has their arms up bounces on until they are down.
+		 */
+		FDecision Rest(const FTrackCharacter& Track, const TOptional<FDecision>& LastOfShow)
+		{
+			const bool bLowersArms = LastOfShow && LastOfShow->ArmsWeight > 0.0 && !IsFilming(LastOfShow->Arms);
+			FDecision Decision;
+
+			if (Track.bHoldsRail)
+			{
+				Decision.Body = EPerihelionCrowdMotion::HoldRail;
+			}
+			else if (bLowersArms)
+			{
+				Decision.Body = EPerihelionCrowdMotion::Bounce;
+			}
+
+			return Decision;
+		}
+
+		/**
 		 * Where a track is in a whole-body motion, beats: a half-time bounce moves at half the beat.
 		 */
 		double BodyBeat(const FTrackCharacter& Track, const EPerihelionCrowdMotion Motion, const double Beats)
@@ -590,6 +611,18 @@ namespace Perihelion::CrowdMotion
 		return Beat >= Music.BeatCount() - Desk.StoodBeats;
 	}
 
+	TOptional<double> RestBeat(const FMusic& Music, const FCrowdState& Desk)
+	{
+		constexpr double SameBeat = 1e-6;
+
+		return Desk.EndSeconds ? FMath::CeilToDouble(Music.BeatRunningOn(*Desk.EndSeconds) - SameBeat) : TOptional<double>();
+	}
+
+	double BeatAt(const FMusic& Music, const double ShowSeconds, const FCrowdState& Desk)
+	{
+		return Desk.EndSeconds && ShowSeconds >= 0.0 ? Music.BeatRunningOn(ShowSeconds) : Music.BeatAt(ShowSeconds);
+	}
+
 	double EnergyAt(const FMusic& Music, const int32 Beat, const FCrowdState& Desk)
 	{
 		if (Desk.bIsEnergyHeld)
@@ -602,11 +635,28 @@ namespace Perihelion::CrowdMotion
 
 	FTrackPose PoseAt(const FTrackCharacter& Track, const FMusic& Music, const double ShowSeconds, const FCrowdState& Desk)
 	{
-		const double Beats = Music.BeatAt(ShowSeconds - HearingDelay(Track.Band));
-		const int32 LastBeat = Music.BeatCount() - 1;
-		const int32 Beat = Music.WholeBeatAt(Beats);
-		const FDecision Now = Decide(Track, Music, Beat, Desk);
-		const FDecision Before = Decide(Track, Music, Beat > 0 ? Beat - 1 : LastBeat, Desk);
+		const double Heard = ShowSeconds - HearingDelay(Track.Band);
+		const double Beats = BeatAt(Music, Heard, Desk);
+		// Whoever still hears the round before this one has not come to its end.
+		const TOptional<double> RestsFrom = Heard >= 0.0 ? RestBeat(Music, Desk) : TOptional<double>();
+		const int32 LastBeat = RestsFrom ? Music.WholeBeatAt(*RestsFrom - 1.0) : Music.BeatCount() - 1;
+		const bool bIsResting = RestsFrom && Beats >= *RestsFrom;
+		const int32 Beat = bIsResting ? FMath::FloorToInt32(Beats) : Music.WholeBeatAt(Beats);
+
+		/**
+		 * What the track decides on a beat, the show's or one after it.
+		 */
+		const auto DecideOn = [&](const int32 On) {
+			if (!RestsFrom || On < *RestsFrom)
+			{
+				return Decide(Track, Music, On, Desk);
+			}
+
+			return Rest(Track, On == *RestsFrom ? Decide(Track, Music, LastBeat, Desk) : TOptional<FDecision>());
+		};
+
+		const FDecision Now = DecideOn(Beat);
+		const FDecision Before = DecideOn(Beat > 0 ? Beat - 1 : LastBeat);
 		const double Eased = Ease((Beats - Beat) / ChangeBeats);
 		const double Moves = Beats + Track.PhaseBeats;
 		const bool bIsBodyChanging = Now.Body != Before.Body && Eased < 1.0;

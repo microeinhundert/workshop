@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 #include "CoreMinimal.h"
 #include "Templates/ValueOrError.h"
 
@@ -25,14 +27,20 @@ namespace Perihelion
 
 	/**
 	 * A piece of sound as its samples, which the stage's sound is laid out of (`FSoundTimeline`): whether it was built
-	 * by the Generator or fetched while the stage runs, it is the same from here on.
+	 * by the Generator or fetched while the stage runs, it is the same from here on. A track of a quarter of an hour
+	 * is one too, 173 MB of them at 48 kHz, so they stay as short as the files have them.
 	 */
 	struct FSoundClip
 	{
 		/**
-		 * The samples, -1 to 1, those of a frame's channels side by side.
+		 * What a sample at full scale is: the samples are heard divided by it, between -1 and 1.
 		 */
-		TArray<float> Samples;
+		static constexpr float FullScale = 32768.0f;
+
+		/**
+		 * The samples, those of a frame's channels side by side.
+		 */
+		TArray<int16> Samples;
 
 		/**
 		 * Its channels.
@@ -66,20 +74,28 @@ namespace Perihelion
 	namespace SoundClips
 	{
 		/**
-		 * The longest clip a file may hold, seconds.
-		 */
-		inline constexpr double LongestSeconds = 30.0;
-
-		/**
 		 * The highest sample rate a file may have, Hz.
 		 */
 		inline constexpr int32 HighestRate = 96000;
 
 		/**
-		 * The largest WAV file that holds a clip, bytes: its header,
-		 * and the longest clip in two channels at the highest rate.
+		 * How much a file may hold beside its samples, bytes: its header, its title and a cover picture.
 		 */
-		inline constexpr int32 LongestWavBytes = 44 + static_cast<int32>(LongestSeconds) * HighestRate * 2 * static_cast<int32>(sizeof(int16));
+		inline constexpr int32 MostBesideSamples = 4 * 1024 * 1024;
+
+		/**
+		 * The largest WAV file of a clip of whole seconds, bytes: as long a clip in
+		 * two channels at the highest rate, and what a file may hold beside it.
+		 */
+		constexpr int32 MostWavBytes(const double Seconds)
+		{
+			return MostBesideSamples + static_cast<int32>(Seconds) * HighestRate * 2 * static_cast<int32>(sizeof(int16));
+		}
+
+		/**
+		 * A level between -1 and 1 as a clip's sample, the nearest one there is.
+		 */
+		int16 SampleOf(float Level);
 
 		/**
 		 * The channels of a sound that has so many; none where a clip cannot have as many.
@@ -94,14 +110,27 @@ namespace Perihelion
 
 		/**
 		 * The clip of a WAV file's bytes: 16-bit PCM of one or two channels, no longer
-		 * than `LongestSeconds`. Anything else is an error that says why, a file that
-		 * is cut off included. The bytes are only read, and none past their end.
+		 * than some whole seconds. Anything else is an error that says why, a file
+		 * that is cut off included. The bytes are only read, and none past their end.
 		 */
-		TValueOrError<FSoundClip, FString> OfWav(TConstArrayView<uint8> Bytes);
+		TValueOrError<FSoundClip, FString> OfWav(TConstArrayView<uint8> Bytes, double LongestSeconds);
+
+		/**
+		 * Fades the last of a clip out, as long as any cut within a sound is faded
+		 * (`FSoundTimeline::FadeSeconds`), so that one that ends in the middle of a swing does not click.
+		 */
+		void FadeOut(FSoundClip& Clip);
 
 		/**
 		 * A clip at another sample rate; the same one where it has that rate already.
 		 */
 		TSharedRef<const FSoundClip> AtRate(const TSharedRef<const FSoundClip>& Clip, int32 SampleRate);
+
+		/**
+		 * A clip converted to a sample rate by the engine's best resampler, a
+		 * stretch at a time, so it needs little more memory than the two clips; none
+		 * once nobody wants it any more, which a long one takes seconds enough for.
+		 */
+		TOptional<FSoundClip> ConvertedUnless(const FSoundClip& Clip, int32 SampleRate, const std::atomic<bool>& bIsLetGo);
 	}
 }

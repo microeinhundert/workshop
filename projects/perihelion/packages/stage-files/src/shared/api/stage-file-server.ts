@@ -11,7 +11,7 @@ import type { ServedFile } from '#src/shared/model/served-file.ts';
 /**
  * The variable that tells the Stage on which port of the loopback address its files are.
  */
-export const STAGE_PORT_VARIABLE = 'PERIHELION_ANNOUNCEMENTS_PORT';
+export const STAGE_PORT_VARIABLE = 'PERIHELION_FILES_PORT';
 
 /**
  * The address of this machine for itself, which no other machine reaches.

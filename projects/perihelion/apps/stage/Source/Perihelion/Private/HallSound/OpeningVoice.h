@@ -6,6 +6,7 @@
 
 #include "HallSound/AnnouncementFetch.h"
 #include "HallSound/SoundCue.h"
+#include "HallSound/SoundWorker.h"
 #include "OpeningSound.h"
 
 namespace Perihelion
@@ -33,20 +34,10 @@ namespace Perihelion
 		static constexpr float Gain = static_cast<float>(0.37 * OpeningSound::Level);
 
 		/**
-		 * What does a piece of work away from the game thread, some time after it is handed over.
-		 */
-		using FWorker = TFunction<void(TUniqueFunction<void()>&&)>;
-
-		/**
 		 * A voice that asks the Launcher at a port of the loopback address; one without a port has nobody to ask,
 		 * and speaks nothing. Its parts are made ready by the engine's tasks, or by a worker a check hands it.
 		 */
-		explicit FOpeningVoice(TOptional<int32> Port, FWorker Worker = OnTasks());
-
-		/**
-		 * The worker that hands work to the engine's tasks.
-		 */
-		static FWorker OnTasks();
+		explicit FOpeningVoice(TOptional<int32> Port, FSoundWorker Worker = SoundWorkers::OnTasks());
 
 		/**
 		 * How many parts of any voice of this program are awaited: asked for, or being made ready, and neither there
@@ -140,7 +131,7 @@ namespace Perihelion
 			/**
 			 * Its fetch, while it is awaited.
 			 */
-			AnnouncementFetch::FFetch Asked;
+			FileFetch::FFetch Asked;
 
 			/**
 			 * Where its outcome goes. The fetch and the task that
@@ -153,7 +144,7 @@ namespace Perihelion
 		 * Takes what a fetch ended in: an error and a sound that is too long are ready at once, as why there is none,
 		 * and any other sound is handed to a task that brings it to the rate.
 		 */
-		static void Take(const TSharedRef<FReady>& Ready, AnnouncementFetch::EPart Part, AnnouncementFetch::FOutcome&& Outcome, int32 SampleRate, const FWorker& Worker);
+		static void Take(const TSharedRef<FReady>& Ready, AnnouncementFetch::EPart Part, AnnouncementFetch::FOutcome&& Outcome, int32 SampleRate, const FSoundWorker& Worker);
 
 		/**
 		 * Gives a part up, and says why in the log.
@@ -168,7 +159,7 @@ namespace Perihelion
 		/**
 		 * What makes the parts ready.
 		 */
-		FWorker Worker;
+		FSoundWorker Worker;
 
 		/**
 		 * The parts that are awaited or have come, and were neither handed on nor given up.

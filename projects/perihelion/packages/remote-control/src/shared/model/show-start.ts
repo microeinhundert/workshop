@@ -43,9 +43,9 @@ export const AnnouncementId = ContentHash.pipe(Schema.brand('AnnouncementId'));
 export type AnnouncementId = typeof AnnouncementId.Type;
 
 /**
- * What the Stage plays: the Show, or the Opening before it.
+ * What the Stage plays: the Show, the Opening before it, or nothing once a Show has ended with its Track.
  */
-export const ShowPhase = Schema.Literals(['opening', 'show']);
+export const ShowPhase = Schema.Literals(['opening', 'show', 'over']);
 
 /**
  * What the Stage plays.

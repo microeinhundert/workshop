@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Music, scoreFor, TrackId } from '@microeinhundert/perihelion-score';
+import { TrackId } from '@microeinhundert/perihelion-remote-control';
+import { Music, scoreFor } from '@microeinhundert/perihelion-score';
 import { Array, Effect, Option, Schema, String } from 'effect';
 
 import { readMusic, scoreReaderFor } from '#src/shared/model/read-documents.ts';

@@ -158,7 +158,7 @@ namespace Perihelion
 			}
 			else if (const bool bIsKnown = bRanAlong && Before[Shot]->bHasFired; !bIsKnown || FMath::Abs(FiredAt - Record.LatestFiredAt) >= SameReadingSeconds)
 			{
-				Record = FiringsUpTo(Latest, Shot, Moment.Seconds, DeviceSeconds, Show, bIsKnown ? &Record : nullptr);
+				Record = FiringsUpTo(Latest, Shot, Moment.SinceStart(), DeviceSeconds, Show, bIsKnown ? &Record : nullptr);
 			}
 		}
 
@@ -174,7 +174,7 @@ namespace Perihelion
 
 		for (int32 Shot = 0; Shot < ShotCount; ++Shot)
 		{
-			Firings[Shot] = Shots[Shot]->bHasFired ? FiringsUpTo(*Shots[Shot], Shot, Moment.Seconds, DeviceSeconds, Show, nullptr) : FDeviceFirings();
+			Firings[Shot] = Shots[Shot]->bHasFired ? FiringsUpTo(*Shots[Shot], Shot, Moment.SinceStart(), DeviceSeconds, Show, nullptr) : FDeviceFirings();
 		}
 
 		Taken = Devices;
