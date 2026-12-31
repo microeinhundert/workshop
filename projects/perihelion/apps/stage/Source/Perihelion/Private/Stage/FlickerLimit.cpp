@@ -118,7 +118,7 @@ namespace Perihelion
 
 	double FFlickerLimit::LightOf(FPlayed& Source, const FSource& Asked)
 	{
-		if (Source.LeftOut && (!Asked.BeganAt || !FMath::IsNearlyEqual(*Source.LeftOut, *Asked.BeganAt, SameMoment)))
+		if (Source.LeftOut && (!Asked.BeganAt || !FMath::IsNearlyZero(*Source.LeftOut - *Asked.BeganAt, SameMoment)))
 		{
 			Source.LeftOut.Reset();
 		}
@@ -142,7 +142,7 @@ namespace Perihelion
 
 			if (Asked[Index].BeganAt && Lights[Index] > Sources[Index].Light)
 			{
-				const double SinceBegan = (Step.DeviceSeconds.Value - *Asked[Index].BeganAt) / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
+				const double SinceBegan = (Step.DeviceSeconds - *Asked[Index].BeganAt) / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
 				Beginning = Seconds - FMath::Clamp(SinceBegan, 0.0, Step.WorldSeconds);
 			}
 

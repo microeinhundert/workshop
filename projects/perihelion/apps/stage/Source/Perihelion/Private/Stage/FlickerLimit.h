@@ -49,9 +49,9 @@ namespace Perihelion
 			double Light = 0.0;
 
 			/**
-			 * When the flash it is in began, seconds on the devices' clock; none where it burns steadily.
+			 * When the flash it is in began on the devices' clock; none where it burns steadily.
 			 */
-			TOptional<double> BeganAt;
+			TOptional<FDeviceSeconds> BeganAt;
 
 			/**
 			 * The group it is in, the same at every step; none where it counts for the room alone.
@@ -65,7 +65,7 @@ namespace Perihelion
 		struct FStep
 		{
 			/**
-			 * The devices' clock at its end, seconds.
+			 * The devices' clock at its end.
 			 */
 			FDeviceSeconds DeviceSeconds;
 
@@ -120,7 +120,7 @@ namespace Perihelion
 			/**
 			 * The beginning of the flash it leaves out, on the devices' clock; none where it leaves none out.
 			 */
-			TOptional<double> LeftOut;
+			TOptional<FDeviceSeconds> LeftOut;
 
 			/**
 			 * The light a source that was switched on too soon waits at; none where it does not wait.

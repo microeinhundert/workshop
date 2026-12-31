@@ -101,7 +101,7 @@ namespace Perihelion
 		 * Takes a light down: its level, that of its own at full, the
 		 * flash it is in and when that began on the devices' clock.
 		 */
-		const auto Take = [&Asked](const int32 Light, const double Level, const double Full, const double Flashed, const TOptional<double>& BeganAt) {
+		const auto Take = [&Asked](const int32 Light, const double Level, const double Full, const double Flashed, const TOptional<FDeviceSeconds>& BeganAt) {
 			Asked.Levels[Light] = Level;
 			Asked.Fulls[Light] = Full;
 			Asked.Flashes[Light] = Flashed;
@@ -112,14 +112,14 @@ namespace Perihelion
 		{
 			const FFixtureState& Head = Frame.Fixtures[Id];
 			const FFlash Flash = FixtureOptics::FlashIn(Head.ShutterMode, Head.StrobeRate, Id, DeviceSeconds.Value, Span);
-			Take(Id, RigLights::Output(Head) / FixtureCount, 1.0 / FixtureCount, Flash.Light, Flash.BeganAt);
+			Take(Id, RigLights::Output(Head) / FixtureCount, 1.0 / FixtureCount, Flash.Light, Flash.BeganAt ? FDeviceSeconds(*Flash.BeganAt) : TOptional<FDeviceSeconds>());
 		}
 
 		for (int32 Index = 0; Index < StrobeCount; ++Index)
 		{
 			const FStrobeState& Strobe = Frame.Strobes[Index];
 			const FFlash Flash = StrobeField::FlashIn(Strobe, Index, Span);
-			Take(FixtureCount + Index, StrobeField::ShareOf(StrobeField::AskedOf(Strobe)), 1.0 / StrobeCount, Flash.Light, Flash.BeganAt ? DeviceSeconds.Value - Strobe.SinceStart + *Flash.BeganAt : Flash.BeganAt);
+			Take(FixtureCount + Index, StrobeField::ShareOf(StrobeField::AskedOf(Strobe)), 1.0 / StrobeCount, Flash.Light, Flash.BeganAt ? DeviceSeconds - Strobe.SinceStart + *Flash.BeganAt : TOptional<FDeviceSeconds>());
 		}
 
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)

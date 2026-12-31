@@ -16,7 +16,8 @@ namespace Perihelion
 		double Light = 1.0;
 
 		/**
-		 * The moment of the light's clock the flash began at, seconds; none for a steady light.
+		 * The moment the flash began at, seconds on the light's own clock: a head's is the devices'
+		 * clock, a strobe's runs since its look started. None for a steady light.
 		 */
 		TOptional<double> BeganAt;
 	};

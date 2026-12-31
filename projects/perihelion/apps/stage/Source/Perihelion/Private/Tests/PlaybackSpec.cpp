@@ -110,7 +110,8 @@ namespace
 			State.Clock.Beat = 2.0 * Seconds;
 			State.Clock.Tempo = 120.0;
 			State.Clock.Act = ActAt(Seconds);
-			State.Screens.Primary = FLinearColor::Green;
+			State.Palette.Primary = FLinearColor::Green;
+			State.Screens.Primary = State.Palette.Primary;
 			State.BafflesDown = 0.25;
 
 			return State;
@@ -139,12 +140,12 @@ namespace
 	}
 
 	/**
-	 * Whether two frames show the same: their rigs, their audiences and their moments.
+	 * Whether two frames show the same: their rigs, their audiences, their moments and the light of their pictures.
 	 */
 	bool AreAlike(const FShowFrame& One, const FShowFrame& Other)
 	{
 		return One.Fixtures == Other.Fixtures && One.Rails == Other.Rails && One.Flown == Other.Flown && One.Lasers == Other.Lasers && One.Strobes == Other.Strobes && One.PixelTubes == Other.PixelTubes && One.Crowd.StoodBeats == Other.Crowd.StoodBeats &&
-			   One.Show.Clock == Other.Show.Clock && One.Show.Screens == Other.Show.Screens;
+			   One.Show.Clock == Other.Show.Clock && One.Show.Screens == Other.Show.Screens && One.Picture == Other.Picture;
 	}
 }
 
@@ -159,13 +160,13 @@ void FPlaybackSpec::Define()
 			TArray<FShowFrame> AtOnce;
 			AtOnce.SetNum(StepCount);
 			ParallelFor(StepCount, [&AtOnce, &Source](const int32 Step) {
-				AtOnce[Step] = Source->RigFrom(Source->StateAt(Step * 0.1));
+				AtOnce[Step] = Score::FrameFrom(Source->StateAt(Step * 0.1));
 			});
 			int32 Alike = 0;
 
 			for (int32 Step = 0; Step < StepCount; ++Step)
 			{
-				Alike += AreAlike(AtOnce[Step], Source->RigFrom(Source->StateAt(Step * 0.1))) ? 1 : 0;
+				Alike += AreAlike(AtOnce[Step], Score::FrameFrom(Source->StateAt(Step * 0.1))) ? 1 : 0;
 			}
 
 			TestEqual(TEXT("Frames alike to the bit"), Alike, StepCount);
@@ -187,7 +188,8 @@ void FPlaybackSpec::Define()
 		TestEqual(TEXT("The rails' height, m"), Frame.Rails[0].Height, 13.0, 1e-3);
 		TestEqual(TEXT("The act"), Desk->State().Act, 1);
 		TestEqual(TEXT("The tempo"), Desk->State().Tempo, 120.0);
-		TestTrue(TEXT("The screens are green"), Frame.Picture.Groups[0].G > 0.1f && Frame.Picture.Groups[0].R < 0.01f);
+		const FLinearColor Light = Frame.Picture.Mean();
+		TestTrue(FString::Printf(TEXT("The screens are green, %s"), *Light.ToString()), Light.G > 0.1f && Light.R < 0.01f && Light.B < 0.01f);
 		TestEqual(TEXT("One picture on them"), ScreenPictures::DrawingOf(Frame).Uses.Num(), 1);
 	});
 
