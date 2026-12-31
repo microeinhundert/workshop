@@ -38,25 +38,10 @@ jobs:
           persist-credentials: false
       - name: Install dependencies
         uses: ./.github/actions/install
-      # The runner's cache of task results travels between runs through the Actions cache: a run that adds results saves
-      # an entry of its own, and a run restores the newest one of its branch, falling back to the default branch's. The
-      # runner never drops a result, so the key holds the week: each week starts from an empty cache, which keeps the
-      # entry small and no result older than that. The test shards keep entries of their own, so each job restores the
-      # results it runs. It is restored after the install, which replaces node_modules. The restored files keep the times
-      # they were written at, so the mark tells the results this run adds from the restored ones.
-      - &read-week
-        name: Read the week
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - name: Restore the task results
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-task-results
         with:
-          path: node_modules/.vite/task-cache
-          key: task-cache-${{ runner.os }}-tasks-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: task-cache-${{ runner.os }}-tasks-${{ steps.week.outputs.week }}-
-      - &mark-restore
-        name: Mark the restore
-        run: touch "$RUNNER_TEMP/task-cache-restored"
+          job: tasks
       # Every task runs; the restored cache answers for unchanged inputs. `test:model-checks` model-checks a package's
       # TLA+ models, which its `test` leaves out. `settings:check` is the root's: it fails when the hook entries of
       # .claude/settings.json no longer match harness.config.ts. `workspace:check` is the root's too: it runs the root's
@@ -86,26 +71,11 @@ jobs:
         env:
           PULL_REQUEST_DESCRIPTION_FILE: ${{ runner.temp }}/pull-request-description.md
         run: npm run -s stop:check
-      # The cache is saved only when a task added a result, which writes its database: a run the restored entry answered
-      # for in full uploads nothing. Also after a failed step, so that the results of the tasks that passed are not
-      # computed again (the runner stores none of a task that failed); not after a cancelled run, which a newer one
-      # replaces.
-      - &look-for-results
-        name: Look for new task results
-        id: task-results
-        if: ${{ !cancelled() }}
-        run: |
-          if [[ -d node_modules/.vite/task-cache && -n "$(find node_modules/.vite/task-cache -name cache.db -newer "$RUNNER_TEMP/task-cache-restored" -print -quit)" ]]; then
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No task added a result: the restored entry stays the newest."
-          fi
       - name: Save the task results
-        if: ${{ !cancelled() && steps.task-results.outputs.new == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/save-task-results
         with:
-          path: node_modules/.vite/task-cache
-          key: task-cache-${{ runner.os }}-tasks-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
+          job: tasks
 
   # The test suites with coverage, beside the tasks above and split across runners: every shard runs its share of each
   # package's test files (Vitest's `--shard`) and writes what it measured as a blob report (.vitest/blob/ of the
@@ -131,14 +101,10 @@ jobs:
           persist-credentials: false
       - name: Install dependencies
         uses: ./.github/actions/install
-      - *read-week
       - name: Restore the task results
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-task-results
         with:
-          path: node_modules/.vite/task-cache
-          key: task-cache-${{ runner.os }}-test-${{ matrix.shard }}-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: task-cache-${{ runner.os }}-test-${{ matrix.shard }}-${{ steps.week.outputs.week }}-
-      - *mark-restore
+          job: test-${{ matrix.shard }}
       # The browser suites launch the headless shell of the Chromium that the workspace's Playwright pins. It lives
       # outside the checkout (~/.cache/ms-playwright), so the Actions cache keeps it under that Playwright's version and a
       # hit skips the download; GitHub's Ubuntu image already holds the system libraries it needs. The version is that of
@@ -175,13 +141,11 @@ jobs:
           --coverage.thresholds.lines=0 --coverage.thresholds.branches=0
           --coverage.thresholds.functions=0 --coverage.thresholds.statements=0
       - *say-what-ran
-      - *look-for-results
       - name: Save the task results
-        if: ${{ !cancelled() && steps.task-results.outputs.new == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/save-task-results
         with:
-          path: node_modules/.vite/task-cache
-          key: task-cache-${{ runner.os }}-test-${{ matrix.shard }}-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
+          job: test-${{ matrix.shard }}
       # Copied below one folder with their package paths, since an artifact of several globs keeps only the paths below
       # their common ancestor.
       - name: Collect the blob reports
@@ -253,14 +217,10 @@ jobs:
           persist-credentials: false
       - name: Install dependencies
         uses: ./.github/actions/install
-      - *read-week
       - name: Restore the task results
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-task-results
         with:
-          path: node_modules/.vite/task-cache
-          key: task-cache-${{ runner.os }}-every-page-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: task-cache-${{ runner.os }}-every-page-${{ steps.week.outputs.week }}-
-      - *mark-restore
+          job: every-page
       - *read-playwright
       - *restore-browsers
       - *install-browsers
@@ -270,13 +230,11 @@ jobs:
       - name: Say which docs were checked
         if: ${{ !cancelled() }}
         run: sh scripts/every-page-report.sh | tee -a "$GITHUB_STEP_SUMMARY"
-      - *look-for-results
       - name: Save the task results
-        if: ${{ !cancelled() && steps.task-results.outputs.new == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/save-task-results
         with:
-          path: node_modules/.vite/task-cache
-          key: task-cache-${{ runner.os }}-every-page-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
+          job: every-page
 
   workflows:
     name: Workflows

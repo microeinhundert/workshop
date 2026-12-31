@@ -1,0 +1,31 @@
+name: Save the task results
+description: >-
+  Saves the results `vp run` added since `restore-task-results`. Run it unless the job was cancelled: also after a failed
+  step, so that the tasks that passed do not run again (the runner keeps no result of one that failed), and not after a
+  cancelled run, which a newer one replaces.
+
+# A task that adds a result writes the runner's database. A run the restored entry answered for in full uploads nothing,
+# nor does a job that failed before the restore.
+inputs:
+  job:
+    description: The job whose results these are, as `restore-task-results` was given it.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Look for new results, and read their week
+      id: week
+      shell: bash
+      run: |
+        mark="$RUNNER_TEMP/task-cache-restored"
+        if [[ -f "$mark" && -d node_modules/.vite/task-cache && -n "$(find node_modules/.vite/task-cache -name cache.db -newer "$mark" -print -quit)" ]]; then
+          echo "week=$(cat "$mark")" >> "$GITHUB_OUTPUT"
+        else
+          echo "No task added a result: the restored entry stays the newest."
+        fi
+    - name: Save the results
+      if: steps.week.outputs.week != ''
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules/.vite/task-cache
+        key: task-cache-${{ runner.os }}-${{ inputs.job }}-${{ steps.week.outputs.week }}-${{ github.sha }}-${{ github.run_attempt }}
