@@ -19,6 +19,6 @@ Due with a change to the stage's API (a function, a field, a range, a default), 
 4. **A picture.** Its recipe (View, second, requests, size) is in [`@microeinhundert/perihelion-docs-pictures`](../../../../packages/docs-pictures/README.md), whose `npm run due` lists what a change made due and whose `npm run take -- <name>` takes it again and writes it here. Look at each on the sheet it prints, before and after:
 
    - Its alt text in `show-captures.ts` or `programmed-captures.ts` still says what it shows; a caption that says a second says the recipe's, rounded at most. `rig-places.ts` places the numbers on the picture of the Rig.
-   - The landing page shows the opening's picture (`floor-wings`) across the whole opening with the words in its crowd, so a new one needs a dark lower quarter; the words keep 4.5:1 on it (3:1 the headline), which no check measures.
+   - The landing page shows `floor-wings` as the backdrop of its first screen, with the words in the picture's crowd, so a new one needs a dark lower quarter; the words keep 4.5:1 on it (3:1 the headline), which no check measures.
 
 5. **The whole.** `npm test`, and look at each changed page at a phone's and a desktop's width. A change to a configuration file or an installed package alone does not make the site stale: run `npm run build` after one.
