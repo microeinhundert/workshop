@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DocumentIdSchema, SessionFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { DateTime, Option, Schema, Struct } from 'effect';
+import { DateTime, Option, type Schema } from 'effect';
 
 import { paceWarning, paceWords } from '#src/features/map/model/pace.ts';
+import { documentsIn } from '#tests/helpers/read-document.ts';
 
 /**
  * Noon of a day in May.
@@ -17,9 +17,7 @@ const NOON = Option.getOrThrow(
  * A session at work, as the page reads it.
  */
 const session = (fields: Schema.JsonObject) => {
-  return Struct.assign(Option.getOrThrow(Schema.decodeOption(SessionFieldsSchema)(fields)), {
-    id: DocumentIdSchema.make('basket'),
-  });
+  return documentsIn('sessions')('basket', fields);
 };
 
 describe('The pace of a session', () => {

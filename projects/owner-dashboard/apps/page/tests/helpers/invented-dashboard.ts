@@ -1,8 +1,9 @@
-import { DocumentIdSchema, MergeFieldsSchema, SessionFieldsSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Record, Schema, Struct } from 'effect';
+import type { CollectionName } from '@microeinhundert/owner-dashboard-documents';
+import { Array, Record, type Schema } from 'effect';
 
 import type { Dashboard } from '#src/app/dashboard.ts';
 import { Collection } from '#src/shared/model/collection.ts';
+import { documentsIn } from '#tests/helpers/read-document.ts';
 
 /**
  * Stored documents by their ID.
@@ -14,12 +15,12 @@ type Stored = {
 /**
  * A collection as the page reads it.
  */
-const loaded = <Fields extends object, Encoded>(schema: Schema.Codec<Fields, Encoded>, stored: Stored) => {
+const loaded = <Name extends CollectionName>(collection: Name, stored: Stored) => {
+  const readDocument = documentsIn(collection);
+
   return Collection.Loaded({
     documents: Array.map(Record.toEntries(stored), ([id, fields]) => {
-      return Struct.assign(Option.getOrThrow(Schema.decodeUnknownOption(schema)(fields)), {
-        id: DocumentIdSchema.make(id),
-      });
+      return readDocument(id, fields);
     }),
   });
 };
@@ -35,14 +36,14 @@ export const dashboardOf = ({ merges, tasks }: { readonly merges: Stored; readon
   return {
     decisions: none,
     log: none,
-    merges: loaded(MergeFieldsSchema, merges),
-    sessions: loaded(SessionFieldsSchema, {
+    merges: loaded('merges', merges),
+    sessions: loaded('sessions', {
       one: {
         state: 'working',
       },
     }),
     status: none,
     streams: none,
-    tasks: loaded(TaskFieldsSchema, tasks),
+    tasks: loaded('tasks', tasks),
   };
 };

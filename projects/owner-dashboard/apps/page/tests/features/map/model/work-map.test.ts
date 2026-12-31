@@ -1,35 +1,25 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DocumentIdSchema, SessionFieldsSchema, StreamFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Schema, Struct } from 'effect';
+import { DocumentIdSchema } from '@microeinhundert/owner-dashboard-documents';
+import { Array, Option, Struct } from 'effect';
 
 import type { Gate } from '#src/features/map/model/gate.ts';
 import { type StreamOnMap, workMap } from '#src/features/map/model/work-map.ts';
 import { streamName } from '#src/features/map/model/work-stream.ts';
+import { documentsIn } from '#tests/helpers/read-document.ts';
 
 /**
  * A session as the page reads it.
  */
-const session = (id: string, fields: Schema.JsonObject) => {
-  return Struct.assign(Option.getOrThrow(Schema.decodeOption(SessionFieldsSchema)(fields)), {
-    id: DocumentIdSchema.make(id),
-  });
-};
+const session = documentsIn('sessions');
 
 /**
  * A stream as the page reads it.
  */
 const stream = (id: string, order: number) => {
-  return Struct.assign(
-    Option.getOrThrow(
-      Schema.decodeOption(StreamFieldsSchema)({
-        order,
-        title: id,
-      }),
-    ),
-    {
-      id: DocumentIdSchema.make(id),
-    },
-  );
+  return documentsIn('streams')(id, {
+    order,
+    title: id,
+  });
 };
 
 /**

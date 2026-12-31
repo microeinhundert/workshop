@@ -1,20 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DocumentIdSchema, TaskFieldsSchema } from '@microeinhundert/owner-dashboard-documents';
-import { Array, Option, Schema } from 'effect';
+import { Array, Option } from 'effect';
 
 import { taskGroups } from '#src/features/tasks/model/task-groups.ts';
 import { taskTick } from '#src/features/tasks/model/task-tick.ts';
 import { commandCount, type Task } from '#src/features/tasks/model/task.ts';
+import { documentsIn } from '#tests/helpers/read-document.ts';
 
 /**
  * Reads a stored task.
  */
-const readTask = (id: string, stored: Schema.JsonObject): Task => {
-  return {
-    ...Option.getOrThrow(Schema.decodeOption(TaskFieldsSchema)(stored)),
-    id: DocumentIdSchema.make(id),
-  };
-};
+const readTask = documentsIn('tasks');
 
 /**
  * The IDs of tasks, as they are stored.
