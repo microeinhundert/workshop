@@ -52,7 +52,7 @@ void UPerihelionStagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 }
 
-void UPerihelionStagePart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, UPerihelionLightReach& /*Reach*/)
+void UPerihelionStagePart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, const UPerihelionFrameLight& /*Light*/, UPerihelionLightReach& /*Reach*/)
 {
 }
 
@@ -110,9 +110,9 @@ UInstancedStaticMeshComponent* UPerihelionStagePart::NewInstancedPiece(const FNa
 	return &Piece;
 }
 
-USceneComponent& UPerihelionStagePart::Carrier(const Perihelion::ECarrier Carrier, const int32 Index) const
+USceneComponent& UPerihelionStagePart::CarrierRoot(const Perihelion::FCarrier& Carrier) const
 {
-	return CastChecked<APerihelionStage>(GetOwner())->Carrier(Carrier, Index);
+	return CastChecked<APerihelionStage>(GetOwner())->CarrierRoot(Carrier);
 }
 
 USceneComponent& UPerihelionStagePart::NewPieceOf(UClass* const Class, const FName Name, USceneComponent& Parent)

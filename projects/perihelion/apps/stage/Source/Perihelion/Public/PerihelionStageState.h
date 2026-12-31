@@ -54,10 +54,10 @@ struct PERIHELION_API FPerihelionStageState
 	double Rate = 1.0;
 
 	/**
-	 * The tempo the show plays at, beats per minute: the programmed clock's, or the score's 128 times the rate.
+	 * The tempo the show plays at, beats per minute: the programmed clock's, or the score's times the rate.
 	 */
 	UPROPERTY()
-	double Tempo = 128.0;
+	double Tempo = 0.0;
 
 	/**
 	 * The beat the looks stand on, from 0 up to 192: the programmed clock's, or the transport's.

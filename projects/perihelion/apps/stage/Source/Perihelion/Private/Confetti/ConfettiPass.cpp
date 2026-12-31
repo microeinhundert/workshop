@@ -434,29 +434,29 @@ namespace Perihelion
 		 */
 		FConfettiLit LightIn(FRDGBuilder& GraphBuilder, const FGlobalShaderMap* const Shaders, const FConfettiFrame& Frame, const FVector& Camera)
 		{
-			FRDGBufferSRV* const Regions = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Regions"), Frame.Regions);
-			FRDGBuffer* const Shown = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(FVector4f), FMath::Max(Frame.Regions.Num(), 1)), TEXT("Perihelion.Confetti.Screens"));
+			FRDGBufferSRV* const Regions = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Regions"), Frame.Light.Regions);
+			FRDGBuffer* const Shown = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(FVector4f), FMath::Max(Frame.Light.Regions.Num(), 1)), TEXT("Perihelion.Confetti.Screens"));
 			{
 				FConfettiScreensCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiScreensCS::FParameters>();
 				Parameters->Regions = Regions;
-				Parameters->RegionCount = Frame.Regions.Num();
+				Parameters->RegionCount = Frame.Light.Regions.Num();
 				Parameters->RegionNits = GraphBuilder.CreateUAV(Shown);
 				Parameters->ScreenAtlas = Frame.ScreenAtlas ? Frame.ScreenAtlas->GetRenderTargetTexture().GetReference() : GBlackTexture->TextureRHI.GetReference();
 				Parameters->ScreenSampler = TStaticSamplerState<SF_Trilinear, AM_Clamp, AM_Clamp>::GetRHI();
-				Parameters->WhiteNits = Frame.WhiteNits;
-				FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Screens"), TShaderMapRef<FConfettiScreensCS>(Shaders), Parameters, GroupsFor(Frame.Regions.Num()));
+				Parameters->WhiteNits = Frame.Light.WhiteNits;
+				FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Screens"), TShaderMapRef<FConfettiScreensCS>(Shaders), Parameters, GroupsFor(Frame.Light.Regions.Num()));
 			}
 
 			const FIntVector Cells(ConfettiCells[0], ConfettiCells[1], ConfettiCells[2]);
 			const FRDGTextureDesc RoundDesc = FRDGTextureDesc::Create3D(Cells, PF_FloatRGBA, FClearValueBinding::Black, TexCreate_ShaderResource | TexCreate_UAV);
 			FRDGBuffer* const BeamsNear = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), Cells.X * Cells.Y * Cells.Z * ConfettiBeamWords), TEXT("Perihelion.Confetti.BeamsNear"));
 			FConfettiLit Lit;
-			Lit.Beams = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Beams"), Frame.Beams);
-			Lit.BeamCount = Frame.Images ? Frame.Beams.Num() / ConfettiBeamRows : 0;
+			Lit.Beams = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Beams"), Frame.Light.Beams);
+			Lit.BeamCount = Frame.Images ? Frame.Light.Beams.Num() / ConfettiBeamRows : 0;
 			Lit.BeamsNear = GraphBuilder.CreateSRV(BeamsNear);
 			FRDGBuffer* const LasersNear = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), Cells.X * Cells.Y * Cells.Z * (ConfettiLasersNear + 1)), TEXT("Perihelion.Confetti.LasersNear"));
-			Lit.Lasers = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Lasers"), Frame.Lasers);
-			Lit.LaserCount = Frame.Reaches ? Frame.Lasers.Num() / ConfettiLaserRows : 0;
+			Lit.Lasers = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Lasers"), Frame.Light.Lasers);
+			Lit.LaserCount = Frame.Reaches ? Frame.Light.Lasers.Num() / ConfettiLaserRows : 0;
 			Lit.LasersNear = GraphBuilder.CreateSRV(LasersNear);
 			Lit.LaserBeam = FVector2f(LaserBeams::Personality.BeamDiameterMetres, LaserBeams::Personality.DivergenceRadians);
 			Lit.RoundRed = GraphBuilder.CreateTexture(RoundDesc, TEXT("Perihelion.Confetti.RoundRed"));
@@ -465,11 +465,11 @@ namespace Perihelion
 			{
 				FConfettiNearCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiNearCS::FParameters>();
 				Parameters->Regions = Regions;
-				Parameters->RegionCount = Frame.Regions.Num();
+				Parameters->RegionCount = Frame.Light.Regions.Num();
 				Parameters->ShownRegions = GraphBuilder.CreateSRV(Shown);
-				Parameters->Fires = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Fires"), Frame.Fires);
-				Parameters->FireCount = Frame.Fires.Num() / 2;
-				Parameters->HallNits = Channels(Frame.HallNits);
+				Parameters->Fires = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Fires"), Frame.Light.Fires);
+				Parameters->FireCount = Frame.Light.Fires.Num() / 2;
+				Parameters->HallNits = Channels(Frame.Light.HallNits);
 				Parameters->Beams = Lit.Beams;
 				Parameters->BeamCount = Lit.BeamCount;
 				Parameters->BeamsNear = GraphBuilder.CreateUAV(BeamsNear);
@@ -484,7 +484,7 @@ namespace Perihelion
 
 			Lit.EdgeSampler = TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
 			Lit.LensRadius = static_cast<float>(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre);
-			Lit.BeamExtinction = Frame.BeamExtinction;
+			Lit.BeamExtinction = Frame.Light.BeamExtinction;
 			Lit.Images = TextureOf(GraphBuilder, Frame.Images, TEXT("Perihelion.FixtureImages"));
 			Lit.ImagesSampler = TStaticSamplerState<SF_Trilinear, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
 			// The rays' ends are the last picture's: this one's are traced once its scene stands.

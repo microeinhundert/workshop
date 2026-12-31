@@ -13,17 +13,13 @@
 #include "ConfettiFall.h"
 #include "Crowd/CrowdPart.h"
 #include "Hall/WorkingLightPart.h"
-#include "JetLights.h"
-#include "Light/LasersPart.h"
-#include "Light/RigLightsPart.h"
+#include "Light/FrameLight.h"
 #include "LightReach.h"
 #include "ScreenAtlas.h"
-#include "ScreenLuminance.h"
 #include "ShowFrame.h"
-#include "Smoke/SmokePart.h"
 #include "Stage/ShowAgain.h"
 #include "StageAssets.h"
-#include "StageHaze.h"
+#include "StageSmoke.h"
 
 namespace
 {
@@ -97,6 +93,7 @@ void UPerihelionConfettiPart::BeginPlay()
 
 	Material->EnsureIsComplete();
 	Screens = LoadObject<UTextureRenderTarget2D>(nullptr, *StageAssets::ObjectPath(StageAssets::TexturePath(ScreenAtlas::Texture)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	SmokeOnLights = LoadObject<UTextureRenderTarget2D>(nullptr, *StageAssets::ObjectPath(StageAssets::TexturePath(StageSmoke::OnLightsTarget)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	const TSharedRef<FConfettiPass, ESPMode::ThreadSafe> Falling = FSceneViewExtensions::NewExtension<FConfettiPass>(GetWorld());
 	Confetti->Show(Falling->Draw(), *Material);
 	Shadows->Show(Falling->Draw(), *Material);
@@ -109,7 +106,7 @@ void UPerihelionConfettiPart::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
-void UPerihelionConfettiPart::ShowLight(const FShowFrame& Frame, UPerihelionLightReach& Reach)
+void UPerihelionConfettiPart::ShowLight(const FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach)
 {
 	if (!Pass)
 	{
@@ -140,24 +137,14 @@ void UPerihelionConfettiPart::ShowLight(const FShowFrame& Frame, UPerihelionLigh
 		.EarlierSeconds = Cannons.Earlier.SinceFiredSeconds,
 		.Stage = GetOwner()->GetActorTransform(),
 		.bIsCounted = bArePiecesCounted != 0};
-	const UPerihelionRigLightsPart* const Rig = GetOwner()->FindComponentByClass<UPerihelionRigLightsPart>();
 
-	if (Fallen.Pieces > 0 && Rig && Rig->ShownImages())
+	if (Fallen.Pieces > 0 && Light.Images())
 	{
-		UPerihelionSmokePart* const Smoke = GetOwner()->FindComponentByClass<UPerihelionSmokePart>();
-		UTextureRenderTarget2D* const LetThrough = Smoke ? Smoke->LetThrough(Frame) : nullptr;
-		Fallen.Beams = Rig->LitBeams();
-		const UPerihelionLasersPart* const Lasers = GetOwner()->FindComponentByClass<UPerihelionLasersPart>();
-		Fallen.Lasers = ConfettiLight::LasersOf(Lasers ? Lasers->LitLines() : TConstArrayView<LaserBeams::FBeamLine>());
-		Fallen.BeamExtinction = static_cast<float>(StageHaze::BeamExtinction * StageHaze::Share());
-		Fallen.Images = Rig->ShownImages()->GameThread_GetRenderTargetResource();
+		Fallen.Light = ConfettiLight::LightOf(Frame, Light);
+		Fallen.Images = Light.Images()->GameThread_GetRenderTargetResource();
 		Fallen.Reaches = Reach.Texture().GameThread_GetRenderTargetResource();
-		Fallen.SmokeOnLights = LetThrough ? LetThrough->GameThread_GetRenderTargetResource() : nullptr;
-		Fallen.Regions = ConfettiLight::RegionsOf(Frame);
-		Fallen.Fires = ConfettiLight::FiresOf(Frame);
-		Fallen.HallNits = JetLights::HallLight(JetLights::LitHeads(Frame)) + JetLights::RoofLight(Frame);
+		Fallen.SmokeOnLights = SmokeOnLights && !Light.Smoke().IsEmpty() ? SmokeOnLights->GameThread_GetRenderTargetResource() : nullptr;
 		Fallen.ScreenAtlas = Screens ? Screens->GameThread_GetRenderTargetResource() : nullptr;
-		Fallen.WhiteNits = ScreenLuminance::LedWall * static_cast<float>(Frame.Show.Screens.WallLevel);
 		Fallen.bIsLitWhole = UPerihelionWorkingLightPart::Share() > 0.0;
 	}
 

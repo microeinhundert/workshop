@@ -4,15 +4,12 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
-#include "Engine/World.h"
-#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/RotationMatrix.h"
-#include "UObject/UObjectIterator.h"
 
 #include "LaserBeams.h"
+#include "Light/FrameLight.h"
 #include "LightReach.h"
-#include "Motes.h"
 #include "PropsLayout.h"
 #include "ShowFrame.h"
 #include "StageSpace.h"
@@ -22,37 +19,6 @@ namespace
 	using namespace Perihelion;
 
 	/**
-	 * Applies the lasers' switch to every stage in play.
-	 */
-	void ApplySwitch(IConsoleVariable* /*Variable*/)
-	{
-		for (TObjectIterator<UPerihelionLasersPart> Part; Part; ++Part)
-		{
-			if (Part->GetWorld() && Part->GetWorld()->IsGameWorld())
-			{
-				Part->ApplySwitch();
-			}
-		}
-	}
-
-	/**
-	 * Whether the lasers are drawn: a switch to measure what they cost against the stage without them.
-	 */
-	int32 bAreLasersShown = 1;
-	FAutoConsoleVariableRef LasersShownVariable(TEXT("Perihelion.Lasers.Show"), bAreLasersShown, TEXT("1 draws the lasers, 0 hides them."), FConsoleVariableDelegate::CreateStatic(&ApplySwitch));
-
-	/**
-	 * Whether the lasers keep out of the cameras: a switch to measure and
-	 * to see what their zones take, against the same light with none.
-	 */
-	int32 bAreCamerasSpared = 1;
-
-	/**
-	 * The console's name for the cameras' switch, which the next frame the lasers show reads.
-	 */
-	FAutoConsoleVariableRef CameraZonesVariable(TEXT("Perihelion.Lasers.CameraZones"), bAreCamerasSpared, TEXT("1 keeps the lasers out of the views' cameras, 0 lets them through, from the next frame of the show on."));
-
-	/**
 	 * A hidden instance: shrunk to nothing where it stands.
 	 */
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
@@ -60,7 +26,7 @@ namespace
 	/**
 	 * Sets an instance's custom data where it changed; says whether it did.
 	 */
-	bool Store(const TArrayView<float> Data, const TStaticArray<float, LaserBeams::InstanceDataFloats>& Values)
+	bool Store(const TArrayView<float> Data, const TConstArrayView<float> Values)
 	{
 		if (FMemory::Memcmp(Data.GetData(), Values.GetData(), Data.NumBytes()) == 0)
 		{
@@ -103,33 +69,17 @@ namespace
 
 		return FTransform(Turn, Line.Start - LaserBeams::BoxMargin * Middle, FVector(HalfWidth, LaserBeams::BoxMargin, Length));
 	}
-
-	/**
-	 * A stretch of light, by its place among the frame's, as its instance's custom
-	 * data in the world the component stands in (`LaserBeams::InstanceDataFloats`).
-	 */
-	TStaticArray<float, LaserBeams::InstanceDataFloats> DataOf(const LaserBeams::FBeamLine& Line, const int32 Place, const FTransform& Component)
-	{
-		const FIntPoint Run = LaserBeams::RaysOf(Line, Place).Texel;
-		const FVector Aperture = Component.TransformPosition(StageSpace::Position(Line.Start));
-		const FVector From = Component.TransformVectorNoScale(StageSpace::Direction(Line.FromEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
-		const FVector To = Component.TransformVectorNoScale(StageSpace::Direction(Line.ToEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
-		const FVector3f FromAlong(From.GetSafeNormal());
-		const FVector3f ToAlong(To.GetSafeNormal());
-
-		return {static_cast<float>(Aperture.X), static_cast<float>(Aperture.Y), static_cast<float>(Aperture.Z), FromAlong.X, FromAlong.Y, FromAlong.Z, ToAlong.X, ToAlong.Y, ToAlong.Z, static_cast<float>(From.Size()), static_cast<float>(To.Size()), Line.Flux.R,
-			Line.Flux.G, Line.Flux.B, static_cast<float>(Line.FirstPoint), static_cast<float>(Line.LastPoint), static_cast<float>(Run.X), static_cast<float>(Run.Y)};
-	}
 }
 
 void UPerihelionLasersPart::Build()
 {
+	constexpr int32 Count = UPerihelionFrameLight::MostLaserLines;
 	InstanceTransforms.Reset();
 	InstanceData.Reset();
 	Material = nullptr;
 
 	TArray<FTransform> AllHidden;
-	AllHidden.Init(Hidden, InstanceCount);
+	AllHidden.Init(Hidden, Count);
 	Beams = NewInstancedPiece(TEXT("LaserBeams"), *this, LaserBeams::BeamMesh, AllHidden);
 
 	if (!Beams)
@@ -144,64 +94,57 @@ void UPerihelionLasersPart::Build()
 	Beams->SetAffectDynamicIndirectLighting(false);
 	Beams->bVisibleInRayTracing = false;
 	Beams->SetNumCustomDataFloats(LaserBeams::InstanceDataFloats);
-
-	ApplySwitch();
-	ShowFrame(FShowFrame());
 }
 
-void UPerihelionLasersPart::ApplySwitch()
+void UPerihelionLasersPart::ShowLight(const FShowFrame& /*Frame*/, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach)
 {
-	if (Beams)
-	{
-		Beams->SetVisibility(bAreLasersShown != 0);
-	}
-}
-
-TConstArrayView<LaserBeams::FBeamLine> UPerihelionLasersPart::LitLines() const
-{
-	return Beams && Beams->IsVisible() ? TConstArrayView<LaserBeams::FBeamLine>(Lines).Left(ShownCount) : TConstArrayView<LaserBeams::FBeamLine>();
-}
-
-void UPerihelionLasersPart::LightMotes(Motes::FMoteLights& Crossing) const
-{
-	const TConstArrayView<LaserBeams::FBeamLine> Lit = LitLines();
-
-	for (int32 Index = 0; Index < Lit.Num(); ++Index)
-	{
-		Crossing.Take(Lit[Index], TConstArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats));
-	}
-}
-
-void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
-{
-	CSV_SCOPED_TIMING_STAT(PerihelionParts, Lasers);
-
 	if (!Beams)
 	{
 		return;
 	}
 
-	// The caches are not saved with the map: sized once after an assembly or a load, never again.
-	if (InstanceTransforms.Num() != InstanceCount)
+	Show(Light);
+
+	if (!Material)
 	{
-		InstanceTransforms.Init(Hidden, InstanceCount);
-		InstanceData.Init(0.0f, InstanceCount * LaserBeams::InstanceDataFloats);
-		Lines.Reserve(InstanceCount);
+		Material = Beams->CreateDynamicMaterialInstance(0);
+		Material->SetTextureParameterValue(LaserBeams::ReachesParameter, &Reach.Texture());
+	}
+
+	const UInstancedStaticMeshComponent* const Housings = FindObjectFast<UInstancedStaticMeshComponent>(GetOwner(), PropsLayout::LaserProjectorsPiece);
+
+	for (int32 Index = 0; Index < Light.LaserLines().Num(); ++Index)
+	{
+		FLightRays Rays = Light.LaserRays()[Index];
+		Rays.PassedOver = {.Component = Housings, .Instance = Light.LaserLines()[Index].Projector};
+		Reach.Ask(Rays);
+	}
+}
+
+void UPerihelionLasersPart::Show(const UPerihelionFrameLight& Light)
+{
+	CSV_SCOPED_TIMING_STAT(PerihelionParts, Lasers);
+	constexpr int32 Count = UPerihelionFrameLight::MostLaserLines;
+
+	// The caches are not saved with the map: sized once after an assembly or a load, never again.
+	if (InstanceTransforms.Num() != Count)
+	{
+		InstanceTransforms.Init(Hidden, Count);
+		InstanceData.Init(0.0f, Count * LaserBeams::InstanceDataFloats);
 		ShownCount = 0;
 	}
 
-	LaserBeams::LinesOf(Frame, bAreCamerasSpared != 0 ? TConstArrayView<FVector>(Frame.Cameras) : TConstArrayView<FVector>(), Lines);
-
-	const FTransform& Component = Beams->GetComponentTransform();
-	const int32 Shown = FMath::Min(Lines.Num(), InstanceCount);
+	const TConstArrayView<LaserBeams::FBeamLine> Lines = Light.LaserLines();
+	const int32 Shown = Lines.Num();
 	const int32 Touched = FMath::Max(Shown, ShownCount);
 	bool bMoved = false;
 	bool bRelit = false;
 
 	for (int32 Index = 0; Index < Shown; ++Index)
 	{
+		const int32 First = Index * LaserBeams::InstanceDataFloats;
 		bMoved |= Store(InstanceTransforms[Index], StageSpace::Transform(BoxAround(Lines[Index])));
-		bRelit |= Store(TArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats), DataOf(Lines[Index], Index, Component));
+		bRelit |= Store(MakeArrayView(InstanceData).Slice(First, LaserBeams::InstanceDataFloats), Light.LaserData().Slice(First, LaserBeams::InstanceDataFloats));
 	}
 
 	for (int32 Index = Shown; Index < Touched; ++Index)
@@ -222,28 +165,5 @@ void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	if (bRelit)
 	{
 		Beams->SetCustomData(0, Shown - 1, TConstArrayView<float>(InstanceData).Left(Shown * LaserBeams::InstanceDataFloats), true);
-	}
-}
-
-void UPerihelionLasersPart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, UPerihelionLightReach& Reach)
-{
-	if (!Beams)
-	{
-		return;
-	}
-
-	if (!Material)
-	{
-		Material = Beams->CreateDynamicMaterialInstance(0);
-		Material->SetTextureParameterValue(LaserBeams::ReachesParameter, &Reach.Texture());
-	}
-
-	const UInstancedStaticMeshComponent* const Housings = FindObjectFast<UInstancedStaticMeshComponent>(GetOwner(), PropsLayout::LaserProjectorsPiece);
-
-	for (int32 Index = 0; Index < ShownCount; ++Index)
-	{
-		FLightRays Rays = LaserBeams::RaysOf(Lines[Index], Index);
-		Rays.PassedOver = {.Component = Housings, .Instance = Lines[Index].Projector};
-		Reach.Ask(Rays);
 	}
 }

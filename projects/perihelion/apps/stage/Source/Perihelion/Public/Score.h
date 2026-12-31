@@ -34,9 +34,45 @@ namespace Perihelion::Score
 	inline constexpr int32 BeatsPerAct = 32;
 
 	/**
+	 * How many acts it has.
+	 */
+	inline constexpr int32 ActCount = 6;
+
+	/**
 	 * The length of the score before it loops, seconds: 192 beats.
 	 */
 	inline constexpr double LoopSeconds = 90.0;
+
+	/**
+	 * The end of the score, beats from its start.
+	 */
+	inline constexpr double LastBeat = ActCount * BeatsPerAct;
+
+	/**
+	 * Its last act, counted from 0.
+	 */
+	inline constexpr int32 LastAct = ActCount - 1;
+
+	/**
+	 * Its last phrase, counted from 0.
+	 */
+	inline constexpr int32 LastPhrase = ActCount * BeatsPerAct / BeatsPerPhrase - 1;
+
+	/**
+	 * Its last bar, counted from 0.
+	 */
+	inline constexpr int32 LastBar = ActCount * BeatsPerAct / BeatsPerBar - 1;
+
+	/**
+	 * The end of a phrase, beats from its start.
+	 */
+	inline constexpr double LastPhraseBeat = BeatsPerPhrase;
+
+	/**
+	 * The beats an answer cue lasts, by the end of which it has faded
+	 * out, and as many before it that its beat counts back over.
+	 */
+	inline constexpr double CueBeats = BeatsPerPhrase / 2.0;
 
 	/**
 	 * The fireballs' brightness, 0 to 1, the seconds after their burst; 0 before it.

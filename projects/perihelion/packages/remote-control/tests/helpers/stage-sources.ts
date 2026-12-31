@@ -170,7 +170,7 @@ const sourceTexts = Effect.all(
     screenContent: readModule('Public', 'ScreenContent.h'),
     screenDefaults: readModule('Private', 'Stage', 'ScreenDefaults.cpp'),
     screenDrawingLook: readModule('Public', 'ScreenDrawingLook.h'),
-    screenEffectFields: readModule('Private', 'Stage', 'ScreenEffectFields.cpp'),
+    screenEffects: readModule('Private', 'Stage', 'ScreenEffects.cpp'),
     screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
     showFrame: readModule('Public', 'ShowFrame.h'),
     stageActor: readModule('Public', 'PerihelionStage.h'),

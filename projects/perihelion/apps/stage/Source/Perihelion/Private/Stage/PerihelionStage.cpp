@@ -26,11 +26,12 @@
 #include "HallSound/SoundConductor.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
-#include "Light/RigLightsPart.h"
+#include "Light/FrameLight.h"
 #include "LightReach.h"
 #include "Screens/ScreenCanvas.h"
 #include "Screens/ScreenPictures.h"
 #include "ShowParameters.h"
+#include "Stage/CommandRules.h"
 #include "Stage/Desk.h"
 #include "Stage/DrawingMessage.h"
 #include "Stage/DrawingQueue.h"
@@ -38,7 +39,6 @@
 #include "Stage/LaunchSwitches.h"
 #include "Stage/MaterialFallbacks.h"
 #include "Stage/OpeningNames.h"
-#include "Stage/RemoteControlGuard.h"
 #include "Stage/StageLog.h"
 #include "Stage/StagePartClasses.h"
 #include "Stage/StateSubscriptions.h"
@@ -101,30 +101,16 @@ namespace
 	/**
 	 * A carrier's transform in Unreal's world, relative to the stage's root, for its state.
 	 */
-	FTransform CarrierPose(const ECarrier Carrier, const int32 Index, const FTrussState& State)
+	FTransform CarrierPose(const FCarrier& Carrier, const FTrussState& State)
 	{
-		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, Index, State));
-	}
-
-	/**
-	 * Moves the carriers whose state differs from the one shown, every one where none was shown yet.
-	 */
-	template <uint32 Count> void MoveCarriers(const ECarrier Carrier, const TConstArrayView<TObjectPtr<USceneComponent>> Roots, const TStaticArray<FTrussState, Count>& Shown, const TStaticArray<FTrussState, Count>& Next, const bool bIsFirst)
-	{
-		for (int32 Index = 0; Index < static_cast<int32>(Count); ++Index)
-		{
-			if (bIsFirst || !(Shown[Index] == Next[Index]))
-			{
-				Roots[Index]->SetRelativeTransform(CarrierPose(Carrier, Index, Next[Index]));
-			}
-		}
+		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, State));
 	}
 }
 
 APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 {
 	Drawings = MakeShared<FDrawingQueue>([this](const TConstArrayView<FScreenDrawings::FBuilt> Built) -> FDrawingQueue::FOutcome {
-		if (TOptional<RemoteControlGuard::FRefusal> Refusal = RemoteControlGuard::RefusalOf(Built, StoredPresets()))
+		if (TOptional<FRefusal> Refusal = CommandRules::RefusalOf(Built, StoredPresets()))
 		{
 			return MakeError(MoveTemp(*Refusal));
 		}
@@ -138,24 +124,28 @@ APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 	USceneComponent* const Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	SetRootComponent(Root);
 
-	const auto NewCarrier = [this, Root](const ECarrier Carrier, const int32 Index, const TCHAR* const Kind) {
-		USceneComponent* const Holder = CreateDefaultSubobject<USceneComponent>(FName(FString::Printf(TEXT("%s%d"), Kind, Index)));
+	/**
+	 * The root of what a rail or flown batten holds, at the carrier's rest.
+	 */
+	const auto NewCarrier = [this, Root](const FCarrier& Carrier, const TCHAR* const Kind) {
+		USceneComponent* const Holder = CreateDefaultSubobject<USceneComponent>(FName(FString::Printf(TEXT("%s%d"), Kind, Carrier.Index)));
 		Holder->SetupAttachment(Root);
-		Holder->SetRelativeTransform(CarrierPose(Carrier, Index, RigLayout::RestState(Carrier, Index)));
+		Holder->SetRelativeTransform(CarrierPose(Carrier, RigLayout::RestState(Carrier)));
 
 		return Holder;
 	};
 
 	for (int32 Rail = 0; Rail < RailCount; ++Rail)
 	{
-		Rails.Add(NewCarrier(ECarrier::Rail, Rail, TEXT("Rail")));
+		Rails.Add(NewCarrier(FCarrier{ECarrierKind::Rail, Rail}, TEXT("Rail")));
 	}
 
 	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 	{
-		Flown.Add(NewCarrier(ECarrier::FlownBatten, Batten, TEXT("Flown")));
+		Flown.Add(NewCarrier(FCarrier{ECarrierKind::FlownBatten, Batten}, TEXT("Flown")));
 	}
 
+	FrameLight = CreateDefaultSubobject<UPerihelionFrameLight>(TEXT("FrameLight"));
 	LightReach = CreateDefaultSubobject<UPerihelionLightReach>(TEXT("LightReach"));
 	ScreenCanvas = CreateDefaultSubobject<UPerihelionScreenCanvas>(TEXT("ScreenCanvas"));
 
@@ -311,16 +301,11 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	}
 }
 
-USceneComponent& APerihelionStage::Carrier(const ECarrier Carrier, const int32 Index) const
+USceneComponent& APerihelionStage::CarrierRoot(const FCarrier& Carrier) const
 {
-	switch (Carrier)
+	if (const TObjectPtr<USceneComponent>* const Moving = RigLayout::EntryFor(Carrier, Rails, Flown))
 	{
-		case ECarrier::Rail:
-			return *Rails[Index];
-		case ECarrier::FlownBatten:
-			return *Flown[Index];
-		case ECarrier::Fixed:
-			break;
+		return **Moving;
 	}
 
 	return *GetRootComponent();
@@ -397,7 +382,7 @@ void APerihelionStage::StartOpening(const double From, const FStringView Artist,
 		Names->Draw(FString(Artist));
 	}
 
-	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), MoveTemp(Name), Announcement);
+	Desk->StartShow({.OpeningSeconds = From}, MoveTemp(Name), Announcement);
 
 	if (Conductor && !Announcement.IsEmpty())
 	{
@@ -512,7 +497,7 @@ FPerihelionAnswer APerihelionStage::SetScreenDrawings(const FPerihelionScreenDra
 	/**
 	 * Says why the drawings were not stored, which the answer has no field for.
 	 */
-	const auto Refuse = [](const RemoteControlGuard::FRefusal& Refusal) {
+	const auto Refuse = [](const FRefusal& Refusal) {
 		UE_LOGFMT(LogPerihelionStage, Warning, "The stage stored no drawing: {Refusal}", Refusal.Message);
 	};
 
@@ -522,7 +507,7 @@ FPerihelionAnswer APerihelionStage::SetScreenDrawings(const FPerihelionScreenDra
 	}
 
 	// It waits its turn behind what Remote Control sent before.
-	const TOptional<RemoteControlGuard::FRefusal> Refusal = Drawings->Take(Command, [&Answer, &Refuse](const FDrawingQueue::FOutcome& Outcome) {
+	const TOptional<FRefusal> Refusal = Drawings->Take(Command, [&Answer, &Refuse](const FDrawingQueue::FOutcome& Outcome) {
 		if (Outcome.HasError())
 		{
 			Refuse(Outcome.GetError());
@@ -613,8 +598,7 @@ FPerihelionStageState APerihelionStage::GetState() const
 
 FPerihelionStageState APerihelionStage::Reported(FPerihelionStageState State) const
 {
-	const UPerihelionRigLightsPart* const Rig = FindComponentByClass<UPerihelionRigLightsPart>();
-	State.HeadsWithoutImage = Rig ? Rig->HeadsWithoutImage() : 0;
+	State.HeadsWithoutImage = FrameLight->HeadsWithoutImage();
 
 	return State;
 }
@@ -660,9 +644,19 @@ void APerihelionStage::ShowFrame()
 	}
 
 	const bool bIsFirst = !FrameRevision.IsSet();
-	const TStaticArray<FTrussState, RailCount> RailsShown = Frame.Rails;
-	const TStaticArray<FTrussState, FlownBattenCount> FlownShown = Frame.Flown;
-	Frame = Desk->Frame();
+	FShowFrame Next = Desk->Frame();
+
+	for (const FCarrier& Carrier : RigLayout::MovingCarriers())
+	{
+		const FTrussState Hung = RigLayout::CarrierState(Next, Carrier);
+
+		if (bIsFirst || Hung != RigLayout::CarrierState(Frame, Carrier))
+		{
+			CarrierRoot(Carrier).SetRelativeTransform(CarrierPose(Carrier, Hung));
+		}
+	}
+
+	Frame = MoveTemp(Next);
 	// By the transport, not the show's clock, which a console may program to another moment.
 	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->AmbientSeconds());
 	FrameRevision = Revision;
@@ -673,21 +667,7 @@ void APerihelionStage::ShowFrame()
 		ShowParameters::SetWallLevel(*Written, static_cast<float>(Frame.Show.Screens.WallLevel));
 	}
 
-	MoveCarriers(ECarrier::Rail, Rails, RailsShown, Frame.Rails, bIsFirst);
-	MoveCarriers(ECarrier::FlownBatten, Flown, FlownShown, Frame.Flown, bIsFirst);
-
-	for (UPerihelionStagePart* const Part : Parts)
-	{
-		Part->ShowFrame(Frame);
-	}
-
-	LightReach->Forget();
-
-	for (UPerihelionStagePart* const Part : Parts)
-	{
-		Part->ShowLight(Frame, *LightReach);
-	}
-
+	ShowParts(Frame);
 	LightReach->Trace();
 	ScreenCanvas->Show(ScreenPictures::DrawingOf(Frame));
 
@@ -695,6 +675,23 @@ void APerihelionStage::ShowFrame()
 	Seconds = State.Seconds;
 	View = State.View;
 	ControlSource = State.ControlSource;
+}
+
+void APerihelionStage::ShowParts(const FShowFrame& Shown)
+{
+	FrameLight->WorkOut(Shown, GetActorTransform());
+
+	for (UPerihelionStagePart* const Part : Parts)
+	{
+		Part->ShowFrame(Shown);
+	}
+
+	LightReach->Forget();
+
+	for (UPerihelionStagePart* const Part : Parts)
+	{
+		Part->ShowLight(Shown, *FrameLight, *LightReach);
+	}
 }
 
 void APerihelionStage::PlaceCamera()

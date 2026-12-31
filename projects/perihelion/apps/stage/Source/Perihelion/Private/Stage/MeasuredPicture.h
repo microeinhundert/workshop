@@ -21,7 +21,7 @@ namespace Perihelion
 
 	private:
 		/**
-		 * Where the score stood, which moves the pictures.
+		 * Where the show stood, which moves the pictures.
 		 */
 		FShowClock Clock;
 
@@ -29,6 +29,11 @@ namespace Perihelion
 		 * What the show had the panels show, beneath the uses and beside them.
 		 */
 		FScreenState Show;
+
+		/**
+		 * What played it, whose pictures those are.
+		 */
+		TSharedPtr<const IPlaybackSource> Source;
 
 		/**
 		 * The uses, each in the colours its palette had; none where the show had the panels to itself.

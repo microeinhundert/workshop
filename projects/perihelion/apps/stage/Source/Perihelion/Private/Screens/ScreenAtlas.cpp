@@ -52,13 +52,12 @@ namespace Perihelion::ScreenAtlas
 		/**
 		 * A carrier's face.
 		 */
-		FFace CarriedFace(const ECarrier Carrier, const int32 CarrierIndex, const bool bIsBack)
+		FFace CarriedFace(const FCarrier& Carrier, const bool bIsBack)
 		{
-			const bool bIsRail = Carrier == ECarrier::Rail;
-			const FIntPoint Cell = bIsRail ? StripCell(2 * BattensPerRow, CarrierIndex) : StripCell(2 * (CarrierIndex % BattensPerRow) + (bIsBack ? 1 : 0), CarrierIndex / BattensPerRow);
+			const bool bIsRail = Carrier.Kind == ECarrierKind::Rail;
+			const FIntPoint Cell = bIsRail ? StripCell(2 * BattensPerRow, Carrier.Index) : StripCell(2 * (Carrier.Index % BattensPerRow) + (bIsBack ? 1 : 0), Carrier.Index / BattensPerRow);
 			FFace Face = FaceAt(bIsRail ? VenueLayout::RailScreen() : VenueLayout::BattenScreen(), Cell);
 			Face.Carrier = Carrier;
-			Face.CarrierIndex = CarrierIndex;
 			Face.bIsBack = bIsBack;
 
 			if (bIsBack)
@@ -86,13 +85,13 @@ namespace Perihelion::ScreenAtlas
 
 			for (int32 Rail = 0; Rail < RailCount; ++Rail)
 			{
-				Faces.Add(CarriedFace(ECarrier::Rail, Rail, false));
+				Faces.Add(CarriedFace(FCarrier{ECarrierKind::Rail, Rail}, false));
 			}
 
 			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 			{
-				Faces.Add(CarriedFace(ECarrier::FlownBatten, Batten, false));
-				Faces.Add(CarriedFace(ECarrier::FlownBatten, Batten, true));
+				Faces.Add(CarriedFace(FCarrier{ECarrierKind::FlownBatten, Batten}, false));
+				Faces.Add(CarriedFace(FCarrier{ECarrierKind::FlownBatten, Batten}, true));
 			}
 
 			return Faces;
@@ -114,14 +113,14 @@ namespace Perihelion::ScreenAtlas
 		return Coordinates(Face).GetCenter() + FVector2D(Place.X, -Place.Y) * ScreenAtlasLayout::ScreenAtlasTexelsPerMetre / FVector2D(Size);
 	}
 
-	FVector2D CarrierOffset(const ECarrier Carrier, const int32 CarrierIndex)
+	FVector2D CarrierOffset(const FCarrier& Carrier)
 	{
-		if (Carrier == ECarrier::Fixed)
+		if (Carrier.Kind == ECarrierKind::Fixed)
 		{
 			return FVector2D::ZeroVector;
 		}
 
-		const FIntPoint Away = CarriedFace(Carrier, CarrierIndex, false).Corner - CarriedFace(Carrier, 0, false).Corner;
+		const FIntPoint Away = CarriedFace(Carrier, false).Corner - CarriedFace(FCarrier{Carrier.Kind, 0}, false).Corner;
 
 		return FVector2D(Away) / FVector2D(Size);
 	}

@@ -2,6 +2,7 @@
 
 #include "Crowd/CrowdLayout.h"
 #include "Crowd/CrowdMotion.h"
+#include "Tests/BuiltInMusic.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -38,13 +39,22 @@ static constexpr double QuietMoment = (32.0 + 4.0) * Beat;
 const Perihelion::FCrowdState FollowsMusic;
 
 /**
+ * The energy the music gives the crowd at a beat of the show.
+ */
+static double MusicEnergy(const int32 ShowBeat)
+{
+	return Perihelion::BuiltInMusic().MomentAt(ShowBeat).Energy;
+}
+
+/**
  * A layer of a track's pose at a show time.
  */
 static Perihelion::CrowdMotion::FLayerPose LayerAt(const int32 Track, const double Seconds, const Perihelion::CrowdAssets::ELayer Layer, const Perihelion::FCrowdState& Desk)
 {
+	using namespace Perihelion;
 	using namespace Perihelion::CrowdMotion;
 
-	return PoseAt(Character(Track), Seconds, Desk).Layer(Layer);
+	return PoseAt(Character(Track), BuiltInMusic(), Seconds, Desk).Layer(Layer);
 }
 
 /**
@@ -205,7 +215,7 @@ void FCrowdMotionSpec::Define()
 
 			for (int32 Track = 0; Track < TrackCount; ++Track)
 			{
-				const FTrackPose Pose = PoseAt(Character(Track), QuietMoment + 2.0 * Beat, FollowsMusic);
+				const FTrackPose Pose = PoseAt(Character(Track), BuiltInMusic(), QuietMoment + 2.0 * Beat, FollowsMusic);
 				TestTrue(FString::Printf(TEXT("Track %d's body in act 1 is not jumping"), Track), Pose.Layer(ELayer::Body).Motion != EPerihelionCrowdMotion::Jump);
 				const bool bIsPhoneUp = IsFilming(Pose.Layer(ELayer::Arms).Motion) && !IsRaise(Pose.Layer(ELayer::Arms).Motion) && Pose.Layer(ELayer::Arms).Weight == 1.0;
 				PhonesUp += bIsPhoneUp ? 1 : 0;
@@ -263,7 +273,7 @@ void FCrowdMotionSpec::Define()
 				for (int32 ShowBeat = 1; ShowBeat < 64; ++ShowBeat)
 				{
 					const double Heard = ShowBeat * Beat + HearingDelay(Character(Track).Band);
-					const FTrackPose Start = PoseAt(Character(Track), Heard + 0.001, FollowsMusic);
+					const FTrackPose Start = PoseAt(Character(Track), BuiltInMusic(), Heard + 0.001, FollowsMusic);
 
 					if (Start.Layer(ELayer::Body).Motion == Start.Layer(ELayer::PreviousBody).Motion)
 					{
@@ -271,8 +281,8 @@ void FCrowdMotionSpec::Define()
 					}
 
 					++Changes;
-					const FTrackPose Middle = PoseAt(Character(Track), Heard + 0.5 * ChangeBeats * Beat, FollowsMusic);
-					const FTrackPose Done = PoseAt(Character(Track), Heard + ChangeBeats * Beat + 0.001, FollowsMusic);
+					const FTrackPose Middle = PoseAt(Character(Track), BuiltInMusic(), Heard + 0.5 * ChangeBeats * Beat, FollowsMusic);
+					const FTrackPose Done = PoseAt(Character(Track), BuiltInMusic(), Heard + ChangeBeats * Beat + 0.001, FollowsMusic);
 					TestTrue(FString::Printf(TEXT("Track %d at beat %d, the body it leaves at the start, %.3f"), Track, ShowBeat, Start.Layer(ELayer::PreviousBody).Weight), Start.Layer(ELayer::PreviousBody).Weight > 0.99);
 					TestEqual(FString::Printf(TEXT("Track %d at beat %d, halfway"), Track, ShowBeat), Middle.Layer(ELayer::PreviousBody).Weight, 0.5, 1e-6);
 					TestEqual(FString::Printf(TEXT("Track %d at beat %d, changed"), Track, ShowBeat), Done.Layer(ELayer::PreviousBody).Weight, 0.0);
@@ -330,7 +340,7 @@ void FCrowdMotionSpec::Define()
 					}
 
 					++Swaps;
-					const FTrackPose Middle = PoseAt(Character(Track), Heard + 0.5 * ArmsChangeBeats * Beat, FollowsMusic);
+					const FTrackPose Middle = PoseAt(Character(Track), BuiltInMusic(), Heard + 0.5 * ArmsChangeBeats * Beat, FollowsMusic);
 					// The new motion lies over the old: what the arms show of
 					// either is the old one's weight, covered by the new one's.
 					const double Shown = 1.0 - (1.0 - Middle.Layer(ELayer::FadingArms).Weight) * (1.0 - Middle.Layer(ELayer::Arms).Weight);
@@ -346,7 +356,7 @@ void FCrowdMotionSpec::Define()
 			{
 				for (int32 Moment = 0; Moment < 4 * ShowBeats; ++Moment)
 				{
-					const FTrackPose Pose = PoseAt(Character(Track), 0.25 * Moment * Beat, FollowsMusic);
+					const FTrackPose Pose = PoseAt(Character(Track), BuiltInMusic(), 0.25 * Moment * Beat, FollowsMusic);
 					const FLayerPose& Arms = Pose.Layer(ELayer::Arms);
 
 					if (IsFilming(Arms.Motion) && Arms.Weight > 0.0 && Pose.Layer(ELayer::Body).Motion != EPerihelionCrowdMotion::IdleSway)
@@ -369,7 +379,7 @@ void FCrowdMotionSpec::Define()
 
 				for (int32 Moment = 0; Moment < 4 * ShowBeats; ++Moment)
 				{
-					const FTrackPose Pose = PoseAt(Character(Track), 0.25 * Moment * Beat, FollowsMusic);
+					const FTrackPose Pose = PoseAt(Character(Track), BuiltInMusic(), 0.25 * Moment * Beat, FollowsMusic);
 					const EPerihelionCrowdMotion Body = Pose.Layer(ELayer::Body).Motion;
 					const FLayerPose& Arms = Pose.Layer(ELayer::Arms);
 					Held += Arms.Weight == 0.0 ? 0.25 / ShowBeats : 0.0;
@@ -402,8 +412,8 @@ void FCrowdMotionSpec::Define()
 
 			for (int32 Track = 0; Track < TrackCount; ++Track)
 			{
-				const FTrackPose StillPose = PoseAt(Character(Track), FirstDrop + 2.0, Still);
-				const FTrackPose WildPose = PoseAt(Character(Track), FirstDrop + 2.0, Wild);
+				const FTrackPose StillPose = PoseAt(Character(Track), BuiltInMusic(), FirstDrop + 2.0, Still);
+				const FTrackPose WildPose = PoseAt(Character(Track), BuiltInMusic(), FirstDrop + 2.0, Wild);
 				const bool bHoldsRail = Character(Track).bHoldsRail;
 				TestTrue(FString::Printf(TEXT("Track %d held still sways"), Track), StillPose.Layer(ELayer::Body).Motion == (bHoldsRail ? EPerihelionCrowdMotion::HoldRail : EPerihelionCrowdMotion::IdleSway));
 				TestEqual(FString::Printf(TEXT("Track %d held still, its arms"), Track), StillPose.Layer(ELayer::Arms).Weight, Character(Track).bHoldsPhone ? 1.0 : 0.0);
@@ -418,8 +428,8 @@ void FCrowdMotionSpec::Define()
 			{
 				for (const double Seconds : {0.0, 16.25, 45.46, 89.99})
 				{
-					const FTrackPose First = PoseAt(Character(Track), Seconds, FollowsMusic);
-					const FTrackPose Second = PoseAt(Character(Track), Seconds, FollowsMusic);
+					const FTrackPose First = PoseAt(Character(Track), BuiltInMusic(), Seconds, FollowsMusic);
+					const FTrackPose Second = PoseAt(Character(Track), BuiltInMusic(), Seconds, FollowsMusic);
 					TestTrue(FString::Printf(TEXT("Track %d at %.2f s"), Track, Seconds), First.Layers == Second.Layers && First.ScreenLevel == Second.ScreenLevel);
 				}
 			}

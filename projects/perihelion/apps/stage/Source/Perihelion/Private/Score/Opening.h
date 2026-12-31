@@ -6,12 +6,17 @@
 #include "Score.h"
 #include "ShowFrame.h"
 
+namespace Perihelion
+{
+	class IScoreSource;
+}
+
 /**
  * The opening: what the stage plays before a show that is started from its beginning, a star that comes
  * out of the dark, the Earth that covers it, the artist's name on the ring it leaves, and one hit, which
- * is the show's first beat. It is counted on a clock of its own from 0, in the score's beats, and it always
- * plays in real time. A pure function of that clock, as the score is of the show's. Whatever else keys to
- * it, a voice or a bed of sound, keys to the beats below.
+ * is the show's first beat. It is counted on a clock of its own from 0, in beats of a tempo of its own
+ * whatever score it leads into, and it always plays in real time. A pure function of that clock, as the score
+ * is of the show's. Whatever else keys to it, a voice or a bed of sound, keys to the beats below.
  */
 namespace Perihelion::Opening
 {
@@ -21,9 +26,14 @@ namespace Perihelion::Opening
 	inline constexpr int32 Beats = 56;
 
 	/**
+	 * Its tempo, beats per minute.
+	 */
+	inline constexpr double Tempo = 128.0;
+
+	/**
 	 * How long it lasts, seconds: a whole number of the desk's steps.
 	 */
-	inline constexpr double LengthSeconds = Beats * 60.0 / Score::Tempo;
+	inline constexpr double LengthSeconds = Beats * 60.0 / Tempo;
 
 	/**
 	 * The unit the shots that run across the hall were drawn in, a share of the picture
@@ -88,11 +98,16 @@ namespace Perihelion::Opening
 	/**
 	 * The same, seconds.
 	 */
-	inline constexpr double RingSeconds = RingBeats * 60.0 / Score::Tempo;
+	inline constexpr double RingSeconds = RingBeats * 60.0 / Tempo;
 
 	/**
-	 * The show's state at a moment of the opening, seconds since
-	 * it began, and in the show it led into while it rings on.
+	 * The show's state at a moment of an opening that leads into a score, seconds
+	 * since it began, and in that score's show from its first beat on.
+	 */
+	FShowState StateInto(const IScoreSource& Into, double Seconds);
+
+	/**
+	 * The state of the opening that leads into the built-in score and shows no name, as its source plays it.
 	 */
 	FShowState StateAt(double Seconds);
 
@@ -102,7 +117,18 @@ namespace Perihelion::Opening
 	bool IsPlaying(const FShowState& State);
 
 	/**
-	 * The rig's frame for a state of the opening's own, but for the light of the screens (`Score::RigFrom`).
+	 * Hangs the trusses for a state of the opening's own: rising to the pose the score it leads into begins in.
+	 */
+	void Hang(const IScoreSource& Into, FShowFrame& Frame);
+
+	/**
+	 * Lights the heads for a state of the opening's own, each on its truss as that hangs and
+	 * turning onto the mark the score it leads into begins with, and has the audience stand.
+	 */
+	void Light(const IScoreSource& Into, FShowFrame& Frame);
+
+	/**
+	 * The rig's frame for a state that `StateAt` gave, but for the light of the screens.
 	 */
 	FShowFrame RigFrom(const FShowState& State);
 

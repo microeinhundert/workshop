@@ -8,6 +8,7 @@
 #include "StagePart.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UPerihelionFrameLight;
 class UPerihelionLightReach;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -23,9 +24,9 @@ namespace Perihelion
  * each as a default subobject named after its class, in the order of the class names, so a new part needs no shared
  * list: a subclass is enough. Every part is attached to the stage's root, which stands at the stage plan's origin.
  *
- * A part has two jobs. `Build` makes its pieces from the Generator's assets, through the helpers below, so
- * every part makes, names and replaces its pieces the same way; a piece a carrier holds hangs from that
- * carrier's root (`Carrier`), which the stage moves. `ShowFrame` shows a frame of the show on what it built.
+ * A part has two jobs: it makes its pieces from the Generator's assets, and it shows each frame of
+ * the show on them. The helpers below let every part make, name and replace its pieces the same
+ * way, and a piece can hang from the root of a carrier, which the stage moves.
  */
 UCLASS(Abstract)
 class PERIHELION_API UPerihelionStagePart : public USceneComponent
@@ -51,18 +52,18 @@ public:
 	/**
 	 * Shows a frame of the show: moves, aims, colours and dims what the part built. The stage calls it
 	 * at most once a tick, and only with a frame that differs from the last it handed over, so a part
-	 * sets a component only where a field it reads changed. A part that never changes ignores it. What
-	 * another part shows of the frame is read in `ShowLight`: here that part may not have shown it yet.
+	 * sets a component only where a field it reads changed. A part that never changes ignores it.
 	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame);
 
 	/**
-	 * Asks for the rays of the part's lights, which end at the first solid thing in their way, and shows what another
-	 * part's light falls on. The stage calls it once every part has shown the frame, so everything stands and shines
-	 * as the frame has it, with the rays of the last frame forgotten: a part asks for all of its own each time. A part
-	 * that neither throws such light nor is lit by another's ignores it.
+	 * Shows the heads' and the lasers' light of the frame, worked out once for every part (`UPerihelionFrameLight`):
+	 * the part that throws it and those it falls on read it there and never from each other, so their order does not
+	 * matter. A part also asks here for the rays of the light it throws, which end at the first solid thing in their
+	 * way. The stage calls it once every part has shown the frame, so everything stands as the frame has it, with the
+	 * rays of the last frame forgotten: a part asks for all of its own each time. A part without such light ignores it.
 	 */
-	virtual void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach);
+	virtual void ShowLight(const Perihelion::FShowFrame& Frame, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach);
 
 protected:
 	/**
@@ -99,9 +100,9 @@ protected:
 
 	/**
 	 * The root of what a carrier holds, which the stage moves with the carrier:
-	 * a rail's or flown batten's, or the stage's own root for `ECarrier::Fixed`.
+	 * a rail's or flown batten's, or the stage's own root for a fixed one.
 	 */
-	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;
+	USceneComponent& CarrierRoot(const Perihelion::FCarrier& Carrier) const;
 
 private:
 	/**

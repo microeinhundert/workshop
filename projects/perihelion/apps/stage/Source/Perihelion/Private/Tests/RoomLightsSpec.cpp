@@ -628,7 +628,7 @@ void FRoomLightsSpec::Define()
 				}
 
 				Clock += Seconds;
-				Lights.Play(Asked, {.DeviceSeconds = Clock, .WorldSeconds = Seconds});
+				Lights.Play(Asked, {.DeviceSeconds = FDeviceSeconds(Clock), .WorldSeconds = Seconds});
 			};
 
 			// All the flashes five seconds may have, as close as they may follow each other.

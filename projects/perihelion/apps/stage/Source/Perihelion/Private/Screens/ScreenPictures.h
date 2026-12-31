@@ -17,12 +17,16 @@ namespace Perihelion::ScreenPictures
 	FScreenDrawing DrawingOf(const FShowFrame& Frame);
 
 	/**
-	 * The show's own pictures with the screens in a state at a moment, on no face yet: the act's and,
-	 * once the next act crosses in, that one's over it. While the opening plays they are its own
-	 * (`OpeningPictures`), each for the panels it names; the hit is
-	 * theirs too, and as it rings out the act's comes up from beneath it.
+	 * The act's pictures with the screens in a state at a moment, on no face yet: its
+	 * look's and, once the next act crosses in, that one's over it, at the beat it comes in on.
 	 */
-	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock);
+	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock, double NextBeat);
+
+	/**
+	 * The opening's pictures (`OpeningPictures`) at a beat of it or of the show it rings
+	 * on in, with the screens in a state, on no face yet and each for the panels it names.
+	 */
+	TArray<FScreenUseDrawing> OpeningOf(const FScreenState& Screens, double Beat);
 
 	/**
 	 * An act's look as it is with the screens in a state, the lowest layer first. The level it is dimmed to, 0 to 1,

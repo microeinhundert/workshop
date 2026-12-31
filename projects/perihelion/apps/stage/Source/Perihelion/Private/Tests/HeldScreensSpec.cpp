@@ -146,7 +146,7 @@ TArray<FLinearColor> ColorsAt(const double Beat) const
 void Show(const FPerihelionScreenLayer& Layer)
 {
 	Presets.Store(Look(Layer));
-	Screens = {};
+	Screens = Perihelion::FHeldScreens();
 	Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
 }
 
@@ -167,9 +167,9 @@ Perihelion::FScreenLayer MaskAt(const FPerihelionScreenLayer& Layer, const doubl
  */
 double CyclesAt(const double Beat) const
 {
-	const Perihelion::FScreenLayer Layer = At(Beat).Last().Layers[0];
+	const Perihelion::FScreenLayerCycle Cycle = At(Beat).Last().Layers[0].Cycle;
 
-	return (Layer.Beats > 0.0 ? Beat / Layer.Beats : 0.0) + Layer.Phase / 360.0;
+	return (Cycle.Beats > 0.0 ? Beat / Cycle.Beats : 0.0) + Cycle.Phase / 360.0;
 }
 
 END_DEFINE_SPEC(FHeldScreensSpec)
@@ -181,7 +181,7 @@ void FHeldScreensSpec::Define()
 	BeforeEach([this]() {
 		Colors = {};
 		Presets = {};
-		Screens = {};
+		Screens = Perihelion::FHeldScreens();
 		Presets.Store(Look(Rings(4.0)));
 		Drawings = {};
 		Drawings.Store({TEXT("Logo"), MakeShared<const FSvgDrawing>()});
@@ -307,9 +307,9 @@ void FHeldScreensSpec::Define()
 
 			if (TestEqual(TEXT("The pictures before"), Earlier.Num(), 2))
 			{
-				TestEqual(TEXT("Half a beat before"), Earlier[0].Place.Position.X, At(0.75)[0].Layers[0].Position.X, 1e-9);
-				TestEqual(TEXT("A beat before"), Earlier[1].Place.Position.X, At(0.25)[0].Layers[0].Position.X, 1e-9);
-				TestNotEqual(TEXT("Which is another place"), Earlier[1].Place.Position.X, At(1.25)[0].Layers[0].Position.X);
+				TestEqual(TEXT("Half a beat before"), Earlier[0].Place.Position.X, At(0.75)[0].Layers[0].Place.Position.X, 1e-9);
+				TestEqual(TEXT("A beat before"), Earlier[1].Place.Position.X, At(0.25)[0].Layers[0].Place.Position.X, 1e-9);
+				TestNotEqual(TEXT("Which is another place"), Earlier[1].Place.Position.X, At(1.25)[0].Layers[0].Place.Position.X);
 			}
 
 			Layer.PositionAcross = {};
@@ -337,6 +337,10 @@ void FHeldScreensSpec::Define()
 				{TEXT("Reveal"), &FAsked::Reveal, Between(0.0, 1.0)},
 				{TEXT("RevealAngle"), &FAsked::RevealAngle, Between(0.0, 180.0)},
 				{TEXT("PositionAcross"), &FAsked::PositionAcross, Between(-0.5, 0.5)},
+				{TEXT("PositionUp"), &FAsked::PositionUp, Between(-0.5, 0.5)},
+				{TEXT("Scale"), &FAsked::Scale, Between(0.5, 1.5)},
+				{TEXT("Stretch"), &FAsked::Stretch, Between(0.5, 1.5)},
+				{TEXT("Rotation"), &FAsked::Rotation, Between(0.0, 90.0)},
 			};
 			/**
 			 * Holds what an echo shows against the pictures of the moments it goes back to.
@@ -425,13 +429,15 @@ void FHeldScreensSpec::Define()
 			TestFalse(TEXT("An element moves"), Screens.PanelsChangingFrom(1.0).IsEmpty());
 		});
 
-		It(TEXT("is named by a use's own layers and its overrides, not by a preset it shows"), [this]() {
+		It(TEXT("is named by a use's own layers once the preset it shows is removed"), [this]() {
 			Show(LogoLayer());
-			TestFalse(TEXT("By the preset"), Screens.Shows(TEXT("Logo")));
-			TestTrue(TEXT("Which names it itself"), Presets.Shows(TEXT("LOGO")));
+			TestTrue(TEXT("The preset has the layers"), Screens.Uses()[0]->Layers.IsEmpty());
 			Screens.Harden(Look(LogoLayer()));
-			TestTrue(TEXT("Once the layers are the use's"), Screens.Shows(TEXT("Logo")));
-			TestFalse(TEXT("And no other"), Screens.Shows(TEXT("Other")));
+
+			if (TestEqual(TEXT("The use has"), Screens.Uses()[0]->Layers.Num(), 1))
+			{
+				TestEqual(TEXT("Its layer's drawing"), Screens.Uses()[0]->Layers[0].Drawing, LogoLayer().Drawing);
+			}
 		});
 	});
 
@@ -447,7 +453,7 @@ void FHeldScreensSpec::Define()
 			const FScreenLayer Bare = MaskAt(Layer, 0.0);
 			TestTrue(TEXT("The one stored"), Bare.Drawing == Drawings.Find(TEXT("Logo")));
 			TestTrue(TEXT("As the file has it"), Bare.DrawingLook == FScreenDrawingLook());
-			TestTrue(TEXT("In the middle of the frame, wherever the layer is"), Bare.Position.IsZero() && Bare.Scale == 1.0 && Bare.Effects.IsEmpty());
+			TestTrue(TEXT("In the middle of the frame, wherever the layer is"), Bare.Place.Position.IsZero() && Bare.Place.Scale == 1.0 && Bare.Effects.IsEmpty());
 			TestFalse(TEXT("The layer shows where it is"), At(0.0)[0].Layers[0].bIsMaskInverted);
 
 			FPerihelionScreenLayer Drawn = LogoLayer();
@@ -489,7 +495,7 @@ void FHeldScreensSpec::Define()
 			Show(Drawn);
 			const FScreenLayer Shown = At(0.0)[0].Layers[0];
 			TestTrue(TEXT("Shown as the layer shows it"), Mask.DrawingLook == Shown.DrawingLook);
-			TestTrue(TEXT("Where the layer has it"), Mask.Position == Shown.Position && Mask.Scale == Shown.Scale && Mask.Stretch == Shown.Stretch && Mask.Rotation == Shown.Rotation);
+			TestTrue(TEXT("Where the layer has it"), Mask.Place == Shown.Place);
 			TestTrue(TEXT("Through its effects"), Mask.Effects == Shown.Effects && Mask.Effects.Num() == 1);
 			TestEqual(TEXT("As strongly"), Mask.Level, 0.6);
 		});
@@ -520,14 +526,15 @@ void FHeldScreensSpec::Define()
 				return;
 			}
 
-			TestEqual(TEXT("Its beats"), Shown.Mask[0].Beats, 3.0);
-			TestEqual(TEXT("Its place in the cycle"), Shown.Mask[0].Phase, Shown.Phase, 1e-9);
-			TestTrue(TEXT("Its way and its curve"), Shown.Mask[0].Direction == EScreenDirection::Backward && Shown.Mask[0].Curve == EScreenCurve::Snap);
+			const FScreenLayerCycle& Cycle = Shown.Mask[0].Cycle;
+			TestEqual(TEXT("Its beats"), Cycle.Beats, 3.0);
+			TestEqual(TEXT("Its place in the cycle"), Cycle.Phase, Shown.Cycle.Phase, 1e-9);
+			TestTrue(TEXT("Its way and its curve"), Cycle.Direction == EScreenDirection::Backward && Cycle.Curve == EScreenCurve::Snap);
 
 			// A layer that gives no beats has its generator's.
 			Layer.Beats.Reset();
 			Show(Layer);
-			TestEqual(TEXT("The generator's"), At(0.0)[0].Layers[0].Mask[0].Beats, At(0.0)[0].Layers[0].Beats);
+			TestEqual(TEXT("The generator's"), At(0.0)[0].Layers[0].Mask[0].Cycle.Beats, At(0.0)[0].Layers[0].Cycle.Beats);
 		});
 
 		It(TEXT("carries on in an effect of its own"), [this]() {
@@ -558,7 +565,7 @@ void FHeldScreensSpec::Define()
 
 			if (TestEqual(TEXT("The picture before"), Earlier.Num(), 1))
 			{
-				TestEqual(TEXT("Half a beat before"), Earlier[0].Place.Position.X, MaskAt(Layer, 0.75).Position.X, 1e-9);
+				TestEqual(TEXT("Half a beat before"), Earlier[0].Place.Position.X, MaskAt(Layer, 0.75).Place.Position.X, 1e-9);
 			}
 		});
 
@@ -573,13 +580,13 @@ void FHeldScreensSpec::Define()
 			Override.Name = TEXT("rings");
 			Override.Mask.Scale = FPerihelionNumbers::Hard(3.0);
 			Override.Mask.bIsInverted = true;
-			Screens = {};
+			Screens = Perihelion::FHeldScreens();
 			Screens.Hold({{Use}}, Presets, 0.0);
 			const FScreenLayer Changed = At(0.0)[0].Layers[0];
 
 			if (TestEqual(TEXT("The layer's"), Changed.Mask.Num(), 1))
 			{
-				TestEqual(TEXT("What the override gives"), Changed.Mask[0].Scale, 3.0);
+				TestEqual(TEXT("What the override gives"), Changed.Mask[0].Place.Scale, 3.0);
 				TestEqual(TEXT("What it leaves"), Changed.Mask[0].Level, 0.5);
 				TestTrue(TEXT("Its inversion"), Changed.bIsMaskInverted);
 			}
@@ -601,21 +608,6 @@ void FHeldScreensSpec::Define()
 			Layer.Mask.Rotation = Between(0.0, 90.0);
 			Show(Layer);
 			TestFalse(TEXT("It turns"), Screens.PanelsChangingFrom(1.0).IsEmpty());
-		});
-
-		It(TEXT("names its drawing as a layer names its own"), [this]() {
-			FPerihelionScreenLayer Layer = Rings(4.0);
-			Layer.Mask.Drawing = TEXT("logo");
-			Presets.Store(Look(Layer));
-			TestTrue(TEXT("In a preset"), Presets.Shows(TEXT("LOGO")));
-
-			FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
-			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
-			Override.Name = TEXT("Rings");
-			Override.Mask.Drawing = TEXT("Wave");
-			Screens.Hold({{Use}}, Presets, 0.0);
-			TestTrue(TEXT("In an override"), Screens.Shows(TEXT("wave")));
-			TestFalse(TEXT("And no other"), Screens.Shows(TEXT("Logo")));
 		});
 	});
 
@@ -639,7 +631,7 @@ void FHeldScreensSpec::Define()
 			Screens.Harden(Look(Rings(4.0)));
 			Screens.Follow(Look(Rings(8.0)), 2.0);
 
-			TestEqual(TEXT("The beats"), At(2.0)[0].Layers[0].Beats, 4.0);
+			TestEqual(TEXT("The beats"), At(2.0)[0].Layers[0].Cycle.Beats, 4.0);
 			TestTrue(TEXT("Told as its own"), Screens.StatesAt(2.0)[0].Use.Preset.IsEmpty());
 			TestEqual(TEXT("With the layers"), Screens.StatesAt(2.0)[0].Use.Layers.Num(), 1);
 		});
@@ -784,7 +776,7 @@ void FHeldScreensSpec::Define()
 			 * How far a cut asked for at a beat with a start has come at another beat.
 			 */
 			const auto CutAt = [this](const EPerihelionScreenCrossingStart Start, const double Asked, const double Beat) {
-				Screens = {};
+				Screens = Perihelion::FHeldScreens();
 				FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
 				Use.Crossing.Start = Start;
 				Screens.Hold({{Use}}, Presets, Asked);
@@ -803,7 +795,7 @@ void FHeldScreensSpec::Define()
 		});
 
 		It(TEXT("runs on over the end of the show"), [this]() {
-			const double Loop = ActCount * Score::BeatsPerAct;
+			const double Loop = Score::ActCount * Score::BeatsPerAct;
 			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall, 4.0)}}, Presets, Loop - 1.0);
 
 			TestEqual(TEXT("A beat into the show's next run"), Screens.StatesAt(1.0)[0].Crossed, 0.5, 1e-9);

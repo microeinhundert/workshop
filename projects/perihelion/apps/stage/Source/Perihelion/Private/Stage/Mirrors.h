@@ -18,8 +18,8 @@
 namespace Perihelion::Mirrors
 {
 	/**
-	 * Holds the fields a command sets over what was held, as Remote Control's guard let
-	 * them through (`CommandRanges`); a field the command leaves out keeps what was held.
+	 * Holds the fields a command sets over what was held, as the rules let them
+	 * through (`CommandRules`); a field the command leaves out keeps what was held.
 	 */
 	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command);
 

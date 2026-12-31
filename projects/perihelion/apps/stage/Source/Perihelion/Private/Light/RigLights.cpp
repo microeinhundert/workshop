@@ -125,6 +125,7 @@ namespace Perihelion::RigLights
 		double Inner = Image.FieldRadius;
 		double Outer = Image.FieldRadius;
 		double Peak = 1.0;
+		double InFocus = UE_DOUBLE_PI * FMath::Square(Image.FieldRadius * TanHalfZoom);
 
 		if (!Image.bIsShaped)
 		{
@@ -134,11 +135,15 @@ namespace Perihelion::RigLights
 			Inner = FMath::Max(Image.DiscInner - Defocus, 0.0);
 			Outer = Image.DiscOuter + Defocus;
 			Peak = Image.DiscPeak * (Defocus > Image.IrisRadius ? FMath::Square(Image.IrisRadius / Defocus) : 1.0);
+			InFocus = UE_DOUBLE_PI * FMath::Square(Image.DiscOuter * TanHalfZoom) * Image.DiscPeak;
 		}
+
+		const double Full = FullCandelas(State.Zoom) * Level * State.Flashed;
 
 		Light.bIsLit = true;
 		Light.bIsShaped = Image.bIsShaped;
-		Light.Candelas = FullCandelas(State.Zoom) * Level * State.Flashed * Peak;
+		Light.Candelas = Full * Peak;
+		Light.Lumens = Full * InFocus;
 		// The beam's colour is what its flags and correction let through of the source's white, and
 		// the colour wheel's filters in the gate, the brighter of each band where the wheel is split.
 		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, 0.0}, Head) * Image.Envelope;
@@ -172,32 +177,16 @@ namespace Perihelion::RigLights
 		return {.Scattered = Light.Color * Filters * static_cast<float>(LensScatter * Lumens / LensArea), .FieldSine = FMath::Sin(HalfZoom), .Frost = Image.FrostShare};
 	}
 
-	const FTrussState* CarrierState(const FShowFrame& Frame, const FRigFixture& Fixture)
+	FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState& Carrier)
 	{
-		switch (Fixture.Carrier)
-		{
-			case ECarrier::Rail:
-				return &Frame.Rails[Fixture.CarrierIndex];
-
-			case ECarrier::FlownBatten:
-				return &Frame.Flown[Fixture.CarrierIndex];
-
-			default:
-				return nullptr;
-		}
-	}
-
-	FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState* const Carrier)
-	{
-		const double CarrierTilt = Carrier ? Carrier->Tilt : 0.0;
 		const FixtureAim::FPanTilt PanTilt{State.Pan, State.Tilt};
 
 		FHeadPose Pose;
-		Pose.Pivot = Carrier ? RigLayout::CarrierTransform(Fixture.Carrier, Fixture.CarrierIndex, *Carrier).TransformPosition(Fixture.Position) : Fixture.PlanPosition;
-		Pose.Base = FixtureAim::BaseRotation(Fixture.Mounting, CarrierTilt);
-		Pose.Yoke = FixtureAim::YokeRotation(Fixture.Mounting, CarrierTilt, State.Pan);
-		Pose.Head = FixtureAim::HeadRotation(Fixture.Mounting, CarrierTilt, PanTilt);
-		Pose.Beam = FixtureAim::Direction(Fixture.Mounting, CarrierTilt, PanTilt);
+		Pose.Pivot = RigLayout::PlanPositionOf(Fixture, Carrier);
+		Pose.Base = FixtureAim::BaseRotation(Fixture.Mounting, Carrier.Tilt);
+		Pose.Yoke = FixtureAim::YokeRotation(Fixture.Mounting, Carrier.Tilt, State.Pan);
+		Pose.Head = FixtureAim::HeadRotation(Fixture.Mounting, Carrier.Tilt, PanTilt);
+		Pose.Beam = FixtureAim::Direction(Fixture.Mounting, Carrier.Tilt, PanTilt);
 		Pose.Top = Pose.Head.RotateVector(-FVector::ZAxisVector);
 		Pose.Lens = Pose.Pivot + LensDistance * Pose.Beam;
 

@@ -171,7 +171,7 @@ namespace Perihelion
 		Heads.SetNum(FixtureCount);
 	}
 
-	void FRigMechanics::Settle(const TConstArrayView<FFixtureState> Targets, const double Moment)
+	void FRigMechanics::Settle(const TConstArrayView<FFixtureState> Targets, const FDeviceSeconds Moment)
 	{
 		const FFixturePersonality& Personality = Personalities::Profile;
 		Clock = Moment;
@@ -225,7 +225,7 @@ namespace Perihelion
 		}
 	}
 
-	double FRigMechanics::ClockAt(const double Seconds) const
+	FDeviceSeconds FRigMechanics::ClockAt(const double Seconds) const
 	{
 		return Clock + Seconds;
 	}

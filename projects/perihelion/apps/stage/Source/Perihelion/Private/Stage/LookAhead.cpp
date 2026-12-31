@@ -1,6 +1,5 @@
 #include "Stage/LookAhead.h"
 
-#include "Score/Opening.h"
 #include "Stage/ShowSteps.h"
 
 namespace Perihelion
@@ -17,14 +16,14 @@ namespace Perihelion
 
 		if (bDoHeadsRun || Pictures)
 		{
-			const int32 First = ShowSteps::Nearest(Seconds);
+			const int32 First = ShowSteps::Nearest(From.Seconds);
 
 			RunOn = [this, bDoHeadsRun, &Beneath, First, Last = First + FRoomLights::StepsAhead(Rate), &bIsOvertaken](const double Ahead, FShowFrame& Frame) {
-				const double Then = Seconds + Ahead;
+				const FShowMoment Then = Playback.MomentInShow(From, From.Seconds + Ahead);
 
-				if (bIsRinging && Then < Opening::RingSeconds)
+				if (Then.OpeningSeconds)
 				{
-					Beneath = Programmer.FrameUnderHeads(Programmer.StateAt({.Seconds = Then, .OpeningSeconds = Opening::LengthSeconds + Then}, Rate), Step.DeviceSeconds + Ahead, 0.0);
+					Beneath = Programmer.FrameUnderHeads(Programmer.StateOver(Playback.StateAt(Then), Rate), Step.DeviceSeconds + Ahead, 0.0);
 					const FPanelsLight Picture = Frame.Picture;
 					Frame = Beneath;
 					Programmer.LayHeads(Frame);
@@ -32,7 +31,7 @@ namespace Perihelion
 				}
 				else if (bDoHeadsRun)
 				{
-					Programmer.RunLight(Beneath, Programmer.StateAt({.Seconds = ShowSteps::Wrapped(Then)}, Rate).Clock.Beat, Frame);
+					Programmer.RunLight(Beneath, Programmer.StateOver(Playback.StateAt(Then), Rate).Clock.Beat, Frame);
 				}
 
 				if (Pictures)

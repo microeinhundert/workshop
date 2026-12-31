@@ -191,6 +191,11 @@ namespace Perihelion::PropsLayout
 	PERIHELION_API TArray<FVector> Co2Nozzles();
 
 	/**
+	 * Where each nozzle's gas leaves it, in the nozzles' order.
+	 */
+	PERIHELION_API TArray<FVector> Co2Outlets();
+
+	/**
 	 * The ten pyro jets on the apron (the plot's flame units,
 	 * `RigLayout::FlameUnitOffsets`), their centres, house left first.
 	 */

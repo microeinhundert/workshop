@@ -15,14 +15,6 @@ namespace
 	using namespace Perihelion::VenueLayout;
 
 	/**
-	 * A rail's or flown batten's state in a frame.
-	 */
-	const FTrussState& StateIn(const FShowFrame& Frame, const ECarrier Carrier, const int32 Index)
-	{
-		return Carrier == ECarrier::Rail ? Frame.Rails[Index] : Frame.Flown[Index];
-	}
-
-	/**
 	 * A truss's transform in its carrier's frame.
 	 */
 	FTransform TrussTransform(const FTruss& Truss)
@@ -42,9 +34,9 @@ namespace
 	/**
 	 * The name of a carrier's pieces: `Rail<index>` or `Flown<index>`, then what the piece is.
 	 */
-	FName CarrierPieceName(const ECarrier Carrier, const int32 Index, const TCHAR* const Piece)
+	FName CarrierPieceName(const FCarrier& Carrier, const TCHAR* const Piece)
 	{
-		return FName(FString::Printf(TEXT("%s%d%s"), Carrier == ECarrier::Rail ? TEXT("Rail") : TEXT("Flown"), Index, Piece));
+		return FName(FString::Printf(TEXT("%s%d%s"), Carrier.Kind == ECarrierKind::Rail ? TEXT("Rail") : TEXT("Flown"), Carrier.Index, Piece));
 	}
 }
 
@@ -69,23 +61,23 @@ void UPerihelionVenuePart::Build()
 
 	for (const FTruss& Truss : Trusses())
 	{
-		if (Truss.Carrier == ECarrier::Fixed)
+		if (Truss.Carrier.Kind == ECarrierKind::Fixed)
 		{
 			HallTrusses.FindOrAdd(StageAssets::TrussMesh(Truss.Type)).Add(TrussTransform(Truss));
 			continue;
 		}
 
-		const bool bIsRail = Truss.Carrier == ECarrier::Rail;
-		USceneComponent& Holder = Carrier(Truss.Carrier, Truss.CarrierIndex);
-		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Truss")), Holder, StageAssets::TrussMesh(Truss.Type), TrussTransform(Truss));
-		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Frame")), Holder, bIsRail ? StageAssets::RailStripMesh : StageAssets::BattenMesh);
-		UStaticMeshComponent* const Screen = NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Screen")), Holder, bIsRail ? StageAssets::RailScreenMesh : StageAssets::BattenScreenMesh);
+		const bool bIsRail = Truss.Carrier.Kind == ECarrierKind::Rail;
+		USceneComponent& Holder = CarrierRoot(Truss.Carrier);
+		NewMeshPiece(CarrierPieceName(Truss.Carrier, TEXT("Truss")), Holder, StageAssets::TrussMesh(Truss.Type), TrussTransform(Truss));
+		NewMeshPiece(CarrierPieceName(Truss.Carrier, TEXT("Frame")), Holder, bIsRail ? StageAssets::RailStripMesh : StageAssets::BattenMesh);
+		UStaticMeshComponent* const Screen = NewMeshPiece(CarrierPieceName(Truss.Carrier, TEXT("Screen")), Holder, bIsRail ? StageAssets::RailScreenMesh : StageAssets::BattenScreenMesh);
 		AddScreen(Screen);
 
 		if (Screen)
 		{
 			// The carriers of a kind share a mesh, so each screen says where on the atlas its own picture lies.
-			const FVector2D Offset = ScreenAtlas::CarrierOffset(Truss.Carrier, Truss.CarrierIndex);
+			const FVector2D Offset = ScreenAtlas::CarrierOffset(Truss.Carrier);
 			Screen->SetCustomPrimitiveDataVector2(ScreenAtlas::CarrierOffsetData, Offset);
 		}
 	}
@@ -115,7 +107,7 @@ void UPerihelionVenuePart::Build()
 
 	for (const FHoist& Hoist : Hoists())
 	{
-		Placements.Add(CableTransform(Hoist, RigLayout::RestState(Hoist.Carrier, Hoist.CarrierIndex)));
+		Placements.Add(CableTransform(Hoist, RigLayout::RestState(Hoist.Carrier)));
 	}
 
 	Cables = NewInstancedPiece(StageAssets::CableMesh, *this, StageAssets::CableMesh, Placements);
@@ -143,7 +135,7 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 		for (int32 Hoist = 0; Hoist < HoistCount; ++Hoist)
 		{
 			const FHoist& Cable = AllHoists[Hoist];
-			CableTransforms[Hoist] = StageSpace::Transform(CableTransform(Cable, StateIn(Frame, Cable.Carrier, Cable.CarrierIndex)));
+			CableTransforms[Hoist] = StageSpace::Transform(CableTransform(Cable, RigLayout::CarrierState(Frame, Cable.Carrier)));
 		}
 
 		// The instances' own update reaches the GPU scene as a delta; marking the render state dirty as well would

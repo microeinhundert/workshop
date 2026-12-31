@@ -7,11 +7,16 @@
 #include "PerihelionPerformer.h"
 #include "ShowFrame.h"
 
+namespace Perihelion
+{
+	class FMusic;
+}
+
 /**
- * What the performer does at a show time, decided beat by beat from the score and the energy the crowd feels: the hands
- * nudge the jog wheel, ride a fader into each drop and go up through the act's cheer (the design sheet's beats 12.4 to
- * 22.3 of each act but the quiet act 1, when the crowd's energy allows), and the head comes up to the crowd as the drop
- * lands. A pure function of the time and the desk, so a held moment holds the same pose.
+ * What the performer does at a show time, decided beat by beat from the music and the energy the crowd feels: the hands
+ * nudge the jog wheel, ride a fader into each drop and go up through the cheer (the design sheet's beats 12.4 to 22.3
+ * of each act the music has cheered, when the crowd's energy allows), and the head comes up to the crowd as the drop
+ * lands. A pure function of the music, the time and the desk, so a held moment holds the same pose.
  */
 namespace Perihelion::PerformerMotion
 {
@@ -83,14 +88,14 @@ namespace Perihelion::PerformerMotion
 	};
 
 	/**
-	 * What the performer decides at a beat of the show, counted from its
+	 * What the performer decides at a beat of the music, counted from its
 	 * start (fractional, since the cheer starts and ends between beats).
 	 */
-	FDecision Decide(double ShowBeat, const FCrowdState& Desk);
+	FDecision Decide(const FMusic& Music, double ShowBeat, const FCrowdState& Desk);
 
 	/**
-	 * The performer's layers at a show time, each a clip of
+	 * The performer's layers at a time of the music, each a clip of
 	 * `EPerihelionPerformerMove` (by its index), its beat and weight.
 	 */
-	TStaticArray<FPoseLayer, LayerCount> PoseAt(double ShowSeconds, const FCrowdState& Desk);
+	TStaticArray<FPoseLayer, LayerCount> PoseAt(const FMusic& Music, double ShowSeconds, const FCrowdState& Desk);
 }

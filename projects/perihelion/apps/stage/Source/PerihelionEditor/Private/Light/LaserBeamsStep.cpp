@@ -102,11 +102,11 @@ namespace Perihelion::LaserBeamAssets
 			Reaches->AutoSetSampleType();
 
 			TArray<TPair<FName, FGraphValue>> Stretch = {
-				{TEXT("Aperture"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
-				{TEXT("From"), Graph.PerInstanceCustomData3(3, FLinearColor(1.0f, 0.0f, 0.0f))},
-				{TEXT("To"), Graph.PerInstanceCustomData3(6, FLinearColor(1.0f, 0.0f, 0.0f))},
-				{TEXT("Hall"), Graph.Append(Graph.PerInstanceCustomData(9, 1.0f), Graph.PerInstanceCustomData(10, 1.0f))},
-				{TEXT("Run"), Graph.Append(Graph.PerInstanceCustomData(16, 0.0f), Graph.PerInstanceCustomData(17, 0.0f))},
+				{TEXT("Aperture"), Graph.PerInstanceCustomData3(LaserBeams::ApertureData, FLinearColor::Black)},
+				{TEXT("From"), Graph.PerInstanceCustomData3(LaserBeams::FromData, FLinearColor(1.0f, 0.0f, 0.0f))},
+				{TEXT("To"), Graph.PerInstanceCustomData3(LaserBeams::ToData, FLinearColor(1.0f, 0.0f, 0.0f))},
+				{TEXT("Hall"), Graph.Append(Graph.PerInstanceCustomData(LaserBeams::FromReachData, 1.0f), Graph.PerInstanceCustomData(LaserBeams::ToReachData, 1.0f))},
+				{TEXT("Run"), Graph.Append(Graph.PerInstanceCustomData(LaserBeams::RunData, 0.0f), Graph.PerInstanceCustomData(LaserBeams::RunData + 1, 0.0f))},
 				{TEXT("Reaches"), FGraphValue{.Graph = &Graph, .Expression = Reaches}},
 				{TEXT("Beam"), Graph.Constant(FVector2D(LaserBeams::Personality.BeamDiameterMetres, LaserBeams::Personality.DivergenceRadians))},
 				{TEXT("Point"), Graph.WorldPosition()},
@@ -118,7 +118,7 @@ namespace Perihelion::LaserBeamAssets
 
 			const FGraphValue Haze = Graph.ShowScalar(ShowParameters::Haze);
 			Stretch.Append({
-				{TEXT("Flux"), Graph.PerInstanceCustomData3(11, FLinearColor::Black)},
+				{TEXT("Flux"), Graph.PerInstanceCustomData3(LaserBeams::FluxData, FLinearColor::Black)},
 				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities) * Haze},
@@ -126,7 +126,7 @@ namespace Perihelion::LaserBeamAssets
 				{TEXT("BeamExtinction"), Haze * StageHaze::BeamExtinction},
 				{TEXT("Reflectance"), Graph.Constant(SurfaceReflectance)},
 				{TEXT("Window"), Graph.Constant(Window)},
-				{TEXT("Points"), Graph.Append(Graph.PerInstanceCustomData(14, 0.0f), Graph.PerInstanceCustomData(15, 0.0f))},
+				{TEXT("Points"), Graph.Append(Graph.PerInstanceCustomData(LaserBeams::FirstPointData, 0.0f), Graph.PerInstanceCustomData(LaserBeams::LastPointData, 0.0f))},
 				{TEXT("Air"), Graph.TextureObject(Air)},
 			});
 			Stretch.Append(SmokeExpressions::Inputs(Graph, Smoke));

@@ -6,9 +6,9 @@
 #include "Misc/TVariant.h"
 
 /**
- * The bounds of every number and name the stage's Remote Control functions take, in one table: Remote
- * Control's guard refuses a call with a value outside its field's bounds, and the desk takes what the
- * guard let through as it is. A field is named by the pattern of its path, the function, its parameter
+ * The bounds of every number and name the stage's functions take, in one table: `CommandRules` refuses
+ * a command with a value outside its field's bounds, and the desk takes what the rules let through
+ * as it is. A field is named by the pattern of its path, the function, its parameter
  * and the fields down to it, an array's entries as `[]`: `SetFixtures.Command.Fixtures[].Parameters.Pan`.
  *
  * The patterns are strings, not metadata on the structs' properties, by decision (#2403): a bound is computed
@@ -56,15 +56,15 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
-	 * The bound of a head's index within the group its entry names: 0 to the group's size less one, which the guard
-	 * checks beside the entry's group, the one place that knows it.
+	 * The bound of a head's index within the group its entry names: 0 to the group's size less one, which
+	 * `CommandRules::RefusalOfPlace` checks beside the entry's group, the one place that knows it.
 	 */
 	struct FGroupIndex
 	{
 	};
 
 	/**
-	 * The bound of a field a command carries that the stage takes no number for, with the reason the guard answers.
+	 * The bound of a field a command carries that the stage takes no number for, with the reason a refusal gives.
 	 */
 	struct FRefused
 	{
@@ -197,7 +197,7 @@ namespace Perihelion::CommandRanges
 
 	/**
 	 * What the table declares for the field of a pattern; none for a
-	 * field it does not declare, which the guard refuses as undeclared.
+	 * field it does not declare, which `CommandRules` refuses as undeclared.
 	 */
 	const FDeclared* Find(FStringView Pattern);
 

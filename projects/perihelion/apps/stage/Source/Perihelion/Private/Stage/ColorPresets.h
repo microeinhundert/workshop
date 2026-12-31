@@ -64,6 +64,11 @@ namespace Perihelion
 		int32 Num() const;
 
 		/**
+		 * The place among some names of the first there is no room to store a preset under; none where all have room.
+		 */
+		TOptional<int32> FirstWithoutRoom(TConstArrayView<FString> Names) const;
+
+		/**
 		 * The colour a command's colour is now, under a palette.
 		 */
 		FLinearColor ColorOf(const FPerihelionColor& Color, const FShowPalette& Palette) const;

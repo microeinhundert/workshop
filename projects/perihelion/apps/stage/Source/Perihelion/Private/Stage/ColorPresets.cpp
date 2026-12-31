@@ -1,5 +1,7 @@
 #include "Stage/ColorPresets.h"
 
+#include "Stage/StoreRoom.h"
+
 namespace Perihelion
 {
 	namespace
@@ -76,6 +78,13 @@ namespace Perihelion
 		return Stored.Num();
 	}
 
+	TOptional<int32> FColorPresets::FirstWithoutRoom(const TConstArrayView<FString> Names) const
+	{
+		return StoreRoom::FirstWithout(Names, Num(), MostStored, [this](const FString& Name) {
+			return IsStored(Name);
+		});
+	}
+
 	FLinearColor FColorPresets::ColorOf(const FPerihelionColor& Color, const FShowPalette& Palette) const
 	{
 		if (Color.Preset.IsEmpty())
@@ -90,7 +99,7 @@ namespace Perihelion
 
 		const FPerihelionColorPreset* const Preset = Stored.FindByKey(FStringView(Color.Preset));
 
-		// The guard takes no name the desk does not hold, and a removal leaves none behind.
+		// The rules take no name the desk does not hold, and a removal leaves none behind.
 		return ensure(Preset) ? Preset->Color.Linear() : FLinearColor::Black;
 	}
 

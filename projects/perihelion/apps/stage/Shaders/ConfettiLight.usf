@@ -1,6 +1,7 @@
 #include "/Engine/Private/Common.ush"
 
 #include "/Project/Perihelion/ConfettiLayout.ush"
+#include "/Project/Perihelion/StageBeamData.ush"
 #include "/Project/Perihelion/StageConfettiLasers.ush"
 #include "/Project/Perihelion/StageScreenAtlas.ush"
 #include "/Project/Perihelion/StageStrobe.ush"
@@ -117,7 +118,7 @@ float3 HallNits;
 
 /**
  * The lit heads' beams, `ConfettiBeamRows` rows to a beam
- * (`RigLights::BeamDataFloats`), in the stage's own space and centimetres.
+ * (`StageBeamDataOf`), in the stage's own space and centimetres.
  */
 StructuredBuffer<float4> Beams;
 
@@ -167,15 +168,14 @@ RWTexture3D<float4> RoundBlue;
  */
 bool IsCrossed(int Beam, float3 Middle, float Radius)
 {
-	const float4 First = Beams[ConfettiBeamRows * Beam];
-	const float4 Second = Beams[ConfettiBeamRows * Beam + 1];
-	const float End = Beams[ConfettiBeamRows * Beam + 2].x;
-	const float3 Way = Middle - First.xyz;
-	const float Along = dot(Way, normalize(float3(First.w, Second.xy)));
+	const int Row = ConfettiBeamRows * Beam;
+	const FStageBeamCone Cone = StageBeamConeOf(Beams[Row], Beams[Row + 1], Beams[Row + 2]);
+	const float3 Way = Middle - Cone.Apex;
+	const float Along = dot(Way, normalize(Cone.Axis));
 
 	// The way from the ball's middle to the cone's side, square to that.
 	const float Aside = sqrt(max(dot(Way, Way) - Along * Along, 0.0));
-	return Along > Second.w - Radius && Along < End + Radius && Aside - Along * Second.z < Radius * sqrt(1.0 + Second.z * Second.z);
+	return Along > Cone.Start - Radius && Along < Cone.End + Radius && Aside - Along * Cone.TanField < Radius * sqrt(1.0 + Cone.TanField * Cone.TanField);
 }
 
 /**

@@ -88,6 +88,8 @@ namespace Perihelion::ShowParameters
 				case EShowScalar::Haze:
 				case EShowScalar::Smoke:
 					return ScalarOf(Field).Default;
+				case EShowScalar::Count:
+					break;
 			}
 
 			return 0.0;

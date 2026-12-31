@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Score.h"
+#include "Score/OpeningSource.h"
 #include "Stage/Desk.h"
 #include "Venue/ScreenPicture.h"
 
@@ -62,6 +63,14 @@ void FScreenPictureSpec::Define()
 
 		TestTrue(TEXT("The rail"), FScreenPicture::Of(Risen) != FScreenPicture::Of(Frame));
 		TestTrue(TEXT("The batten"), FScreenPicture::Of(Leant) != FScreenPicture::Of(Frame));
+	});
+
+	It(TEXT("is another once something else plays in the same state"), [this]() {
+		const FShowFrame Frame = Score::FrameAt(16.25);
+		FShowFrame Other = Frame;
+		Other.Show.Source = MakeShared<FOpeningSource>(Score::BuiltIn());
+
+		TestTrue(TEXT("Another source's"), FScreenPicture::Of(Other) != FScreenPicture::Of(Frame));
 	});
 }
 

@@ -178,7 +178,7 @@ static Perihelion::FScreenLayer With(Perihelion::FScreenLayer Layer, Perihelion:
  */
 static Perihelion::FScreenLayer Shape()
 {
-	Perihelion::FScreenLayer Layer{.Generator = Perihelion::EScreenGenerator::Polygon, .Palette = {FLinearColor::White}, .Beats = 0.0, .Count = 2, .Detail = 5, .Width = 0.8, .Softness = 0.0, .Glow = 0.0};
+	Perihelion::FScreenLayer Layer{.Generator = Perihelion::EScreenGenerator::Polygon, .Palette = {FLinearColor::White}, .Cycle = {.Beats = 0.0}, .Count = 2, .Detail = 5, .Width = 0.8, .Softness = 0.0, .Glow = 0.0};
 	Layer.Contrast = 0.1;
 
 	return Layer;
@@ -501,8 +501,7 @@ void FScreenDrawingSpec::Define()
 		for (const double Scale : {0.05, 0.3, 1.0, 5.0, 20.0})
 		{
 			FScreenLayer Layer = LayerOf(TEXT("<path fill=\"#fff\" d=\"M32 32V0H64V64H32z\"/>"));
-			Layer.Scale = Scale;
-			Layer.Position = FVector2D(0.007, 0.0);
+			Layer.Place = {.Position = FVector2D(0.007, 0.0), .Scale = Scale};
 			const TArray<FLinearColor> Picture = PictureOf(Layer);
 			int32 Part = 0;
 			double Lit = 0.0;
@@ -533,7 +532,7 @@ void FScreenDrawingSpec::Define()
 		 */
 		const auto OutlineAfter = [this](const FString& Others) {
 			FScreenLayer Layer = LayerOf(Others + TEXT("<rect fill=\"#0f0\" x=\"32\" y=\"26\" width=\"26\" height=\"12\"/>"));
-			Layer.Scale = 8.0;
+			Layer.Place.Scale = 8.0;
 			Layer.DrawingLook.Outline = 20.0;
 			Layer.DrawingLook.Fill = 0.0;
 			TArray<FLinearColor> Picture = PictureOf(Layer);
@@ -557,9 +556,7 @@ void FScreenDrawingSpec::Define()
 		for (int32 Step = 0; Step < 32; ++Step)
 		{
 			FScreenLayer Layer = LayerOf(TEXT("<path stroke=\"#fff\" stroke-width=\".2\" d=\"M32 8V56\"/>"));
-			Layer.Scale = 0.5;
-			Layer.Position = FVector2D(Step * 0.0031, 0.0);
-			Layer.Rotation = 7.0;
+			Layer.Place = {.Position = FVector2D(Step * 0.0031, 0.0), .Scale = 0.5, .Rotation = 7.0};
 			const double Light = AreaOf(PictureOf(Layer));
 			Least = FMath::Min(Least, Light);
 			Most = FMath::Max(Most, Light);
@@ -599,7 +596,7 @@ void FScreenDrawingSpec::Define()
 		TestNearlyEqual(TEXT("dimmed"), At(PictureOf(Layer), 32, 32).G, 0.25f, 0.01f);
 		Layer.DrawingLook.Fill = 0.0;
 		// A drawing is outlined as far as its cells reach, which is a texel and a half here at twice its size.
-		Layer.Scale = 2.0;
+		Layer.Place.Scale = 2.0;
 		Layer.DrawingLook.Outline = 4.0;
 		const TArray<FLinearColor> Outline = PictureOf(Layer);
 		TestEqual(TEXT("within it"), At(Outline, 32, 32).G, 0.0f);
@@ -626,7 +623,7 @@ void FScreenDrawingSpec::Define()
 		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#fff\" x=\"2\" y=\"2\" width=\"60\" height=\"60\"/>"));
 		Layer.Glow = 1.0;
 		// The box takes the middle half of the face, so its glow has room all round.
-		Layer.Scale = 0.5;
+		Layer.Place.Scale = 0.5;
 		const TArray<FLinearColor> Whole = PictureOf(Layer);
 		TestTrue(TEXT("it glows past the box on both sides"), At(Whole, 13, 32).G > 0.02f && At(Whole, 50, 32).G > 0.02f);
 

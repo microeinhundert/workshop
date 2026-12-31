@@ -207,23 +207,22 @@ void FSvgCostSpec::Define()
 		});
 	});
 
-	It(TEXT("counts an effect that has a texel look at more of the drawing"), [this]() {
+	It(TEXT("counts a bend and a block that have a texel look at more of the drawing"), [this]() {
 		const auto Drawing = DrawingOf(Tangle(4));
 
 		if (TestTrue(TEXT("it is taken"), Drawing.HasValue()))
 		{
 			/**
-			 * The pictures it costs under an effect.
+			 * The pictures it costs where it is bent.
 			 */
-			const auto Under = [&Drawing](const FScreenEffect& Effect) {
-				return SvgCost::PicturesAt(Drawing.GetValue(), {.Effects = MakeArrayView(&Effect, 1)});
+			const auto Under = [&Drawing](const SvgCost::FBend& Bend) {
+				return SvgCost::PicturesAt(Drawing.GetValue(), {.Bend = Bend});
 			};
-			const int32 Usual = SvgCost::PicturesAt(Drawing.GetValue(), {});
-			TestTrue(TEXT("Pixelate, a few looks and not dozens"), Under({.Kind = EScreenEffect::Pixelate, .Size = 0.5}) > 2 * Usual && Under({.Kind = EScreenEffect::Pixelate, .Size = 0.5}) <= 4 * Usual);
-			TestTrue(TEXT("Warp"), Under({.Kind = EScreenEffect::Warp, .Amount = 1.0, .Size = 0.1}) > 2 * Usual);
-			TestTrue(TEXT("Twirl"), Under({.Kind = EScreenEffect::Twirl, .Amount = 720.0}) > 2 * Usual);
-			TestEqual(TEXT("one that does not show"), Under({.Kind = EScreenEffect::Pixelate, .Wet = 0.0, .Size = 0.5}), Usual);
-			TestEqual(TEXT("one that changes the colour alone"), Under({.Kind = EScreenEffect::Invert}), Usual);
+			const int32 Usual = Under({});
+			const int32 InBlocks = Under({.Block = 0.5});
+			TestTrue(TEXT("a block, a few looks and not dozens"), InBlocks > 2 * Usual && InBlocks <= 4 * Usual);
+			TestTrue(TEXT("a texel ten times as wide"), Under({.Stretch = 10.0, .Times = 1}) > 2 * Usual);
+			TestEqual(TEXT("a block hides what bends it"), Under({.Stretch = 10.0, .Times = 1, .Block = 0.5}), InBlocks);
 		}
 	});
 }

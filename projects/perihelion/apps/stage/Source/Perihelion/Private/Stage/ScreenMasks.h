@@ -8,17 +8,9 @@
 namespace Perihelion::ScreenMasks
 {
 	/**
-	 * The effects a mask takes, in the order of their enum: those that move its
-	 * drawing or repeat it. The others work on colours or light, and it has neither.
+	 * The effects a mask takes (`FScreenEffectKind::bFitsMask`), in the order of their enum.
 	 */
-	inline constexpr EPerihelionScreenEffectKind Effects[] = {
-		EPerihelionScreenEffectKind::Pixelate,
-		EPerihelionScreenEffectKind::Twirl,
-		EPerihelionScreenEffectKind::Warp,
-		EPerihelionScreenEffectKind::Glitch,
-		EPerihelionScreenEffectKind::ZoomPulse,
-		EPerihelionScreenEffectKind::Echo,
-	};
+	TConstArrayView<EPerihelionScreenEffectKind> Effects();
 
 	/**
 	 * A mask as the parameters of the layer it is held and counted as, one of the generator `Drawing`: each of its

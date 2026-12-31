@@ -6,6 +6,6 @@ namespace Perihelion
 	{
 		const FShowClock& Clock = Frame.PictureClock();
 
-		return {.Beat = Clock.Beat, .PhraseBeat = Clock.PhraseBeat, .Act = Clock.Act, .Screens = Frame.Show.Screens, .Uses = Frame.ScreenUses, .Rails = Frame.Rails, .Flown = Frame.Flown};
+		return {.Beat = Clock.Beat, .PhraseBeat = Clock.PhraseBeat, .Act = Clock.Act, .Screens = Frame.Show.Screens, .Source = Frame.Show.Source, .Uses = Frame.ScreenUses, .Rails = Frame.Rails, .Flown = Frame.Flown};
 	}
 }

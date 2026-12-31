@@ -1,7 +1,5 @@
 #pragma once
 
-#include "ScreenContent.h"
-
 #include "Svg/SvgDrawing.h"
 
 /**
@@ -56,6 +54,28 @@ namespace Perihelion::SvgCost
 	int32 MostIn(double Near);
 
 	/**
+	 * How far whatever moves a drawing's places about stretches it.
+	 */
+	struct FBend
+	{
+		/**
+		 * How many times as wide a texel comes to be in the drawing.
+		 */
+		double Stretch = 1.0;
+
+		/**
+		 * How many times over it is bent.
+		 */
+		int32 Times = 0;
+
+		/**
+		 * How large the block is that a texel shows whole, picture units, which hides
+		 * all that bends the drawing; 0 where a texel shows only what lies beneath it.
+		 */
+		double Block = 0.0;
+	};
+
+	/**
 	 * What of a layer changes how long its drawing takes.
 	 */
 	struct FUse
@@ -82,9 +102,9 @@ namespace Perihelion::SvgCost
 		int32 Fades = 0;
 
 		/**
-		 * The layer's effects. How often an echo, a split or a glitch draws the drawing is not counted here.
+		 * How the drawing is bent. How often it is drawn is not counted here.
 		 */
-		TConstArrayView<FScreenEffect> Effects;
+		FBend Bend;
 	};
 
 	/**

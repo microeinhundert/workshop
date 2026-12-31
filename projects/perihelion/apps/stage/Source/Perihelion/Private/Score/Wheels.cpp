@@ -132,7 +132,7 @@ namespace Perihelion::Score
 		 */
 		int32 NeighbourOf(const FRigFixture& Fixture)
 		{
-			return Fixture.Carrier == ECarrier::Fixed ? FMath::RoundToInt32(FMath::Abs(Fixture.Cell)) : Fixture.CarrierIndex;
+			return Fixture.Carrier.Kind == ECarrierKind::Fixed ? FMath::RoundToInt32(FMath::Abs(Fixture.Cell)) : Fixture.Carrier.Index;
 		}
 
 		/**

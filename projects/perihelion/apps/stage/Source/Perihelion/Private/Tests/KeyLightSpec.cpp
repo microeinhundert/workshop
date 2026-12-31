@@ -18,7 +18,7 @@ namespace
 	 * (`projects/perihelion/docs/design-sheet/crowd-and-performer.md#decision-20`):
 	 * none in the finale, which leaves him to his backlight.
 	 */
-	constexpr double FaceLux[Perihelion::ActCount] = {300.0, 130.0, 300.0, 430.0, 0.0, 0.0};
+	constexpr double FaceLux[Perihelion::Score::ActCount] = {300.0, 130.0, 300.0, 430.0, 0.0, 0.0};
 
 	/**
 	 * How far the light may stand from it, a share: a tenth, which neither a watcher nor a camera sees.
@@ -79,7 +79,7 @@ namespace
 		}
 
 		const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
-		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLayout::CarrierState(Frame, Fixture.Carrier));
 		const FVector ToPlace = Place - Pose.Lens;
 		const double Along = ToPlace | Pose.Beam;
 
@@ -215,7 +215,7 @@ namespace
 
 			if (RigLights::Output(Frame.Fixtures[Head]) > RigLights::DarkOutput)
 			{
-				const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], nullptr);
+				const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLayout::CarrierState(Frame, Fixture.Carrier));
 				const FVector ToHead = PropsLayout::PerformerHead() - Pose.Pivot;
 				Passes.Add((ToHead - Pose.Beam * (ToHead | Pose.Beam)).Size());
 			}
@@ -272,7 +272,7 @@ void FKeyLightSpec::Define()
 
 	Describe(TEXT("The performer's face"), [this]() {
 		It(TEXT("has the design's light in every act, held through its looks, its cues and its hits while the batten flies"), [this]() {
-			for (int32 Act = 0; Act < ActCount; ++Act)
+			for (int32 Act = 0; Act < Score::ActCount; ++Act)
 			{
 				double Least = TNumericLimits<double>::Max();
 				double Most = 0.0;

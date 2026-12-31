@@ -51,14 +51,9 @@ static double WholeLight(const double Beat)
 
 	FShowFrame Frame = Score::FrameAt(Beat * 60.0 / Score::Tempo);
 
-	for (int32 Rail = 0; Rail < RailCount; ++Rail)
+	for (const FCarrier& Carrier : RigLayout::MovingCarriers())
 	{
-		Frame.Rails[Rail] = RigLayout::RestState(ECarrier::Rail, Rail);
-	}
-
-	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-	{
-		Frame.Flown[Batten] = RigLayout::RestState(ECarrier::FlownBatten, Batten);
+		*RigLayout::EntryFor(Carrier, Frame.Rails, Frame.Flown) = RigLayout::RestState(Carrier);
 	}
 
 	const FScreenDrawing Drawing = ScreenPictures::DrawingOf(Frame);
@@ -105,7 +100,7 @@ void FScreenPicturesSpec::Define()
 		It(TEXT("is the light of every LED face together in every act, though it is taken from one texel in some seven hundred"), [this]() {
 			constexpr int32 Moments = 4;
 
-			for (int32 Act = 0; Act < ActCount; ++Act)
+			for (int32 Act = 0; Act < Score::ActCount; ++Act)
 			{
 				double Taken = 0.0;
 				double Whole = 0.0;
@@ -124,7 +119,7 @@ void FScreenPicturesSpec::Define()
 		});
 
 		It(TEXT("runs on through the show's loop without a jump"), [this]() {
-			TestEqual(TEXT("Over the end"), BrightnessAt(ActCount * Score::BeatsPerAct - 0.001), BrightnessAt(0.001), 0.02);
+			TestEqual(TEXT("Over the end"), BrightnessAt(Score::ActCount * Score::BeatsPerAct - 0.001), BrightnessAt(0.001), 0.02);
 		});
 	});
 
@@ -173,7 +168,7 @@ void FScreenPicturesSpec::Define()
 
 			for (const FScreenHeldFace& Held : Drawing.Held)
 			{
-				TestTrue(TEXT("On a batten"), ScreenAtlas::Faces()[Held.Face].Carrier == ECarrier::FlownBatten);
+				TestTrue(TEXT("On a batten"), ScreenAtlas::Faces()[Held.Face].Carrier.Kind == ECarrierKind::FlownBatten);
 				TestEqual(TEXT("Its share"), Held.Held, 0.25f);
 			}
 		});
@@ -181,7 +176,7 @@ void FScreenPicturesSpec::Define()
 		It(TEXT("draws pictures that are held as they were at their own clock, the show's and the programmer's"), [this]() {
 			FShowFrame Frame = Score::FrameAt(20.0);
 			FScreenUse Use;
-			Use.Layers = {{.Palette = {FLinearColor::White}, .Beats = 4.0}};
+			Use.Layers = {{.Palette = {FLinearColor::White}, .Cycle = {.Beats = 4.0}}};
 			Use.Panels = {{.Panel = 1}};
 			Use.LaidOn = {1};
 			Frame.ScreenUses = {Use};
