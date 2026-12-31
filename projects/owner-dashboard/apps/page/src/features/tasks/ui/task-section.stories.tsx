@@ -16,6 +16,7 @@ const meta = preview.meta({
   args: {
     elsewhere: Option.none(),
     onChange: fn<() => void>(),
+    onMap: [],
     tasks: Collection.Loaded({
       documents: [AWNING, LABELS, OVEN, MENU, DONE],
     }),
@@ -110,4 +111,26 @@ export const Incomplete = meta.story({
       ],
     }),
   },
+});
+
+/**
+ * What is not planned yet stands on the map.
+ */
+export const OnTheMap = meta.story({
+  args: {
+    onMap: [MENU.id],
+    tasks: Collection.Loaded({
+      documents: [AWNING, MENU],
+    }),
+  },
+  name: 'On the map',
+  tags: ['!autodocs'],
+});
+
+OnTheMap.test('has it there alone', async ({ canvas }) => {
+  await expect(
+    canvas.queryByRole('heading', {
+      name: 'Not planned yet',
+    }),
+  ).toBeNull();
 });

@@ -23,7 +23,7 @@ const isPlanned = (group: string): boolean => {
 
 /**
  * Sorts the tasks into what waits for the owner now, what they can do at any time, what nobody has planned yet, and
- * what is done, the last one first. A later one that comes after a session is in no group: its place is on the map.
+ * what is done, the last one first.
  * One whose group cannot be read counts as not planned, so that it is never lost from sight.
  */
 export const taskGroups = (tasks: readonly Task[]): TaskGroups => {
@@ -43,8 +43,8 @@ export const taskGroups = (tasks: readonly Task[]): TaskGroups => {
     // Of those without a time, the last in order was the last one done.
     done: newestFirst(Array.reverse(done), Struct.get('changedAt')),
     due: openIn('now'),
-    unplanned: Array.filter(open, ({ after, group }) => {
-      return Option.isNone(after) && !Option.exists(group, isPlanned);
+    unplanned: Array.filter(open, ({ group }) => {
+      return !Option.exists(group, isPlanned);
     }),
   };
 };

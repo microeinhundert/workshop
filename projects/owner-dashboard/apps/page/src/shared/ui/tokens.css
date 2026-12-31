@@ -37,10 +37,23 @@
   --color-warning: light-dark(#b3190f, #ff8a80);
 
   /**
+   * An alarm: what needs a look, on any ground.
+   */
+  --color-alarm: #ffffff;
+  --color-on-alarm: #b3190f;
+
+  /**
+   * A chip: a number that leads to its ticket, also on what is at work.
+   */
+  --color-chip: var(--color-ground-tinted);
+  --color-chip-on-working: #ffffff1a;
+
+  /**
    * The focus: blue, as everything that is at work.
    */
   --color-working: light-dark(#2447e8, #3355f0);
   --color-on-working: #ffffff;
+  --color-on-working-quiet: #ffffffd9;
   --color-focus: light-dark(#2447e8, #8ea2ff);
 
   /**
@@ -48,7 +61,9 @@
    */
   --color-owner: #ffde2e;
   --color-on-owner: #17171a;
+  --color-on-owner-quiet: #4d430a;
   --color-owner-later: light-dark(#fff6c7, #322c12);
+  --color-owner-later-line: light-dark(#ecd873, #5e5220);
 
   /**
    * The top of the page: while something waits for the owner. In the dark only its words are yellow.
@@ -144,6 +159,21 @@
    * Between lines: of one text.
    */
   --space-line: 4px;
+
+  /**
+   * Between the pieces of a bar.
+   */
+  --space-piece: 3px;
+
+  /**
+   * Between chips.
+   */
+  --space-chip: 6px;
+
+  /**
+   * Between blocks of the map: the room of a line with its arrow.
+   */
+  --space-connection: 44px;
 
   /**
    * Between words: a word and what belongs to it.
@@ -246,6 +276,11 @@
   --meter-height: 8px;
 
   /**
+   * A dot: before what is at work.
+   */
+  --dot-size: 8px;
+
+  /**
    * A mark: as large as it shows, before the name of an entry.
    */
   --mark-size: 24px;
@@ -293,6 +328,8 @@
    * A block: the corners of what stands on its own.
    */
   --radius-block: 14px;
+  --shadow-block: 0 1px 2px #0000000f, 0 6px 20px -8px #0000001f;
+  --shadow-working: 0 12px 28px -14px var(--color-working);
 
   /**
    * A card: its corners, and its shadow on the top of the page.

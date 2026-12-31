@@ -135,6 +135,9 @@ describe('The followed dashboard', () => {
           status: Collection.Loaded({
             documents: [],
           }),
+          streams: Collection.Loaded({
+            documents: [],
+          }),
           tasks: Collection.Loaded({
             documents: [],
           }),

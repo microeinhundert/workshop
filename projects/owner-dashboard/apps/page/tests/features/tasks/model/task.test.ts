@@ -31,7 +31,7 @@ const idsOf = (tasks: readonly Task[]) => {
 const SAVED_AT = '2026-04-15T09:30:00.000Z';
 
 describe('A task', () => {
-  it('stands in its group and in its order, and on the map alone where it comes after a session', () => {
+  it('stands in its group and in its order, also where it comes after a session', () => {
     const { anytime, due, unplanned } = taskGroups([
       readTask('second', {
         group: 'now',
@@ -64,7 +64,7 @@ describe('A task', () => {
 
     assert.deepStrictEqual(idsOf(due), ['first', 'second']);
     assert.deepStrictEqual(idsOf(anytime), ['any']);
-    assert.deepStrictEqual(idsOf(unplanned), ['unplanned', 'misspelled', 'groupless']);
+    assert.deepStrictEqual(idsOf(unplanned), ['unplanned', 'misspelled', 'groupless', 'mapped']);
   });
 
   it('stands among the done ones by when it was done, and without a time after them, the last in order first', () => {

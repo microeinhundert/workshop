@@ -1,6 +1,6 @@
 import { Array, Function, Option, Schema } from 'effect';
 
-import type { ReadDocument } from '#src/shared/model/document-store.ts';
+import { DocumentIdSchema, type ReadDocument } from '#src/shared/model/document-store.ts';
 import { GithubReferenceSchema } from '#src/shared/model/github-reference.ts';
 import { readableItems, readableKey } from '#src/shared/model/readable.ts';
 import { TimeSpanSchema } from '#src/shared/model/time-span.ts';
@@ -17,7 +17,7 @@ const TaskStepSchema = Schema.Struct({
  * What only the owner can do beside a merge, as it is stored.
  */
 export const TaskFieldsSchema = Schema.Struct({
-  after: readableKey(Schema.NonEmptyString),
+  after: readableKey(DocumentIdSchema),
   changedAt: readableKey(Schema.DateTimeUtcFromString),
   expected: readableKey(TimeSpanSchema),
   group: readableKey(Schema.String),

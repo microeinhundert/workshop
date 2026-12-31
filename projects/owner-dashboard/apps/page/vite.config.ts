@@ -44,8 +44,8 @@ const CHECKS = packageConfig({
       },
     },
     {
-      // The clipboard and the focus are the browser's own.
-      files: ['src/shared/ui/use-copy.ts', 'src/shared/ui/use-kept-focus.ts'],
+      // The clipboard, the focus and the place of an element are the browser's own.
+      files: ['src/features/map/ui/use-connection-paths.ts', 'src/shared/ui/use-copy.ts', 'src/shared/ui/use-kept-focus.ts'],
       rules: {
         'house/no-direct-dom': 'off',
       },

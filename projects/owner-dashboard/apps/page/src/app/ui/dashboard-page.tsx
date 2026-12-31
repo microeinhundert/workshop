@@ -1,4 +1,4 @@
-import { Array, type DateTime, Option, type Stream } from 'effect';
+import { Array, type DateTime, Option, type Stream, Struct } from 'effect';
 import type { ReactElement } from 'react';
 
 import { dashboardView, NextThing } from '#src/app/dashboard-view.ts';
@@ -9,6 +9,7 @@ import { useMoment } from '#src/app/use-moment.ts';
 import { useOwnerChanges } from '#src/app/use-owner-changes.ts';
 import { DecisionSection } from '#src/features/decisions/ui/decision-section.tsx';
 import { LogSection } from '#src/features/log/ui/log-section.tsx';
+import { MapSection } from '#src/features/map/ui/map-section.tsx';
 import { TickableMerge } from '#src/features/merges/ui/merge-entry.tsx';
 import { MergeSection } from '#src/features/merges/ui/merge-section.tsx';
 import { freshnessOf } from '#src/features/overview/model/freshness.ts';
@@ -103,16 +104,21 @@ const PageTop = ({ dashboard, now, onChange }: PartProps) => {
 };
 
 /**
+ * A part in which nothing waits for the owner.
+ */
+const quietPart = (anchor: string, name: string): MenuPart => {
+  return {
+    anchor,
+    count: 0,
+    name,
+  };
+};
+
+/**
  * The parts that the menu names, which are those that are there.
  */
 const menuParts = (dashboard: Dashboard): readonly MenuPart[] => {
   const { dueMerges, dueTasks } = dashboardView(dashboard);
-
-  const decisions = {
-    anchor: 'decisions',
-    count: 0,
-    name: 'Decisions',
-  };
 
   return [
     {
@@ -125,12 +131,9 @@ const menuParts = (dashboard: Dashboard): readonly MenuPart[] => {
       count: dueTasks.length,
       name: 'Do',
     },
-    ...(hasDocuments(dashboard.decisions) ? [decisions] : []),
-    {
-      anchor: 'log',
-      count: 0,
-      name: 'Log',
-    },
+    ...(hasDocuments(dashboard.decisions) ? [quietPart('decisions', 'Decisions')] : []),
+    quietPart('map', 'Map'),
+    quietPart('log', 'Log'),
   ];
 };
 
@@ -138,8 +141,10 @@ const menuParts = (dashboard: Dashboard): readonly MenuPart[] => {
  * What the owner merges and does, without the one thing that stands at the top.
  */
 const OwnerWork = ({ dashboard, now, onChange }: PartProps) => {
+  const { map, next } = dashboardView(dashboard);
+
   const elsewhere = Option.map(
-    dashboardView(dashboard).next,
+    next,
     NextThing.$match({
       MergeNext: ({ merge }) => {
         return merge.id;
@@ -151,9 +156,9 @@ const OwnerWork = ({ dashboard, now, onChange }: PartProps) => {
   );
 
   return (
-    <Band columns={2}>
+    <Band columns={2} isTinted={false}>
       <MergeSection elsewhere={elsewhere} merges={dashboard.merges} now={now} onChange={onChange} />
-      <TaskSection elsewhere={elsewhere} onChange={onChange} tasks={dashboard.tasks} />
+      <TaskSection elsewhere={elsewhere} onChange={onChange} onMap={Array.map(map.gates, Struct.get('id'))} tasks={dashboard.tasks} />
     </Band>
   );
 };
@@ -174,11 +179,14 @@ export const DashboardPage = ({ documentStore, moments, now: first }: DashboardP
       <main aria-busy={isLoading(dashboard)}>
         <OwnerWork dashboard={dashboard} now={now} onChange={onChange} />
         {Array.isReadonlyArrayNonEmpty(decisions) && (
-          <Band columns={1}>
+          <Band columns={1} isTinted={false}>
             <DecisionSection decisions={decisions} now={now} onChange={onChange} />
           </Band>
         )}
-        <Band columns={1}>
+        <Band columns={1} isTinted>
+          <MapSection map={dashboardView(dashboard).map} now={now} sessions={dashboard.sessions} />
+        </Band>
+        <Band columns={1} isTinted={false}>
           <LogSection entries={documentsOf(dashboard.log)} now={now} />
           <DoneTasks onChange={onChange} tasks={documentsOf(dashboard.tasks)} />
         </Band>

@@ -21,6 +21,7 @@ const meta = preview.meta({
       </>
     ),
     columns: 2,
+    isTinted: false,
   },
   component: Band,
   title: 'Parts/Band',
@@ -42,4 +43,14 @@ export const Phone = meta.story({
       value: 'small',
     },
   },
+});
+
+/**
+ * On a ground of its own.
+ */
+export const Tinted = meta.story({
+  args: {
+    isTinted: true,
+  },
+  tags: ['picture'],
 });

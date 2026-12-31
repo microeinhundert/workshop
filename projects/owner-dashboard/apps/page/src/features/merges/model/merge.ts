@@ -1,6 +1,6 @@
 import { Function, Option, Schema } from 'effect';
 
-import type { ReadDocument } from '#src/shared/model/document-store.ts';
+import { DocumentIdSchema, type ReadDocument } from '#src/shared/model/document-store.ts';
 import { PullRequestSchema } from '#src/shared/model/github-reference.ts';
 import { readableItems, readableKey } from '#src/shared/model/readable.ts';
 import { TimeSpanSchema } from '#src/shared/model/time-span.ts';
@@ -9,6 +9,7 @@ import { TimeSpanSchema } from '#src/shared/model/time-span.ts';
  * A pull request that only the owner merges, as it is stored.
  */
 export const MergeFieldsSchema = Schema.Struct({
+  after: readableKey(DocumentIdSchema),
   expected: readableKey(TimeSpanSchema),
   kind: readableKey(Schema.String),
   order: readableKey(Schema.Finite),

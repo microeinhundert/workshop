@@ -48,6 +48,7 @@ const dashboardOf = ({ merges, tasks }: { readonly merges: Stored; readonly task
       },
     }),
     status: none,
+    streams: none,
     tasks: loaded(TaskFieldsSchema, tasks),
   };
 };
