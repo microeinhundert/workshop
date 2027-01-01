@@ -44,6 +44,11 @@ namespace Perihelion
 		 * How the show starts over, where it is no jump into it but a new start.
 		 */
 		TOptional<FPerihelionShowStart> Start;
+
+		/**
+		 * How often the show goes on to the next act once it has started over.
+		 */
+		int32 NextActs = 0;
 	};
 
 	/**
@@ -138,9 +143,9 @@ namespace Perihelion
 		bool Jump(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
 
 		/**
-		 * Has a new start that waits for its track begin without its opening. Whether one waits.
+		 * Has a new start that waits for its track be followed by the next act. Whether one waits.
 		 */
-		bool SkipOpening();
+		bool NextActAfterStart();
 
 		/**
 		 * Lets go of the jump that waits, for a command that goes elsewhere but plays or holds as that one said.

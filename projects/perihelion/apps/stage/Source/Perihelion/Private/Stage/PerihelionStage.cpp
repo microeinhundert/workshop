@@ -616,6 +616,11 @@ void APerihelionStage::Land(const FTrackLanding& Landing)
 	{
 		Desk->SetTransport({.bIsPlaying = false});
 	}
+
+	for (int32 Each = 0; Each < Landing.Jump->NextActs; ++Each)
+	{
+		NextAct({});
+	}
 }
 
 void APerihelionStage::TellNext(const bool bIsOver)
@@ -826,7 +831,7 @@ void APerihelionStage::SetView(const FPerihelionViewCommand& Command)
 
 void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 {
-	if (Tracks->SkipOpening())
+	if (Tracks->NextActAfterStart())
 	{
 		return;
 	}

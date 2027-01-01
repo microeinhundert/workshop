@@ -409,6 +409,16 @@ void FShowLoaderSpec::Define()
 		TestTrue(TEXT("What comes is the new list's, or not there yet"), Next && (!Next->Track || FMath::IsNearlyEqual(Next->Track->SoundSeconds, 0.5, 1e-6)));
 	});
 
+	It(TEXT("lets a jump have the last word over a start before it, as a new list comes in"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		Loader->Load(ListOf({2, 1}), Rate);
+		TestFalse(TEXT("The start is the desk's"), Loader->StartOver({}, {.bIsPlaying = true}));
+		TestFalse(TEXT("And so is the jump"), Loader->Jump({.TrackIndex = 0, .Seconds = 0.2}));
+		TestFalse(TEXT("Nothing lands"), Settled().IsSet());
+		TestStands(TEXT("in the new list"), 1, INDEX_NONE);
+	});
+
 	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {
 		ServeFour();
 		FPerihelionShowLoad List = ListOf({1, 2});

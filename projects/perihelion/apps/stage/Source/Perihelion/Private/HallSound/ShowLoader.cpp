@@ -73,6 +73,12 @@ namespace Perihelion
 
 	bool FShowLoader::Jump(const FPerihelionTransport& Command, const bool bWaitsForWarning)
 	{
+		// The show is to be where this command sends it, and no longer where a start before it did.
+		if (Check && (Command.TrackIndex || Command.Seconds))
+		{
+			Check->bStartsOver = false;
+		}
+
 		if (Command.TrackIndex && *Command.TrackIndex != Place)
 		{
 			if (Entries.IsValidIndex(*Command.TrackIndex))
@@ -98,14 +104,14 @@ namespace Perihelion
 		return false;
 	}
 
-	bool FShowLoader::SkipOpening()
+	bool FShowLoader::NextActAfterStart()
 	{
 		if (!Jumping || !Jumping->Start)
 		{
 			return false;
 		}
 
-		Jumping->Start->bHasOpening = false;
+		++Jumping->NextActs;
 
 		return true;
 	}
@@ -114,6 +120,11 @@ namespace Perihelion
 	{
 		TOptional<FTrackJump> Dropped = MoveTemp(Jumping);
 		Jumping.Reset();
+
+		if (Check)
+		{
+			Check->bStartsOver = false;
+		}
 
 		return Dropped;
 	}

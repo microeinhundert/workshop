@@ -150,6 +150,253 @@ void TestHears(const TCHAR* const When, const double Pitch)
 	TestEqual(FString::Printf(TEXT("The pitch heard %s, Hz"), When), Perihelion::SoundSamples::Pitch(Rendered->Samples(), Rendered->Rendered() - 12000, Rendered->Rendered()), Pitch, 12.0);
 }
 
+/**
+ * Sends the show every order of some commands at once, from where it stands, and expects what must always hold: the
+ * last word on playing counts, the state names what is heard, and the show comes to its end. An order begins with one
+ * of some commands, by their places among the ten. The last two, to play and to hold, leave nothing that waits.
+ */
+void TestOrders(const TCHAR* const From, const TConstArrayView<int32> Beginnings, const int32 Length)
+{
+	AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+	LoadThree();
+	// The fourth is in no list at first, and the fifth says how long it is and then breaks off.
+	constexpr double PitchOfFourth = 550.0;
+	constexpr int32 Broken = 4;
+	Serve(3, Perihelion::FStandInLauncher::Tone(PitchOfFourth, TrackSeconds));
+	TArray<uint8> File = Perihelion::FStandInLauncher::Tone(Pitches[0], TrackSeconds);
+	File.SetNum(File.Num() / 2);
+	Serve(Broken, File);
+
+	/**
+	 * Plays on until no track is on its way, or for five seconds of the clock, which is many times what one takes.
+	 */
+	const auto SettleSoon = [this]() {
+		const double Until = FPlatformTime::Seconds() + 5.0;
+
+		while (!IsSettled() && FPlatformTime::Seconds() < Until)
+		{
+			Run(Perihelion::FRenderedSound::FrameSeconds);
+			FPlatformProcess::Sleep(0.002f);
+		}
+	};
+
+	/**
+	 * What the rules say of the show once the commands so far are carried out.
+	 */
+	struct FRules
+	{
+		/**
+		 * Whether it plays; nothing where that hangs on a track that fails.
+		 */
+		TOptional<bool> bPlays;
+
+		/**
+		 * The track it is sent to, where the last command names one.
+		 */
+		FString Target;
+
+		/**
+		 * Whether the last command has it play, so it cannot be over.
+		 */
+		bool bIsToPlay = false;
+	};
+
+	/**
+	 * A command, under the name a failure is told by.
+	 */
+	struct FCommand
+	{
+		/**
+		 * The name.
+		 */
+		const TCHAR* Name;
+
+		/**
+		 * Sends it, and has the rules follow.
+		 */
+		TFunction<void(FRules&)> Send;
+	};
+
+	/**
+	 * A command of the transport: to a place of the list, or to where the show is.
+	 */
+	const auto Transport = [this](const TOptional<int32> Place, const bool bPlays) {
+		return [this, Place, bPlays](FRules& Rules) {
+			const TArray<FPerihelionShowTrackState> Tracks = Stage->GetState().Show.Tracks;
+
+			// The guard lets no jump past the end of the list through.
+			if (Place && !Tracks.IsValidIndex(*Place))
+			{
+				return;
+			}
+
+			Stage->SetTransport({.TrackIndex = Place, .bIsPlaying = bPlays});
+			const bool bFails = Place && Tracks[*Place].Track == IdOf(Broken);
+			Rules = {.bPlays = bFails ? TOptional<bool>() : bPlays, .Target = Place && !bFails ? Tracks[*Place].Track : FString(), .bIsToPlay = bPlays && !bFails};
+		};
+	};
+
+	/**
+	 * A new list, of the tracks at some places among those that are served.
+	 */
+	const auto List = [this](const TArray<int32>& Places) {
+		return [this, Places](FRules& Rules) {
+			FPerihelionShowLoad Load;
+
+			for (const int32 Place : Places)
+			{
+				Load.Tracks.Add({.Track = IdOf(Place), .PauseSeconds = Place == 1 ? PauseSeconds : TOptional<double>()});
+			}
+
+			Stage->LoadShow(Load);
+			Rules.Target.Empty();
+			Rules.bIsToPlay = false;
+		};
+	};
+
+	const TArray<FCommand> Commands{
+		{TEXT("jump to the first"), Transport(0, true)},
+		{TEXT("jump to the third, held"), Transport(2, false)},
+		{TEXT("start"),
+			[this](FRules& Rules) {
+		Stage->StartShow({.bHasOpening = false});
+		Rules = {.bPlays = true, .bIsToPlay = true};
+	}},
+		{TEXT("next act"),
+			[this](FRules& Rules) {
+		const FPerihelionStageState State = Stage->GetState();
+		// A show that is over plays again, but one that is sent somewhere plays or holds as that said.
+		Rules.bPlays = State.Phase == EPerihelionPhase::Over && !State.Show.JumpingToIndex ? TOptional<bool>(true) : Rules.bPlays;
+		Rules.Target.Empty();
+		Rules.bIsToPlay = false;
+		Stage->NextAct({});
+	}},
+		{TEXT("the second alone"),
+			[this](FRules& Rules) {
+		Stage->LoadTrack({.Track = IdOf(1)});
+		Rules.Target.Empty();
+		Rules.bIsToPlay = false;
+	}},
+		{TEXT("a list without the first"), List({1, 2})},
+		{TEXT("a list that begins with a broken one"), List({Broken, 3, 0})},
+		{TEXT("a list with one twice"), List({0, 1, 0, 3})},
+		{TEXT("play"), Transport({}, true)},
+		{TEXT("hold"), Transport({}, false)},
+	};
+
+	// The places a show has been played to its end from.
+	TSet<FString> Ended;
+
+	/**
+	 * Checks the rules for the show as it stands, under the names of what led to it.
+	 */
+	const auto Check = [this, &Ended](const FString& Order, const FRules& Rules) {
+		/**
+		 * Says which rule is broken, and where the show stands. Whether it holds.
+		 */
+		const auto Holds = [this, &Order](const TCHAR* const Rule, const bool bHolds) {
+			if (!bHolds)
+			{
+				const FPerihelionStageState State = Stage->GetState();
+				AddError(FString::Printf(TEXT("%s: %s. It stands at place %d of %d, %.2f s, in phase %d, playing %d, jumping to %d, next %d, ready %d, loading %d"), *Order, Rule, State.Show.TrackIndex.Get(INDEX_NONE), State.Show.Tracks.Num(), State.Seconds,
+					static_cast<int32>(State.Phase), State.bIsPlaying, State.Show.JumpingToIndex.Get(INDEX_NONE), State.Show.NextIndex.Get(INDEX_NONE), State.Show.bIsNextReady, State.Show.bIsLoading));
+			}
+
+			return bHolds;
+		};
+		const FPerihelionStageState State = Stage->GetState();
+
+		if (!Holds(TEXT("every track is there in the end"), IsSettled()) || !Holds(TEXT("the track that plays is in the list"), State.Show.Tracks.IsValidIndex(State.Show.TrackIndex.Get(INDEX_NONE))))
+		{
+			return;
+		}
+
+		const FString Track = State.Show.Tracks[*State.Show.TrackIndex].Track;
+		const bool bIsOver = State.Phase == EPerihelionPhase::Over;
+		Holds(TEXT("a show that is to play is not over"), !bIsOver || !Rules.bIsToPlay);
+		Holds(TEXT("the last word on playing holds"), bIsOver || !Rules.bPlays || *Rules.bPlays == State.bIsPlaying);
+		// A list that was on its way as the jump came may lack its track.
+		const bool bIsInList = State.Show.Tracks.ContainsByPredicate([&Rules](const FPerihelionShowTrackState& Each) {
+			return Each.Track == Rules.Target;
+		});
+		Holds(TEXT("it is where it was sent to"), !bIsInList || Rules.Target == Track);
+
+		if (bIsOver)
+		{
+			return;
+		}
+
+		Stage->SetTransport({.bIsPlaying = true});
+		Run(0.4);
+		const FPerihelionStageState Heard = Stage->GetState();
+		const int32 Place = Heard.Show.TrackIndex.Get(INDEX_NONE);
+
+		if (Heard.Phase == EPerihelionPhase::Show && Place == *State.Show.TrackIndex && Heard.Seconds > 0.35)
+		{
+			const int32 Number = static_cast<int32>(Track[0] - TEXT('1'));
+			const double Pitch = Number == 3 ? PitchOfFourth : Pitches[Number];
+			Holds(TEXT("the state names what is heard"), FMath::IsNearlyEqual(Perihelion::SoundSamples::Pitch(Rendered->Samples(), Rendered->Rendered() - 12000, Rendered->Rendered()), Pitch, 12.0));
+		}
+
+		// Every order is heard, but the way to the end is the same from the same place, and is gone once.
+		FString Way = FString::Printf(TEXT("%d %d %d"), Place, static_cast<int32>(Heard.Phase), FMath::RoundToInt32(Heard.Seconds));
+
+		for (const FPerihelionShowTrackState& Each : Heard.Show.Tracks)
+		{
+			Way += Each.Track[0];
+		}
+
+		bool bIsKnown = false;
+		Ended.Add(Way, &bIsKnown);
+
+		if (bIsKnown)
+		{
+			return;
+		}
+
+		Stage->SetTransport({.bIsPlaying = true, .Rate = 8.0});
+
+		for (int32 Step = 0; Step < 40 && Stage->GetState().Phase != EPerihelionPhase::Over; ++Step)
+		{
+			Run(0.1);
+		}
+
+		Holds(TEXT("it comes to its end"), Stage->GetState().Phase == EPerihelionPhase::Over);
+	};
+
+	const int32 Orders = FMath::RoundToInt32(FMath::Pow(static_cast<double>(Commands.Num()), Length));
+	const bool bIsOver = FCString::Strcmp(From, TEXT("over")) == 0;
+	const bool bIsPause = FCString::Strcmp(From, TEXT("in the pause")) == 0;
+
+	for (int32 Order = 0; Order < Orders; ++Order)
+	{
+		if (!Beginnings.Contains(Order % Commands.Num()))
+		{
+			continue;
+		}
+
+		Stage->UnloadTrack({});
+		Stage->LoadShow(Three());
+		SettleSoon();
+		Stage->SetTransport({.TrackIndex = bIsOver ? 2 : 1, .Seconds = bIsOver || bIsPause ? TrackSeconds - 0.05 : 1.0, .bIsPlaying = true, .Rate = 1.0});
+		SettleSoon();
+		Run(0.2);
+		FRules Rules{.bPlays = !bIsOver};
+		FString Name = From;
+
+		for (int32 Each = 0, Rest = Order; Each < Length; ++Each, Rest /= Commands.Num())
+		{
+			const FCommand& Command = Commands[Rest % Commands.Num()];
+			Name += FString(TEXT(", ")) + Command.Name;
+			Command.Send(Rules);
+		}
+
+		SettleSoon();
+		Run(0.05);
+		Check(Name, Rules);
+	}
+}
+
 END_DEFINE_SPEC(FStageShowSpec)
 
 void FStageShowSpec::Define()
@@ -438,251 +685,49 @@ void FStageShowSpec::Define()
 		TestWaits(TEXT("the end"), 0);
 	});
 
-	It(TEXT("keeps its rules in every order of commands that come at once, wherever the show stands"), [this]() {
-		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+	It(TEXT("goes to the same act by a start and the next act, whether the first track is there or still to come"), [this]() {
 		LoadThree();
-		// The fourth is in no list at first, and the fifth says how long it is and then breaks off.
-		constexpr double PitchOfFourth = 550.0;
-		constexpr int32 Broken = 4;
-		Serve(3, FStandInLauncher::Tone(PitchOfFourth, TrackSeconds));
-		TArray<uint8> File = FStandInLauncher::Tone(Pitches[0], TrackSeconds);
-		File.SetNum(File.Num() / 2);
-		Serve(Broken, File);
 
-		/**
-		 * Plays on until no track is on its way, or for five seconds of the clock, which is many times what one takes.
-		 */
-		const auto SettleSoon = [this]() {
-			const double Until = FPlatformTime::Seconds() + 5.0;
-
-			while (!IsSettled() && FPlatformTime::Seconds() < Until)
-			{
-				Run(FRenderedSound::FrameSeconds);
-				FPlatformProcess::Sleep(0.002f);
-			}
-		};
-
-		/**
-		 * What the rules say of the show once the commands so far are carried out.
-		 */
-		struct FRules
+		for (const bool bHasOpening : {false, true})
 		{
-			/**
-			 * Whether it plays; nothing where that hangs on a track that fails.
-			 */
-			TOptional<bool> bPlays;
+			TOptional<double> There;
 
-			/**
-			 * The track it is sent to, where the last command names one.
-			 */
-			FString Target;
-
-			/**
-			 * Whether the last command has it play, so it cannot be over.
-			 */
-			bool bIsToPlay = false;
-		};
-
-		/**
-		 * A command, under the name a failure is told by.
-		 */
-		struct FCommand
-		{
-			/**
-			 * The name.
-			 */
-			const TCHAR* Name;
-
-			/**
-			 * Sends it, and has the rules follow.
-			 */
-			TFunction<void(FRules&)> Send;
-		};
-
-		/**
-		 * A command of the transport: to a place of the list, or to where the show is.
-		 */
-		const auto Transport = [this](const TOptional<int32> Place, const bool bPlays) {
-			return [this, Place, bPlays](FRules& Rules) {
-				const TArray<FPerihelionShowTrackState> Tracks = Stage->GetState().Show.Tracks;
-
-				// The guard lets no jump past the end of the list through.
-				if (Place && !Tracks.IsValidIndex(*Place))
-				{
-					return;
-				}
-
-				Stage->SetTransport({.TrackIndex = Place, .bIsPlaying = bPlays});
-				const bool bFails = Place && Tracks[*Place].Track == IdOf(Broken);
-				Rules = {.bPlays = bFails ? TOptional<bool>() : bPlays, .Target = Place && !bFails ? Tracks[*Place].Track : FString(), .bIsToPlay = bPlays && !bFails};
-			};
-		};
-
-		/**
-		 * A new list, of the tracks at some places among those that are served.
-		 */
-		const auto List = [this](const TArray<int32>& Places) {
-			return [this, Places](FRules& Rules) {
-				FPerihelionShowLoad Load;
-
-				for (const int32 Place : Places)
-				{
-					Load.Tracks.Add({.Track = IdOf(Place), .PauseSeconds = Place == 1 ? PauseSeconds : TOptional<double>()});
-				}
-
-				Stage->LoadShow(Load);
-				Rules.Target.Empty();
-				Rules.bIsToPlay = false;
-			};
-		};
-
-		const TArray<FCommand> Commands{
-			{TEXT("jump to the first"), Transport(0, true)},
-			{TEXT("jump to the third, held"), Transport(2, false)},
-			{TEXT("start"),
-				[this](FRules& Rules) {
-			Stage->StartShow({.bHasOpening = false});
-			Rules = {.bPlays = true, .bIsToPlay = true};
-		}},
-			{TEXT("next act"),
-				[this](FRules& Rules) {
-			Rules.bPlays = Stage->GetState().Phase == EPerihelionPhase::Over ? TOptional<bool>(true) : Rules.bPlays;
-			Rules.Target.Empty();
-			Rules.bIsToPlay = false;
-			Stage->NextAct({});
-		}},
-			{TEXT("the second alone"),
-				[this](FRules& Rules) {
-			Stage->LoadTrack({.Track = IdOf(1)});
-			Rules.Target.Empty();
-			Rules.bIsToPlay = false;
-		}},
-			{TEXT("a list without the first"), List({1, 2})},
-			{TEXT("a list that begins with a broken one"), List({Broken, 3, 0})},
-			{TEXT("a list with one twice"), List({0, 1, 0, 3})},
-			{TEXT("play"), Transport({}, true)},
-			{TEXT("hold"), Transport({}, false)},
-		};
-
-		// The places a show has been played to its end from.
-		TSet<FString> Ended;
-
-		/**
-		 * Checks the rules for the show as it stands, under the names of what led to it.
-		 */
-		const auto Check = [this, &Ended](const FString& Order, const FRules& Rules) {
-			/**
-			 * Says which rule is broken, and where the show stands. Whether it holds.
-			 */
-			const auto Holds = [this, &Order](const TCHAR* const Rule, const bool bHolds) {
-				if (!bHolds)
-				{
-					const FPerihelionStageState State = Stage->GetState();
-					AddError(FString::Printf(TEXT("%s: %s. It stands at place %d of %d, %.2f s, in phase %d, playing %d, jumping to %d, next %d, ready %d, loading %d"), *Order, Rule, State.Show.TrackIndex.Get(INDEX_NONE), State.Show.Tracks.Num(),
-						State.Seconds, static_cast<int32>(State.Phase), State.bIsPlaying, State.Show.JumpingToIndex.Get(INDEX_NONE), State.Show.NextIndex.Get(INDEX_NONE), State.Show.bIsNextReady, State.Show.bIsLoading));
-				}
-
-				return bHolds;
-			};
-			const FPerihelionStageState State = Stage->GetState();
-
-			if (!Holds(TEXT("every track is there in the end"), IsSettled()) || !Holds(TEXT("the track that plays is in the list"), State.Show.Tracks.IsValidIndex(State.Show.TrackIndex.Get(INDEX_NONE))))
+			for (const int32 From : {0, 2})
 			{
-				return;
-			}
-
-			const FString Track = State.Show.Tracks[*State.Show.TrackIndex].Track;
-			const bool bIsOver = State.Phase == EPerihelionPhase::Over;
-			Holds(TEXT("a show that is to play is not over"), !bIsOver || !Rules.bIsToPlay);
-			Holds(TEXT("the last word on playing holds"), bIsOver || !Rules.bPlays || *Rules.bPlays == State.bIsPlaying);
-			// A list that was on its way as the jump came may lack its track.
-			const bool bIsInList = State.Show.Tracks.ContainsByPredicate([&Rules](const FPerihelionShowTrackState& Each) {
-				return Each.Track == Rules.Target;
-			});
-			Holds(TEXT("it is where it was sent to"), !bIsInList || Rules.Target == Track);
-
-			if (bIsOver)
-			{
-				return;
-			}
-
-			Stage->SetTransport({.bIsPlaying = true});
-			Run(0.4);
-			const FPerihelionStageState Heard = Stage->GetState();
-			const int32 Place = Heard.Show.TrackIndex.Get(INDEX_NONE);
-
-			if (Heard.Phase == EPerihelionPhase::Show && Place == *State.Show.TrackIndex && Heard.Seconds > 0.35)
-			{
-				const int32 Number = static_cast<int32>(Track[0] - TEXT('1'));
-				const double Pitch = Number == 3 ? PitchOfFourth : Pitches[Number];
-				Holds(TEXT("the state names what is heard"), FMath::IsNearlyEqual(SoundSamples::Pitch(Rendered->Samples(), Rendered->Rendered() - 12000, Rendered->Rendered()), Pitch, 12.0));
-			}
-
-			// Every order is heard, but the way to the end is the same from the same place, and is gone once.
-			FString Way = FString::Printf(TEXT("%d %d %d"), Place, static_cast<int32>(Heard.Phase), FMath::RoundToInt32(Heard.Seconds));
-
-			for (const FPerihelionShowTrackState& Each : Heard.Show.Tracks)
-			{
-				Way += Each.Track[0];
-			}
-
-			bool bIsKnown = false;
-			Ended.Add(Way, &bIsKnown);
-
-			if (bIsKnown)
-			{
-				return;
-			}
-
-			Stage->SetTransport({.bIsPlaying = true, .Rate = 8.0});
-
-			for (int32 Step = 0; Step < 40 && Stage->GetState().Phase != EPerihelionPhase::Over; ++Step)
-			{
-				Run(0.1);
-			}
-
-			Holds(TEXT("it comes to its end"), Stage->GetState().Phase == EPerihelionPhase::Over);
-		};
-
-		// The last two leave nothing that waits, so no order begins with one.
-		constexpr int32 Beginnings = 8;
-		constexpr int32 Length = 2;
-		const int32 Orders = FMath::RoundToInt32(FMath::Pow(static_cast<double>(Commands.Num()), Length));
-
-		for (const TCHAR* const From : {TEXT("playing"), TEXT("in the pause"), TEXT("over")})
-		{
-			const bool bIsOver = FCString::Strcmp(From, TEXT("over")) == 0;
-			const bool bIsPause = FCString::Strcmp(From, TEXT("in the pause")) == 0;
-
-			for (int32 Order = 0; Order < Orders; ++Order)
-			{
-				if (Order % Commands.Num() >= Beginnings)
-				{
-					continue;
-				}
-
-				Stage->UnloadTrack({});
-				Stage->LoadShow(Three());
-				SettleSoon();
-				Stage->SetTransport({.TrackIndex = bIsOver ? 2 : 1, .Seconds = bIsOver || bIsPause ? TrackSeconds - 0.05 : 1.0, .bIsPlaying = true, .Rate = 1.0});
-				SettleSoon();
-				Run(0.2);
-				FRules Rules{.bPlays = !bIsOver};
-				FString Name = From;
-
-				for (int32 Each = 0, Rest = Order; Each < Length; ++Each, Rest /= Commands.Num())
-				{
-					const FCommand& Command = Commands[Rest % Commands.Num()];
-					Name += FString(TEXT(", ")) + Command.Name;
-					Command.Send(Rules);
-				}
-
-				SettleSoon();
-				Run(0.05);
-				Check(Name, Rules);
+				Stage->SetTransport({.TrackIndex = From, .bIsPlaying = true});
+				Settle();
+				Stage->StartShow({.bHasOpening = bHasOpening});
+				Stage->NextAct({});
+				// Held, it stands at the act while a track comes.
+				Stage->SetTransport({.bIsPlaying = false});
+				Settle();
+				const double ShowSeconds = Stage->GetState().ShowSeconds;
+				TestTrue(TEXT("It is in no opening"), Stage->GetState().Phase == EPerihelionPhase::Show);
+				TestEqual(TEXT("The moment in the show, seconds"), ShowSeconds, There.Get(ShowSeconds), 1e-6);
+				There = ShowSeconds;
 			}
 		}
 	});
+
+	for (const TCHAR* const From : {TEXT("playing"), TEXT("in the pause"), TEXT("over")})
+	{
+		It(*FString::Printf(TEXT("keeps its rules in every order of two commands that come at once: %s"), From), [this, From]() {
+			TestOrders(From, {0, 1, 2, 3, 4, 5, 6, 7}, 2);
+		});
+
+		// Every order of three takes half an hour, so they run only where they are asked for.
+		if (FPlatformMisc::GetEnvironmentVariable(TEXT("PERIHELION_TEST_ALL_ORDERS")).IsEmpty())
+		{
+			continue;
+		}
+
+		for (int32 Beginning = 0; Beginning < 8; ++Beginning)
+		{
+			It(*FString::Printf(TEXT("keeps its rules in every order of three: %s, %d"), From, Beginning), [this, From, Beginning]() {
+				TestOrders(From, {Beginning}, 3);
+			});
+		}
+	}
 
 	It(TEXT("plays ninety minutes to their end at eight times the speed"), [this]() {
 		constexpr int32 FileRate = 8000;
