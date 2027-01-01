@@ -44,6 +44,8 @@ export const COMMAND_START = `(?:^|[\\n;&|({!])${BLANK}*${RUNNING_WORDS}${SET_VA
  * The longest command line the two Policies that search a line for a command read (`es-module-commands` and
  * `worktree-stash`). Their patterns take time that grows with the square of a line's length in the worst case, and a
  * hook that answers late answers nothing, so a longer line passes them unread; both fail open as it is.
+ * `missing-script` reads no longer line either, since the kit's shell parser takes a second for a hundred thousand
+ * characters.
  */
 export const READ_LIMIT = 10_000;
 

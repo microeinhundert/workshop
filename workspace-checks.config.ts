@@ -191,9 +191,9 @@ export default defineConfig({
       },
       {
         file: 'harness.config.ts',
-        projects: ['harness-kit', 'perihelion', 'release-kit'],
+        projects: ['harness-kit', 'owner-dashboard', 'perihelion', 'release-kit'],
         reason:
-          "The root's harness configuration imports the harness kit and names its paths, formats Perihelion's native sources after an edit and checks them at a stop with that project's own commands, and runs release-kit's changeset check at a stop; a person edits it (the deny rules the kit's settings sync writes).",
+          "The root's harness configuration imports the harness kit and names its paths, runs the program that keeps the owner's Dashboard up to date, formats Perihelion's native sources after an edit and checks them at a stop with that project's own commands, and runs release-kit's changeset check at a stop; a person edits it (the deny rules the kit's settings sync writes).",
       },
       {
         file: 'package-lock.json',

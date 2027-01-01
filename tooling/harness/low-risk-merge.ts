@@ -1,9 +1,9 @@
-// oxlint-disable eslint/no-restricted-imports -- by path, as harness.config.ts says
+// oxlint-disable eslint/no-restricted-imports -- by path, as harness.config.ts says.
 
 import { Array, Effect, Function, Number, Option, pipe, Predicate, Schema, String } from '@microeinhundert/harness-kit/effect';
 
 import { matchesAny } from './bash-calls.ts';
-import { printed } from './processes.ts';
+import { printed } from './program-output.ts';
 
 /**
  * The repository whose pull requests the `merge-target` Policy answers for.
@@ -61,11 +61,10 @@ const LOW_RISK = {
     /^(?:projects|packages)\/workspace-checks\//iu,
     /^packages\/(?:repository-checks|oxlint-config|architecture-lint|test-kit|typescript-config)\//iu,
     /(?:^|\/)workspace-checks\.(?:config\.ts|baseline\.json)$/iu,
-    /(?:^|\/)turbo\.json$/iu,
     // The settings of the type check, and of lint, format, tests, coverage and React Doctor. A file of another name
     // that a tool prefers to the one in place counts too, such as a `vitest.config.ts` beside a `vite.config.ts`.
     /(?:^|\/)tsconfig(?:\.[^/]*)?\.json$/iu,
-    /(?:^|\/)(?:vite|vitest|oxfmt|doctor|model-checks)\.config\.(?:[cm]?[jt]s|json)$/iu,
+    /(?:^|\/)(?:vite|vitest|oxfmt|doctor|model-checks|every-page)\.config\.(?:[cm]?[jt]s|json)$/iu,
     /(?:^|\/)\.(?:oxlintrc|oxfmtrc)\.jsonc?$/iu,
     /(?:^|\/)\.clang-(?:format|tidy)$/iu,
     // The files a lint or a format run passes over, and what else it reads its layout from.
@@ -101,7 +100,7 @@ const PAGE_SIZE = 100;
  * it, and the refusal says what GitHub did not say.
  */
 const asked = (endpoint: string, filter: string, paginated = false) => {
-  // oxlint-disable-next-line house/no-raw-git-command -- the kit's own Effect only, as `printed` says
+  // oxlint-disable-next-line house/no-raw-git-command -- the kit's own Effect only, as `printed` says.
   return Effect.orElseSucceed(printed('gh', ['api', `repos/${REPOSITORY}/${endpoint}`, '--jq', filter, ...(paginated ? ['--paginate'] : [])]), Function.constant(''));
 };
 
