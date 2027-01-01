@@ -966,16 +966,17 @@ namespace Perihelion
 		});
 		Programmer.RunUpTo({});
 
-		Target(MoveTemp(Run[0]));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
-		Heads.Settle(HeadTargets, FDeviceSeconds(MomentOf(First)));
+		Heads.Settle(MakeArrayView(Run[0].Fixtures.GetData(), FixtureCount), FDeviceSeconds(MomentOf(First)));
+		// A step takes them to what the one before it asked for.
+		Heads.RunThrough(MakeArrayView(Run).LeftChop(1));
+		Target(MoveTemp(Run[0]));
 		Exposures.Settle(ExposuresAsked);
 		FHoistMechanics::FHeights HeightsBefore = HoistHeights;
 
 		for (int32 Step = First + 1; Step <= Last; ++Step)
 		{
 			HeightsBefore = HoistHeights;
-			Heads.Run(HeadTargets);
 			Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
 			Target(MoveTemp(Run[Step - First]));
 
@@ -1039,12 +1040,10 @@ namespace Perihelion
 				Runs[1] = Runs[0];
 			}
 
-			ParallelFor(Runs.Num(), [&Runs, &Heights, First, Last](const int32 Run) {
-				for (int32 Back = Heights.Num() - 1; Back >= Last - First; --Back)
-				{
-					Runs[Run].Run(Heights[Back], MechanicsStepSeconds);
-				}
-			});
+			for (FHoistMechanics& Run : Runs)
+			{
+				Run.RunThrough(MakeArrayView(Heights).RightChop(Last - First), MechanicsStepSeconds);
+			}
 
 			// A show that goes round without an end has no start to run up from, so a whole round of it is enough.
 			if (Runs[0].HangsLike(Runs[1]) || Seconds > Playback.LengthSeconds() + Opening::LengthSeconds + FHoistMechanics::LongestWaySeconds())

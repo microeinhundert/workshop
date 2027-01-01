@@ -67,6 +67,12 @@ namespace Perihelion
 		bool Run(const FHeights& Asked, double StepSeconds);
 
 		/**
+		 * Runs every hoist through many steps of the desk, whose heights come last step first. No
+		 * hoist hangs on another, so they run side by side, and end as `Run` after `Run` leaves them.
+		 */
+		void RunThrough(TConstArrayView<FHeights> AskedFromLast, double StepSeconds);
+
+		/**
 		 * Where everything hangs a part of a step after the last one, metres.
 		 */
 		FHeights HeightsAt(double Seconds) const;

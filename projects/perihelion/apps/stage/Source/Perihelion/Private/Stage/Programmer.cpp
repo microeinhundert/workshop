@@ -350,12 +350,14 @@ namespace Perihelion
 		return State;
 	}
 
-	void FProgrammer::Hang(const FShowState& State, FShowFrame& Frame) const
+	void FProgrammer::Hang(FShowState State, FShowFrame& Frame) const
 	{
-		Frame.Show = State;
-		IPlaybackSource::Of(State).Hang(Frame);
+		// Not copied: threads that hang many moments at once would
+		// wait for each other at the count of their one source.
+		Frame.Show = MoveTemp(State);
+		IPlaybackSource::Of(Frame.Show).Hang(Frame);
 
-		if (!State.bIsProgrammable)
+		if (!Frame.Show.bIsProgrammable)
 		{
 			return;
 		}

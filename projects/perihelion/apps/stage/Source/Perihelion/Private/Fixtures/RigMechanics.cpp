@@ -1,5 +1,7 @@
 #include "Fixtures/RigMechanics.h"
 
+#include "Async/ParallelFor.h"
+
 namespace Perihelion
 {
 	namespace
@@ -194,24 +196,45 @@ namespace Perihelion
 
 	bool FRigMechanics::Run(const TConstArrayView<FFixtureState> Targets)
 	{
-		const FFixturePersonality& Personality = Personalities::Profile;
 		bool bIsMoving = false;
 		Clock += StepSeconds;
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			FMotors& Motors = Heads[Id].Motors;
-			const FMotorTargets Asked = MotorTargetsOf(Targets[Id], Personality);
-			Motors.Pan.Step(Asked.Pan, Asked.PanLimits);
-			Motors.Tilt.Step(Asked.Tilt, Asked.TiltLimits);
-			Motors.Zoom.Step(Asked.Zoom, Personality.Speeds.Zoom);
-			Motors.Focus.Step(Asked.Focus, Personality.Speeds.Focus);
-
-			const bool bAreMotorsResting = Motors.Pan.IsRestingOn(Asked.Pan) && Motors.Tilt.IsRestingOn(Asked.Tilt) && Motors.Zoom.IsRestingOn(Asked.Zoom) && Motors.Focus.IsRestingOn(Asked.Focus);
-			bIsMoving |= RunParts(Heads[Id].Parts, Targets[Id], Personality, StepSeconds) || !bAreMotorsResting || IsStrobing(Targets[Id]);
+			bIsMoving |= RunHead(Heads[Id], Targets[Id]);
 		}
 
 		return bIsMoving;
+	}
+
+	void FRigMechanics::RunThrough(const TConstArrayView<FShowFrame> Frames)
+	{
+		for (int32 Step = 0; Step < Frames.Num(); ++Step)
+		{
+			Clock += StepSeconds;
+		}
+
+		ParallelFor(FixtureCount, [this, Frames](const int32 Id) {
+			for (const FShowFrame& Frame : Frames)
+			{
+				RunHead(Heads[Id], Frame.Fixtures[Id]);
+			}
+		});
+	}
+
+	bool FRigMechanics::RunHead(FHead& Head, const FFixtureState& Target)
+	{
+		const FFixturePersonality& Personality = Personalities::Profile;
+		FMotors& Motors = Head.Motors;
+		const FMotorTargets Asked = MotorTargetsOf(Target, Personality);
+		Motors.Pan.Step(Asked.Pan, Asked.PanLimits);
+		Motors.Tilt.Step(Asked.Tilt, Asked.TiltLimits);
+		Motors.Zoom.Step(Asked.Zoom, Personality.Speeds.Zoom);
+		Motors.Focus.Step(Asked.Focus, Personality.Speeds.Focus);
+
+		const bool bAreMotorsResting = Motors.Pan.IsRestingOn(Asked.Pan) && Motors.Tilt.IsRestingOn(Asked.Tilt) && Motors.Zoom.IsRestingOn(Asked.Zoom) && Motors.Focus.IsRestingOn(Asked.Focus);
+
+		return RunParts(Head.Parts, Target, Personality, StepSeconds) || !bAreMotorsResting || IsStrobing(Target);
 	}
 
 	void FRigMechanics::Show(const TArrayView<FFixtureState> Targets, const double Seconds) const

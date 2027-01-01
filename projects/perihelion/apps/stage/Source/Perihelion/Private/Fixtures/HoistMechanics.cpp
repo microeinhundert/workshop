@@ -1,5 +1,6 @@
 #include "Fixtures/HoistMechanics.h"
 
+#include "Async/ParallelFor.h"
 #include "HoistPersonality.h"
 #include "VenueLayout.h"
 
@@ -183,6 +184,21 @@ namespace Perihelion
 		}
 
 		return bIsAnyMoving;
+	}
+
+	void FHoistMechanics::RunThrough(const TConstArrayView<FHeights> AskedFromLast, const double StepSeconds)
+	{
+		ParallelFor(LineCount, [this, AskedFromLast, StepSeconds](const int32 Index) {
+			FLine Line = Lines[Index];
+
+			for (int32 Back = AskedFromLast.Num() - 1; Back >= 0; --Back)
+			{
+				const double Asked = AskedFromLast[Back][Index];
+				Line = FLine{.Motion = Following(Line.Motion, Line.Asked, Asked, StepSeconds), .Asked = Asked};
+			}
+
+			Lines[Index] = Line;
+		});
 	}
 
 	FHoistMechanics::FHeights FHoistMechanics::HeightsAt(const double Seconds) const

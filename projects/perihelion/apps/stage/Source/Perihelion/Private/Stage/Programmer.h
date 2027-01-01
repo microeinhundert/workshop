@@ -179,7 +179,7 @@ namespace Perihelion
 		 * Writes a show state that `StateOver` gave into a frame, and where that has the trusses hang, the held ones
 		 * over playback's. All else in the frame stays, so that whoever asks for many moments needs one frame for them.
 		 */
-		void Hang(const FShowState& State, FShowFrame& Frame) const;
+		void Hang(FShowState State, FShowFrame& Frame) const;
 
 		/**
 		 * The rig's frame for a show state that `StateOver` gave, with the held trusses and lasers over
