@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "Misc/Optional.h"
 
+#include "ShowFrame.h"
 #include "Stage/Refusal.h"
 
 /**
@@ -29,6 +30,11 @@ namespace Perihelion::ScoreRules
 	 * for a Clip by itself ask no more of its Lane, so they find the same in two Lanes with one text.
 	 */
 	FString PlayedBy(const FJsonObject& Lane);
+
+	/**
+	 * The effect a Lane fires, by its kind; none where it plays another part of the rig.
+	 */
+	TOptional<EEffect> EffectOf(const FJsonObject& Lane);
 
 	/**
 	 * Why the parts of a Score of the right shape do not fit together. Of the Clips that

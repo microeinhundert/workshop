@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Misc/Optional.h"
+
+#include "ScreenUse.h"
 #include "Screens/ScreenHeldFace.h"
 #include "Screens/ScreenText.h"
 #include "Svg/SvgText.h"
@@ -73,6 +76,11 @@ namespace Perihelion
 		TArray<FScreenLayerDrawing> Layers;
 
 		/**
+		 * The share of its light it shows, over black.
+		 */
+		float Level = 1.0f;
+
+		/**
 		 * How it comes in over the pictures before it, one of `StageScreenTypes.ush`'s ways.
 		 */
 		int32 Crossing = ScreenText::StageCrossingCut;
@@ -104,6 +112,12 @@ namespace Perihelion
 		 * that panels that share its layers show another moment of them each.
 		 */
 		float Apart = 0.0f;
+
+		/**
+		 * How it is laid on panels where a command could have laid it, which says all
+		 * that the fields above it do; its layers are not in it. None for a picture of the other kind.
+		 */
+		TOptional<FScreenUse> Laid;
 	};
 
 	/**

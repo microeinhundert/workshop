@@ -9,14 +9,30 @@ namespace Perihelion
 	namespace
 	{
 		/**
+		 * What a channel of numbers is to a projector.
+		 */
+		enum class ERole : uint8
+		{
+			/**
+			 * One that is held and laid over alone.
+			 */
+			Other,
+
+			/**
+			 * Its light.
+			 */
+			Level,
+		};
+
+		/**
 		 * A channel of numbers of a projector.
 		 */
-		using FChannel = TNumberChannel<FPerihelionLaserParameters, FLaserState>;
+		using FChannel = TNumberChannel<FPerihelionLaserParameters, FLaserState, ERole>;
 
 		/**
 		 * The channel of a field of the parameters and the state's of the same name.
 		 */
-		template <FPerihelionNumbers FPerihelionLaserParameters::* Asked, double FLaserState::* Field> constexpr FChannel ChannelOf(const TCHAR* const Path, const EMirrored Mirrored = EMirrored::Never)
+		template <FPerihelionNumbers FPerihelionLaserParameters::* Asked, double FLaserState::* Field, ERole Role = ERole::Other> constexpr FChannel ChannelOf(const TCHAR* const Path, const EMirrored Mirrored = EMirrored::Never)
 		{
 			return {
 				.Path = Path,
@@ -27,6 +43,7 @@ namespace Perihelion
 				return State.*Field;
 			},
 				.Mirrored = Mirrored,
+				.Role = Role,
 			};
 		}
 
@@ -41,8 +58,13 @@ namespace Perihelion
 			ChannelOf<&FPerihelionLaserParameters::Roll, &FLaserState::Roll>(TEXT("Roll")),
 			ChannelOf<&FPerihelionLaserParameters::Fill, &FLaserState::Fill>(TEXT("Fill")),
 			ChannelOf<&FPerihelionLaserParameters::Phase, &FLaserState::Phase>(TEXT("Phase")),
-			ChannelOf<&FPerihelionLaserParameters::Level, &FLaserState::Level>(TEXT("Level")),
+			ChannelOf<&FPerihelionLaserParameters::Level, &FLaserState::Level, ERole::Level>(TEXT("Level")),
 		};
+
+		/**
+		 * The level's place among them.
+		 */
+		constexpr int32 LevelPlace = PlaceOf<Channels, ERole::Level>();
 
 		/**
 		 * The range each is kept in, in the same order.
@@ -97,6 +119,16 @@ namespace Perihelion
 	bool FHeldLaser::IsHeld() const
 	{
 		return Color.IsHeld() || Beams.IsHeld() || Pattern || Algo::AnyOf(Numbers, &FHeldNumber::IsHeld);
+	}
+
+	bool FHeldLaser::HoldsLevel() const
+	{
+		return Numbers[LevelPlace].IsHeld();
+	}
+
+	bool FHeldLaser::IsLighting() const
+	{
+		return HoldsLevel() && !Numbers[LevelPlace].StandsAt(0.0);
 	}
 
 	void FHeldLaser::LayOver(const FDeskMoment& Moment, FLaserState& State) const

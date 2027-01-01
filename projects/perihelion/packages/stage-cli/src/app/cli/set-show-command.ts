@@ -73,7 +73,7 @@ const firedAtFlag = (name: string, effect: string) => {
       };
     }),
     Flag.optional,
-    Flag.withDescription(`Fire the ${effect} at this show time, 0 to ${LONGEST_SCORE} seconds, for playback’s length; past the Score’s end it does not fire`),
+    Flag.withDescription(`Fire the ${effect} at this show time, 0 to ${LONGEST_SCORE} seconds, for as long as the built-in Show does; past the Score’s end it does not fire`),
   );
 };
 
@@ -88,7 +88,7 @@ const SHOW_FLAGS = [
   schemaFlag(Primitive.Finite, 'beat', Beat).pipe(Flag.optional, Flag.withDescription(`The beat every chase and truss moves on, 0 to ${MOST_BEATS}; one past the end of the Score is its end`), inGroup('clock', 'beat')),
   firedAtFlag('confetti-at', 'confetti cannons').pipe(inGroup('effects', 'confetti')),
   schemaFlag(Primitive.Int, 'confetti-pieces', ConfettiPieces).pipe(Flag.optional, Flag.withDescription('How many pieces of confetti the cannons throw together, 0 to 1000000; the show throws 500000'), inGroup('effects', 'confettiPieces')),
-  schemaFlag(Primitive.Finite, 'flame-level', Level).pipe(Flag.optional, Flag.withDescription('The fireballs’ brightness, 0 to 1, which lights the stage and dims the heads'), inGroup('effects', 'flameLevel')),
+  schemaFlag(Primitive.Finite, 'flame-level', Level).pipe(Flag.optional, Flag.withDescription('How bright the fireballs are, and with it how high they burn, 0 to 1; left out, they burn at their full'), inGroup('effects', 'flameLevel')),
   firedAtFlag('flames-at', 'flame units').pipe(inGroup('effects', 'flames')),
   schemaFlag(Primitive.Int, 'jet-mask', JetMask).pipe(Flag.optional, Flag.withDescription('Which CO2 jets blast, bit j for jet j, 0 to 63: 0 to 2 left from the centre out, 3 to 5 right'), inGroup('effects', 'jetMask')),
   firedAtFlag('jets-at', 'CO2 jets').pipe(inGroup('effects', 'jets')),

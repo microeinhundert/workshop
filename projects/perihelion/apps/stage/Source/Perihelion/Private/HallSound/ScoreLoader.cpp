@@ -204,7 +204,7 @@ namespace Perihelion
 			return MakeError(FString::Printf(TEXT("The music is refused: Track is %s, another than the one that is asked for (same-track)."), *Work.Music->Track()));
 		}
 
-		TValueOrError<FScoreDocument, FRefusal> Score = ScoreReader::Read(Work.ScoreBytes, Work.Ids.Track, Shelf.Kept);
+		TValueOrError<FScoreDocument, FRefusal> Score = ScoreReader::Read(Work.ScoreBytes, *Work.Music, Shelf.Kept);
 
 		if (Score.HasError())
 		{

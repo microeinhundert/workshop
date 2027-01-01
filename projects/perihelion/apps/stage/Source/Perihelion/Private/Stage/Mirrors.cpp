@@ -8,7 +8,7 @@
 #include "PerihelionLaserBank.h"
 #include "PerihelionScreenUse.h"
 #include "RigLayout.h"
-#include "Score.h"
+#include "Score/EffectCues.h"
 #include "Score/Music.h"
 #include "Score/PlaybackSource.h"
 #include "ScreenContent.h"
@@ -350,7 +350,7 @@ namespace Perihelion::Mirrors
 		 */
 		void LayOver(const FPerihelionEffectCueParameters& Held, FEffectCue& Effect, const double ShowSeconds)
 		{
-			[[maybe_unused]] const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Effect;
+			[[maybe_unused]] const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed, ValveSeconds] = Effect;
 			Lay(Held.StartSeconds, Effect.StartSeconds);
 			Lay(Held.DurationSeconds, Effect.DurationSeconds);
 
@@ -363,6 +363,104 @@ namespace Perihelion::Mirrors
 
 			Lay(Held.Elapsed, Effect.Elapsed);
 			Lay(Held.bIsRunning, Effect.bIsRunning);
+		}
+
+		/**
+		 * The same for a burst of smoke, which the machines blow for as long as their cue runs.
+		 */
+		void LayOverSmoke(const FPerihelionEffectCueParameters& Held, FEffectCue& Effect, const double ShowSeconds)
+		{
+			LayOver(Held, Effect, ShowSeconds);
+			Lay(Held.DurationSeconds, Effect.ValveSeconds);
+		}
+
+		/**
+		 * The jets that playback's last blast fired. Others may have
+		 * fired in one before it, and their fog is as old as that.
+		 */
+		uint8 LastJetsOf(const FEffectsState& Effects)
+		{
+			uint8 LastJets = 0;
+
+			for (int32 Jet = 0; Jet < JetCount; ++Jet)
+			{
+				const FDeviceShot& Shot = Effects.Devices.Co2Jets[Jet].Shot;
+				LastJets |= Shot.bHasFired && FMath::IsNearlyEqual(Shot.SinceFiredSeconds, Effects.Jets.Elapsed) ? static_cast<uint8>(1 << Jet) : 0;
+			}
+
+			return LastJets;
+		}
+
+		/**
+		 * Writes the held effects over playback's. The devices follow each
+		 * that is held, and those of the others stay as playback has them.
+		 */
+		void LayOver(const FPerihelionEffectsParameters& Held, FEffectsState& Effects, const double ShowSeconds)
+		{
+			const FEffectsState Unfired = EffectCues::Unfired();
+			const uint8 LastJets = LastJetsOf(Effects);
+			const TStaticArray<FCo2JetState, JetCount> JetsBefore = Effects.Devices.Co2Jets;
+
+			/**
+			 * Takes what playback fired last out of an effect that is held from a start of its
+			 * own, which alone says nothing of how long it lasts. Answers whether it is.
+			 */
+			const auto Renew = [](const FPerihelionEffectCueParameters& Cue, const FEffectCue& Fresh, FEffectCue& Effect) {
+				Effect = Cue.StartSeconds ? Fresh : Effect;
+
+				return Cue.StartSeconds.IsSet();
+			};
+
+			Renew(Held.Flames, Unfired.Flames, Effects.Flames);
+			Renew(Held.Sparks, Unfired.Sparks, Effects.Sparks);
+			Renew(Held.Jets, Unfired.Jets, Effects.Jets);
+			Renew(Held.SmokeColumns, Unfired.SmokeColumns, Effects.SmokeColumns);
+			Renew(Held.SmokeBed, Unfired.SmokeBed, Effects.SmokeBed);
+			Effects.ConfettiPieces = Renew(Held.Confetti, Unfired.Confetti, Effects.Confetti) ? Unfired.ConfettiPieces : Effects.ConfettiPieces;
+
+			LayOver(Held.Flames, Effects.Flames, ShowSeconds);
+			LayOver(Held.Sparks, Effects.Sparks, ShowSeconds);
+
+			if (Held.Flames.StartSeconds.IsSet())
+			{
+				Effects.KeptFlameLevel.Reset();
+				Effects.FlameLevel = EffectCues::FlameLevelOf(Effects);
+			}
+
+			Lay(Held.FlameLevel, Effects.FlameLevel);
+			Effects.KeptFlameLevel = Held.FlameLevel ? Held.FlameLevel : Effects.KeptFlameLevel;
+			LayOver(Held.Jets, Effects.Jets, ShowSeconds);
+			Effects.JetMask = Held.Jets.StartSeconds.IsSet() ? AllJets : Effects.JetMask;
+			Lay(Held.JetMask, Effects.JetMask);
+			LayOverSmoke(Held.SmokeColumns, Effects.SmokeColumns, ShowSeconds);
+			LayOverSmoke(Held.SmokeBed, Effects.SmokeBed, ShowSeconds);
+			LayOver(Held.Confetti, Effects.Confetti, ShowSeconds);
+			Lay(Held.ConfettiPieces, Effects.ConfettiPieces);
+
+			const TTuple<EEffect, bool> AreHeld[] = {
+				{EEffect::Flames, IsAnyHeld(Held.Flames) || Held.FlameLevel.IsSet()},
+				{EEffect::Sparks, IsAnyHeld(Held.Sparks)},
+				{EEffect::Jets, IsAnyHeld(Held.Jets) || Held.JetMask.IsSet()},
+				{EEffect::SmokeColumns, IsAnyHeld(Held.SmokeColumns)},
+				{EEffect::SmokeBed, IsAnyHeld(Held.SmokeBed)},
+				{EEffect::Confetti, IsAnyHeld(Held.Confetti) || Held.ConfettiPieces.IsSet()},
+			};
+
+			for (const auto& [Effect, bIsHeld] : AreHeld)
+			{
+				if (bIsHeld)
+				{
+					EffectDevices::Program(Effect, Effects, Effects.JetMask | (Effects.Jets.bIsRunning ? 0 : LastJets), Effects.Devices);
+				}
+			}
+
+			// The fog of a blast before the last hangs on over the jets that the command does not fire.
+			for (int32 Jet = 0; Jet < JetCount; ++Jet)
+			{
+				FCo2JetState& State = Effects.Devices.Co2Jets[Jet];
+				const bool bFiredBefore = JetsBefore[Jet].Shot.bHasFired && (LastJets & (1U << Jet)) == 0U;
+				State.Shot = bFiredBefore && !State.Shot.bHasFired ? JetsBefore[Jet].Shot : State.Shot;
+			}
 		}
 	}
 
@@ -437,7 +535,7 @@ namespace Perihelion::Mirrors
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat, CueMarked] = State.Cue;
 		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
 		[[maybe_unused]] const auto& [Look, NextLook, ActCross, Motif, MotifLevel, BackdropLevel, WallLevel, ScreenPrimary, ScreenSecondary, OpeningBeat, OpeningName] = State.Screens;
-		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces, Devices] = State.Effects;
+		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, KeptFlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces, Devices] = State.Effects;
 
 		const IPlaybackSource& Source = IPlaybackSource::Of(State);
 
@@ -488,34 +586,7 @@ namespace Perihelion::Mirrors
 		LayColor(Held.Screens.Primary, Presets, State.Palette, State.Screens.Primary);
 		LayColor(Held.Screens.Secondary, Presets, State.Palette, State.Screens.Secondary);
 
-		LayOver(Held.Effects.Flames, State.Effects.Flames, State.Clock.Seconds);
-		LayOver(Held.Effects.Sparks, State.Effects.Sparks, State.Clock.Seconds);
-		State.Effects.FlameLevel = Held.Effects.Flames.StartSeconds.IsSet() ? Score::FlameLevelAt(State.Effects.Flames.Elapsed) : State.Effects.FlameLevel;
-		Lay(Held.Effects.FlameLevel, State.Effects.FlameLevel);
-		LayOver(Held.Effects.Jets, State.Effects.Jets, State.Clock.Seconds);
-		State.Effects.JetMask = Held.Effects.Jets.StartSeconds.IsSet() ? AllJets : State.Effects.JetMask;
-		Lay(Held.Effects.JetMask, State.Effects.JetMask);
-		LayOver(Held.Effects.SmokeColumns, State.Effects.SmokeColumns, State.Clock.Seconds);
-		LayOver(Held.Effects.SmokeBed, State.Effects.SmokeBed, State.Clock.Seconds);
-		LayOver(Held.Effects.Confetti, State.Effects.Confetti, State.Clock.Seconds);
-		Lay(Held.Effects.ConfettiPieces, State.Effects.ConfettiPieces);
-
-		// The effect devices follow the cues the desk holds: the blast's jets are the
-		// held mask while the jets run, and otherwise those the score's blast fired.
-		if (IsAnyHeld(Held.Effects))
-		{
-			uint8 BlastJets = State.Effects.JetMask;
-
-			if (!State.Effects.Jets.bIsRunning)
-			{
-				for (int32 Jet = 0; Jet < JetCount; ++Jet)
-				{
-					BlastJets |= State.Effects.Devices.Co2Jets[Jet].Shot.bHasFired ? static_cast<uint8>(1 << Jet) : 0;
-				}
-			}
-
-			State.Effects.Devices = EffectDevices::Program(State.Effects, BlastJets);
-		}
+		LayOver(Held.Effects, State.Effects, State.Clock.Seconds);
 
 		// Flown in or out, the baffles are asked for whole: the desk's hoists take them there.
 		if (Held.bAreBafflesFlownIn.IsSet())

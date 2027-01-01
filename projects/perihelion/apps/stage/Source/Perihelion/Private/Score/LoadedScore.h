@@ -2,11 +2,20 @@
 
 #include "CoreMinimal.h"
 
-#include "Clips/HeadLanes.h"
+#include "Clips/ClipMusic.h"
+#include "Clips/EffectLanes.h"
+#include "Clips/HeadPart.h"
+#include "Clips/LaserPart.h"
+#include "Clips/PixelTubePart.h"
+#include "Clips/RigLanes.h"
+#include "Clips/ScreenLanes.h"
+#include "Clips/StrobePart.h"
+#include "Clips/TrussPart.h"
 #include "Documents/ScoreReader.h"
 #include "Score/MeasuredMusic.h"
 #include "Score/Music.h"
 #include "Score/ScoreSource.h"
+#include "Stage/ScreenDrawings.h"
 
 namespace Perihelion
 {
@@ -33,33 +42,44 @@ namespace Perihelion
 		const FMusic& Music() const override;
 
 		/**
-		 * Has the rest of its clock and the colours of the Act follow a beat the Programmer
+		 * Has the rest of its clock, the colours of the Act and the effects follow a beat the Programmer
 		 * holds, as its Clips do (`packages/score/SPECIFICATION.md`, **pure-moment**).
 		 */
 		void FollowBeat(FShowState& State) const override;
 
 		/**
-		 * What its Clips show on the heads at the beat of the frame's clock.
+		 * What its Clips show on the lamps at the beat of the frame's clock.
 		 */
 		void Light(FShowFrame& Frame, TConstArrayView<TOptional<int32>> WaitingGobos) const override;
 
 		/**
-		 * No pictures: the screens are black.
+		 * What its Clips show on the screens at the beat of a clock, over black.
 		 */
 		TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const override;
 
 		/**
-		 * The trusses at rest.
+		 * The same as uses, which is all that they are.
+		 */
+		TOptional<TArray<FPlayedUse>> UsesAt(const FShowClock& Clock) const override;
+
+		/**
+		 * Where its Clips send the trusses at the beat of the frame's clock.
 		 */
 		void Hang(FShowFrame& Frame) const override;
 
 	protected:
 		/**
-		 * Its clock, and the colours of the Act it stands in.
+		 * Its clock, the colours of the Act it stands in, and the effects its Clips have fired.
 		 */
 		FShowState MakeState(double Seconds) const override;
 
 	private:
+		/**
+		 * Says how long a beat of its spread lasts for each Strobe of the field at a beat. A row
+		 * that is due after a change of tempo waits some of its beats at each (**beats**).
+		 */
+		void TimeSpreads(double Beat, TArrayView<FStrobeState> Field) const;
+
 		/**
 		 * Its music.
 		 */
@@ -71,8 +91,48 @@ namespace Perihelion
 		double SoundStart;
 
 		/**
-		 * Its Lanes of heads.
+		 * What its Clips play by.
 		 */
-		FHeadLanes Heads;
+		TSharedRef<const FClipMusic> ClipMusic;
+
+		/**
+		 * Its Lanes that play heads.
+		 */
+		TRigLanes<FHeadPart> Heads;
+
+		/**
+		 * Those that play lasers.
+		 */
+		TRigLanes<FLaserPart> Lasers;
+
+		/**
+		 * Those that play Strobes.
+		 */
+		TRigLanes<FStrobePart> Strobes;
+
+		/**
+		 * Those that play Pixel lines.
+		 */
+		TRigLanes<FPixelTubePart> PixelTubes;
+
+		/**
+		 * Those that play trusses.
+		 */
+		TRigLanes<FTrussPart> Trusses;
+
+		/**
+		 * Those that play the Screens.
+		 */
+		FScreenLanes Screens;
+
+		/**
+		 * Those that fire the effects.
+		 */
+		FEffectLanes Effects;
+
+		/**
+		 * The drawings that these show.
+		 */
+		FScreenDrawings Drawings;
 	};
 }

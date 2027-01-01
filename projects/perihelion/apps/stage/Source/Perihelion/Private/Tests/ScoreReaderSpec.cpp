@@ -13,11 +13,19 @@ BEGIN_DEFINE_SPEC(FScoreReaderSpec, "Perihelion.ScoreReader", EAutomationTestFla
 
 private:
 /**
+ * The music of a Track at one tempo, beats a minute: that of the short example where none is given.
+ */
+static Perihelion::FMeasuredMusic MusicOf(const FString& Track, const double Tempo = 120.0)
+{
+	return Perihelion::FMeasuredMusic({.Track = Track, .LengthSeconds = 16.0, .Anchors = {{.Beat = 0.0, .Seconds = 0.0}}, .Tempo = Tempo, .Energy = {0.5, 0.5}});
+}
+
+/**
  * What the reader makes of a Score, for the Track that it names or another.
  */
 static TValueOrError<Perihelion::FScoreDocument, Perihelion::FRefusal> Reading(const TSharedRef<FJsonObject>& Json, const FString& Track = FString())
 {
-	return Perihelion::ScoreReader::Read(Perihelion::ScoreExamples::BytesOf(Json), Track.IsEmpty() ? Json->GetStringField(TEXT("Track")) : Track);
+	return Perihelion::ScoreReader::Read(Perihelion::ScoreExamples::BytesOf(Json), MusicOf(Track.IsEmpty() ? Json->GetStringField(TEXT("Track")) : Track));
 }
 
 /**
@@ -63,7 +71,7 @@ void FScoreReaderSpec::Define()
 		TestEqual(TEXT("The verse's ride of the audience"), Score.Acts[0].AudienceRide, 0.5);
 		TestTrue(TEXT("The chorus opens with flames, the verse does not"), Score.Acts[1].FlamePhrases == TArray<int32>{0} && Score.Acts[0].FlamePhrases.IsEmpty());
 		TestEqual(TEXT("The chorus' palette comes in on its beat"), Score.Palettes[1].Beat, 16.0);
-		TestEqual(TEXT("The Lanes of the apron, the back row and the Looks"), Score.HeadLanes.Num(), 3);
+		TestEqual(TEXT("The Lanes of the apron, the back row and the Looks"), Score.Heads.Num(), 3);
 	});
 
 	It(TEXT("refuses another version for that alone, whatever else is wrong"), [this]() {
@@ -122,6 +130,122 @@ void FScoreReaderSpec::Define()
 		TestBreaks(TEXT("Drawings[0].Svg"), TEXT("\"<svg\""), TEXT("Drawings[0].Svg"), TEXT(""));
 	});
 
+	It(TEXT("refuses pictures of several Clips that are too many together on a panel, those of a Look and of a crossing with them"), [this]() {
+		using ScoreExamples::ClipOf;
+		using ScoreExamples::LaneOf;
+
+		/**
+		 * The entries of one picture for some panels: four layers, each drawn so many times a texel by its echoes.
+		 */
+		const auto Drawing = [](const TCHAR* const Surfaces, const int32 Echoes) {
+			TArray<FString> Layers;
+
+			for (const TCHAR* const Name : {TEXT("Back"), TEXT("Middle"), TEXT("Front"), TEXT("Top")})
+			{
+				Layers.Add(FString::Printf(TEXT(R"({"Name":"%s","Generator":"Gradient","Effects":[{"Kind":"Echo","Count":{"Values":[%d]}}]})"), Name, Echoes));
+			}
+
+			return FString::Printf(TEXT(R"([{"Surfaces":"%s","Layers":[%s]}])"), Surfaces, *FString::Join(Layers, TEXT(",")));
+		};
+
+		/**
+		 * Why the short example with these Lanes alone and a Look of
+		 * 16 pictures on the wall is refused; empty where it is taken.
+		 */
+		const auto RefusalOf = [&Drawing](const TArray<FString>& Lanes) {
+			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+			ScoreExamples::Set(Json, TEXT("ByHand"), FString());
+			ScoreExamples::Set(Json, TEXT("Lanes"), TEXT("[") + FString::Join(Lanes, TEXT(",")) + TEXT("]"));
+			ScoreExamples::Set(Json, TEXT("Looks"), FString::Printf(TEXT(R"([{"Name":"Dear","bIsChangedByHand":false,"Screens":%s}])"), *Drawing(TEXT("Wall"), 4)));
+			const auto Read = Reading(Json);
+
+			return Read.HasError() ? Read.GetError().Field.Get(FString()) + TEXT(": ") + Read.GetError().Message : FString();
+		};
+
+		/**
+		 * A Clip of 16 pictures for some panels.
+		 */
+		const auto Dear = [&Drawing](const TCHAR* const Id, const TCHAR* const Surfaces, const double Start, const double FadeIn) {
+			return ClipOf(Id, Start, 8.0, FadeIn, 0.0, FString(TEXT("\"Crossing\":\"Cross\",\"Entries\":")) + Drawing(Surfaces, 4));
+		};
+		const FString All = TEXT(R"("Screens","Surfaces":"All")");
+		const FString Wall = TEXT(R"("Screens","Surfaces":"Wall")");
+		const FString Wings = TEXT(R"("Screens","Surfaces":"Wings")");
+
+		TestEqual(TEXT("One is taken"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 4.0)})}), FString());
+		TestEqual(TEXT("Two on other panels"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 4.0)}), LaneOf(Wings, TEXT("two"), {Dear(TEXT("b"), TEXT("Wings"), 0.0, 4.0)})}), FString());
+		TestEqual(TEXT("Two one after the other"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 4.0)}), LaneOf(Wall, TEXT("two"), {Dear(TEXT("b"), TEXT("Wall"), 8.0, 4.0)})}), FString());
+		// 1.1 + 2.2 is a little more than 3.3, so for that little the first does not quite cover the second.
+		TestEqual(TEXT("One that begins on the beat another has come in on, which covers it"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 3.3, 0.0)}), LaneOf(Wall, TEXT("two"), {Dear(TEXT("b"), TEXT("Wall"), 1.1, 2.2)})}), FString());
+		TestEqual(TEXT("One that covers the other whole"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 0.0)}), LaneOf(Wall, TEXT("two"), {Dear(TEXT("b"), TEXT("Wall"), 0.0, 0.0)})}), FString());
+
+		const FString Together = RefusalOf({LaneOf(All, TEXT("one"), {Dear(TEXT("a"), TEXT("All"), 0.0, 0.0)}), LaneOf(Wall, TEXT("two"), {Dear(TEXT("b"), TEXT("Wall"), 6.0, 4.0)})});
+		TestTrue(Together, Together.StartsWith(TEXT("Lanes[1].Clips[0]: ")) && Together.Contains(TEXT("draws 32 pictures a texel together with Lanes[0].Clips[0] on a panel from beat 6 on")) && Together.Contains(TEXT("24 at most")) &&
+							   Together.Contains(TEXT("(picture-budget)")));
+		const FString Crossing = RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 0.0), Dear(TEXT("b"), TEXT("Wall"), 8.0, 4.0)})});
+		TestTrue(Crossing, Crossing.StartsWith(TEXT("Lanes[0].Clips[1]: ")) && Crossing.Contains(TEXT("(picture-budget)")));
+		const FString Look =
+			RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 0.0)}), LaneOf(TEXT("\"Strobes\""), TEXT("none"), {}), LaneOf(TEXT("\"Looks\""), TEXT("looks"), {ClipOf(TEXT("b"), 4.0, 8.0, 2.0, 0.0, TEXT("\"Look\":\"Dear\""))})});
+		TestTrue(Look, Look.StartsWith(TEXT("Lanes[2].Clips[0]: ")) && Look.Contains(TEXT("(picture-budget)")));
+		// One Clip that is too dear in itself is refused as a command is.
+		const FString Alone = RefusalOf({LaneOf(Wall, TEXT("one"), {ClipOf(TEXT("a"), 0.0, 8.0, 0.0, 0.0, FString(TEXT("\"Crossing\":\"Cut\",\"Entries\":")) + Drawing(TEXT("Wall"), 8))})});
+		TestTrue(Alone, Alone.StartsWith(TEXT("Lanes[0].Clips[0].Entries[0]")) && Alone.Contains(TEXT("24")));
+	});
+
+	It(TEXT("refuses a shot that lasts longer than its device can run, in seconds of the music"), [this]() {
+		TestBreaks(TEXT("Lanes[10].Clips[0].LengthBeats"), TEXT("2.1"), TEXT("Lanes[10].Clips[0].LengthBeats"), TEXT("has the Flames run for 1.05 s at the tempo of the music, and they can for 1 s at most (stage-refuses)"));
+
+		// A minute of two seconds to the bar, in which each device can run for as long as it can and no longer.
+		for (const auto& [Lane, Beats] : {TTuple<int32, double>{12, 90.0}, {13, 60.0}, {14, 30.0}})
+		{
+			const FString Path = FString::Printf(TEXT("Lanes[%d].Clips[0].LengthBeats"), Lane);
+			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+			ScoreExamples::Set(Json, TEXT("Acts[1].Beats"), TEXT("160"));
+			ScoreExamples::Set(Json, Path, FString::SanitizeFloat(Beats));
+			const auto Longest = Reading(Json);
+			TestTrue(FString::Printf(TEXT("%s of %g is taken: %s"), *Path, Beats, Longest.HasError() ? *Longest.GetError().Message : TEXT("yes")), Longest.HasValue());
+			ScoreExamples::Set(Json, Path, FString::SanitizeFloat(Beats + 0.5));
+			const auto Longer = Reading(Json);
+			TestTrue(FString::Printf(TEXT("%s of %g is refused"), *Path, Beats + 0.5), Longer.HasError() && Longer.GetError().Field == Path && Longer.GetError().Message.Contains(TEXT("(stage-refuses)")));
+		}
+	});
+
+	It(TEXT("refuses shots that leave their device no rest: Clips that touch count as one, and a smoke machine heats up in between"), [this]() {
+		/**
+		 * A Lane of an effect with two Clips.
+		 */
+		const auto Twice = [](const TCHAR* const Kind, const TCHAR* const First, const TCHAR* const Second) {
+			return FString::Printf(TEXT(R"({"Kind":"%s","Id":"effect","Clips":[{"Id":"one","bIsChangedByHand":false,%s},{"Id":"two","bIsChangedByHand":false,%s}]})"), Kind, First, Second);
+		};
+
+		/**
+		 * Why a Score of 160 beats, two to the second, is refused for a Lane; empty where it is not.
+		 */
+		const auto RefusalOf = [](const FString& Lane) {
+			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+			ScoreExamples::Set(Json, TEXT("Acts[1].Beats"), TEXT("160"));
+			ScoreExamples::Set(Json, TEXT("Lanes"), FString::Printf(TEXT("[%s]"), *Lane));
+			const auto Read = Reading(Json);
+
+			return Read.HasError() ? Read.GetError().Field.Get(FString()) + TEXT(": ") + Read.GetError().Message : FString();
+		};
+
+		const FString Burning = RefusalOf(Twice(TEXT("Flames"), TEXT(R"("StartBeat":4,"LengthBeats":1.5)"), TEXT(R"("StartBeat":5.5,"LengthBeats":1)")));
+		TestTrue(Burning, Burning.StartsWith(TEXT("Lanes[0].Clips[1].LengthBeats: ")) && Burning.Contains(TEXT("run for 1.25 s, with the Clips it follows on from,")) && Burning.Contains(TEXT("(stage-refuses)")));
+		TestEqual(TEXT("Flames that go out in between"), RefusalOf(Twice(TEXT("Flames"), TEXT(R"("StartBeat":4,"LengthBeats":1.5)"), TEXT(R"("StartBeat":6,"LengthBeats":1)"))), FString());
+		TestEqual(TEXT("Other jets"), RefusalOf(Twice(TEXT("Jets"), TEXT(R"("StartBeat":0,"LengthBeats":60,"JetMask":3)"), TEXT(R"("StartBeat":60,"LengthBeats":60,"JetMask":12)"))), FString());
+		const FString Blasting = RefusalOf(Twice(TEXT("Jets"), TEXT(R"("StartBeat":0,"LengthBeats":60,"JetMask":3)"), TEXT(R"("StartBeat":60,"LengthBeats":60,"JetMask":6)")));
+		TestTrue(Blasting, Blasting.Contains(TEXT("run for 60 s")));
+		TestEqual(TEXT("No jet"), RefusalOf(Twice(TEXT("Jets"), TEXT(R"("StartBeat":0,"LengthBeats":120,"JetMask":0)"), TEXT(R"("StartBeat":120,"LengthBeats":8,"JetMask":1)"))), FString());
+
+		for (const TCHAR* const Smoke : {TEXT("SmokeColumns"), TEXT("SmokeBed")})
+		{
+			const FString Cold = RefusalOf(Twice(Smoke, TEXT(R"("StartBeat":0,"LengthBeats":8)"), TEXT(R"("StartBeat":127,"LengthBeats":8)")));
+			TestTrue(Cold, Cold.StartsWith(TEXT("Lanes[0].Clips[1].StartBeat: ")) && Cold.Contains(TEXT("again 59.5 s after they stopped, and they need 60 s to heat up (stage-refuses)")));
+			TestEqual(TEXT("A minute after"), RefusalOf(Twice(Smoke, TEXT(R"("StartBeat":0,"LengthBeats":8)"), TEXT(R"("StartBeat":128,"LengthBeats":8)"))), FString());
+		}
+	});
+
 	It(TEXT("refuses a Score over the music of another Track"), [this]() {
 		const auto Read = Reading(ScoreExamples::Json(TEXT("short.score.json")), FString::ChrN(64, TEXT('a')));
 		TestTrue(TEXT("Refused for its Track"), Read.HasError() && Read.GetError().Field == FString(TEXT("Track")) && Read.GetError().Message.Contains(TEXT("(same-track)")));
@@ -129,71 +253,94 @@ void FScoreReaderSpec::Define()
 
 	Describe(TEXT("The next version of a Score"), [this]() {
 		/**
-		 * What the first Clips of the apron, the back row and the Looks have made ready.
+		 * What the Clips have made ready on each part of the rig.
 		 */
-		const auto HeadsIn = [](const FScoreDocument& Score) {
-			TArray<const FPreparedHeads*> Heads;
+		const auto SetsIn = [](const FScoreDocument& Score) {
+			TArray<const void*> Sets;
 
-			for (const FHeadLane& Lane : Score.HeadLanes)
-			{
-				for (const FHeadClip& Clip : Lane)
+			/**
+			 * Adds what the Clips of some Lanes set.
+			 */
+			const auto Add = [&Sets](const auto& Lanes) {
+				for (const auto& Lane : Lanes)
 				{
-					Heads.Add(Clip.Heads.Get());
+					for (const auto& Clip : Lane)
+					{
+						Sets.Add(Clip.Sets.Get());
+					}
 				}
-			}
+			};
+			Add(Score.Heads);
+			Add(Score.Lasers);
+			Add(Score.Strobes);
+			Add(Score.PixelTubes);
+			Add(Score.Trusses);
+			Add(Score.Screens);
 
-			return Heads;
+			return Sets;
 		};
 
 		/**
-		 * How many Clips of the short example are taken over as they are once a value of it is changed.
+		 * How much of what the Clips of the short example set on a part of
+		 * the rig is taken over as it is once a value of it is changed.
 		 */
-		const auto TakenOver = [this, HeadsIn](const TCHAR* const Path, const TCHAR* const Text) {
+		const auto TakenOver = [this, SetsIn](const TCHAR* const Path, const TCHAR* const Text) {
 			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
-			const FString Track = Json->GetStringField(TEXT("Track"));
+			const FMeasuredMusic Music = MusicOf(Json->GetStringField(TEXT("Track")));
 			ScoreReader::FKept Kept;
-			const auto Before = ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept);
+			const auto Before = ScoreReader::Read(ScoreExamples::BytesOf(Json), Music, Kept);
 			ScoreExamples::Set(Json, Path, Text);
-			const auto After = ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept);
+			const auto After = ScoreReader::Read(ScoreExamples::BytesOf(Json), Music, Kept);
 
 			if (!TestTrue(FString::Printf(TEXT("%s of %s is taken"), Path, Text), Before.HasValue() && After.HasValue()))
 			{
 				return 0;
 			}
 
-			const TArray<const FPreparedHeads*> Old = HeadsIn(Before.GetValue());
+			const TArray<const void*> Old = SetsIn(Before.GetValue());
 			int32 Same = 0;
 
-			for (const FPreparedHeads* const Heads : HeadsIn(After.GetValue()))
+			for (const void* const Set : SetsIn(After.GetValue()))
 			{
-				Same += Old.Contains(Heads) ? 1 : 0;
+				Same += Old.Contains(Set) ? 1 : 0;
 			}
 
 			return Same;
 		};
 
 		It(TEXT("takes over every Clip that is written as it was, and makes the changed one ready"), [this, TakenOver]() {
-			TestEqual(TEXT("With nothing changed"), TakenOver(TEXT("Lanes[0].Clips[0].StartBeat"), TEXT("0")), 5);
-			TestEqual(TEXT("With one Clip changed"), TakenOver(TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.7")), 4);
-			TestEqual(TEXT("With one Clip taken away"), TakenOver(TEXT("Lanes[0].Clips[1]"), TEXT("")), 4);
-			TestEqual(TEXT("With an Act changed"), TakenOver(TEXT("Acts[0].Energy"), TEXT("0.3")), 5);
+			// Three Clips of heads, two of lasers, one each of Strobes, Pixel lines,
+			// rails and flown battens, two of the Screens, and two of a Look that sets heads, rails and Screens.
+			TestEqual(TEXT("With nothing changed"), TakenOver(TEXT("Lanes[0].Clips[0].StartBeat"), TEXT("0")), 17);
+			TestEqual(TEXT("With one Clip changed"), TakenOver(TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.7")), 16);
+			TestEqual(TEXT("With a Clip of the rails changed"), TakenOver(TEXT("Lanes[2].Clips[0].Entries[0].Parameters.Height.Height"), TEXT("8")), 16);
+			TestEqual(TEXT("With a Clip of the Screens changed"), TakenOver(TEXT("Lanes[8].Clips[1].Entries[0].Layers[1].Level"), TEXT("{\"Values\":[0.4]}")), 16);
+			TestEqual(TEXT("With one Clip taken away"), TakenOver(TEXT("Lanes[0].Clips[1]"), TEXT("")), 16);
+			TestEqual(TEXT("With an Act changed"), TakenOver(TEXT("Acts[0].Energy"), TEXT("0.3")), 17);
 		});
 
-		It(TEXT("makes every Clip ready again where a colour preset or a stored position has changed"), [this, TakenOver]() {
+		It(TEXT("makes every Clip ready again where a preset, a stored position or a drawing has changed"), [this, TakenOver]() {
 			TestEqual(TEXT("A colour"), TakenOver(TEXT("ColourPresets[0].Color.R"), TEXT("0.123")), 0);
 			TestEqual(TEXT("A position"), TakenOver(TEXT("Positions[0].Entries[0].Parameters.Pan"), TEXT("{\"Values\":[12]}")), 0);
+			TestEqual(TEXT("A screen preset"), TakenOver(TEXT("ScreenPresets[0].Layers[0].Level"), TEXT("{\"Values\":[0.4]}")), 0);
+			TestEqual(TEXT("A drawing"), TakenOver(TEXT("Drawings[0].Svg"), TEXT("\"<svg viewBox=\\\"0 0 2 2\\\"><path d=\\\"M0 0h1v1h-1z\\\"/></svg>\"")), 0);
 		});
 
 		It(TEXT("is refused for a Clip that is right in itself and wrong where it stands now"), [this]() {
 			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
 			const FString Track = Json->GetStringField(TEXT("Track"));
+			const FMeasuredMusic Music = MusicOf(Track);
 			ScoreReader::FKept Kept;
-			TestTrue(TEXT("The first is taken"), ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept).HasValue());
+			TestTrue(TEXT("The first is taken"), ScoreReader::Read(ScoreExamples::BytesOf(Json), Music, Kept).HasValue());
+
+			// The flames' two beats last a second at 120 beats a minute, and the units burn for no longer.
+			const auto Slower = ScoreReader::Read(ScoreExamples::BytesOf(Json), MusicOf(Track, 100.0), Kept);
+			TestTrue(TEXT("Its music plays slower"), Slower.HasError() && Slower.GetError().Message.Contains(TEXT("(stage-refuses)")));
 
 			const TSharedRef<FJsonObject> Moved = ScoreExamples::Json(TEXT("short.score.json"));
 			ScoreExamples::Set(Moved, TEXT("Lanes[1].Group"), TEXT("\"Apron\""));
 			ScoreExamples::Set(Moved, TEXT("Lanes[0].Group"), TEXT("\"BackRow\""));
-			const auto InAnother = ScoreReader::Read(ScoreExamples::BytesOf(Moved), Track, Kept);
+			const auto InAnother = ScoreReader::Read(ScoreExamples::BytesOf(Moved), Music, Kept);
 			TestTrue(TEXT("Its Lane plays another group"), InAnother.HasError() && InAnother.GetError().Message.Contains(TEXT("(lane-group)")));
 
 			const TSharedRef<FJsonObject> Twice = ScoreExamples::Json(TEXT("short.score.json"));
@@ -202,7 +349,7 @@ void FScoreReaderSpec::Define()
 			TArray<TSharedPtr<FJsonValue>> Clips = Apron->GetArrayField(TEXT("Clips"));
 			Clips[1] = Clips[0];
 			Apron->SetArrayField(TEXT("Clips"), Clips);
-			const auto Doubled = ScoreReader::Read(ScoreExamples::BytesOf(Twice), Track, Kept);
+			const auto Doubled = ScoreReader::Read(ScoreExamples::BytesOf(Twice), Music, Kept);
 			TestTrue(TEXT("It stands there twice"), Doubled.HasError() && Doubled.GetError().Message == Reading(Twice).GetError().Message);
 		});
 	});
@@ -212,7 +359,7 @@ void FScoreReaderSpec::Define()
 
 		for (int32 Length = 0; Length < Whole.Num() - 2; Length += 97)
 		{
-			TestTrue(FString::Printf(TEXT("Cut off after %d bytes"), Length), ScoreReader::Read(TConstArrayView<uint8>(Whole).Left(Length), FString()).HasError());
+			TestTrue(FString::Printf(TEXT("Cut off after %d bytes"), Length), ScoreReader::Read(TConstArrayView<uint8>(Whole).Left(Length), MusicOf(FString())).HasError());
 		}
 
 		/**
@@ -242,8 +389,9 @@ void FScoreReaderSpec::Define()
 		TArray<FString> Paths;
 		Walk(FJsonValueObject(ScoreExamples::Json(TEXT("short.score.json"))), FString(), Paths);
 		const FString Track = ScoreExamples::Json(TEXT("short.score.json"))->GetStringField(TEXT("Track"));
+		const FMeasuredMusic Music = MusicOf(Track);
 		ScoreReader::FKept Unbroken;
-		TestTrue(TEXT("Unbroken it is taken"), ScoreReader::Read(Whole, Track, Unbroken).HasValue());
+		TestTrue(TEXT("Unbroken it is taken"), ScoreReader::Read(Whole, Music, Unbroken).HasValue());
 		int32 Refused = 0;
 
 		for (const FString& Path : Paths)
@@ -261,7 +409,7 @@ void FScoreReaderSpec::Define()
 				}
 
 				ScoreReader::FKept Kept = Unbroken;
-				const auto Changed = ScoreReader::Read(ScoreExamples::BytesOf(Json), Track, Kept);
+				const auto Changed = ScoreReader::Read(ScoreExamples::BytesOf(Json), Music, Kept);
 
 				if (Changed.HasError() != Read.HasError() || (Read.HasError() && Changed.GetError().Message != Read.GetError().Message))
 				{

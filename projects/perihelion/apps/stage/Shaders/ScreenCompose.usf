@@ -24,6 +24,11 @@ StructuredBuffer<uint2> Tiles;
 Texture2D<float4> Stack;
 
 /**
+ * The share of its light it shows, over black.
+ */
+float Level;
+
+/**
  * How it comes in.
  */
 int Crossing;
@@ -77,5 +82,5 @@ void Compose(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
 	const int2 Written = int2(Map.CornerAcross, Map.CornerDown) + Texel;
 	const FStageTear Tear = StageTornAt(Map, Within, Torn, TornStep);
 	const float3 Picture = Tear.IsTorn == 1 ? StageFringed(PictureAt(Map, Tear.Within), PictureAt(Map, Tear.Beside)) : Stack[Written].rgb;
-	Atlas[Written] = float4(StageComposed(Atlas[Written].rgb, Picture, Map, Within, Crossing, Crossed), 1.0);
+	Atlas[Written] = float4(StageComposed(Atlas[Written].rgb, Level * Picture, Map, Within, Crossing, Crossed), 1.0);
 }

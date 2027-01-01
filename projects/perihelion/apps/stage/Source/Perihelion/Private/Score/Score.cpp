@@ -1,6 +1,7 @@
 #include "Score.h"
 
 #include "EffectDevices.h"
+#include "Score/EffectCues.h"
 #include "Score/Envelope.h"
 #include "Score/Music.h"
 #include "Score/Phrasing.h"
@@ -15,39 +16,9 @@ namespace Perihelion::Score
 	namespace
 	{
 		/**
-		 * The time the fireballs take from the burst to their height, seconds.
-		 */
-		constexpr double FlameRiseSeconds = 0.19;
-
-		/**
-		 * When after the burst the fireballs start going out, seconds.
-		 */
-		constexpr double FlameFadeStartSeconds = 0.54;
-
-		/**
-		 * When after the burst the fireballs are out, seconds.
-		 */
-		constexpr double FlameFadeEndSeconds = 1.06;
-
-		/**
-		 * How long the flames' cue runs, seconds.
-		 */
-		constexpr double FlameSeconds = 1.9;
-
-		/**
-		 * How long the sparks' cue runs, seconds.
-		 */
-		constexpr double SparkSeconds = 1.51;
-
-		/**
 		 * The time from one blast of the CO2 jets to the next, seconds.
 		 */
 		constexpr double JetPeriodSeconds = 7.5;
-
-		/**
-		 * How long a blast of the CO2 jets lasts, seconds.
-		 */
-		constexpr double JetSeconds = 4.4;
 
 		/**
 		 * The beat the bed of smoke starts on: the build's first, so the rig comes up in it.
@@ -55,35 +26,15 @@ namespace Perihelion::Score
 		constexpr int32 SmokeBedBeat = 2 * BeatsPerAct;
 
 		/**
-		 * How long the bed runs, seconds.
-		 */
-		constexpr double SmokeBedSeconds = 12.0;
-
-		/**
 		 * The beat the columns of smoke stand up on: the drop's.
 		 */
 		constexpr int32 SmokeColumnsBeat = 3 * BeatsPerAct;
-
-		/**
-		 * How long they stand, seconds.
-		 */
-		constexpr double SmokeColumnsSeconds = 8.0;
 
 		/**
 		 * The beat the confetti flies on, the show's peak: the drop's. The act that
 		 * follows is the brightest there is, and a piece shows where light meets it.
 		 */
 		constexpr int32 ConfettiBeat = 3 * BeatsPerAct;
-
-		/**
-		 * How long its cue runs, seconds: the cannons are armed for it and no longer.
-		 */
-		constexpr double ConfettiSeconds = 1.0;
-
-		/**
-		 * How many pieces the twelve cannons throw together: 10 kg of tissue and film.
-		 */
-		constexpr int32 ConfettiPieces = 500000;
 
 		/**
 		 * Whether an act's phrases open with a burst of flames.
@@ -139,42 +90,24 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * A cue that runs from a start for a duration, as it stands at a show time.
-		 */
-		FEffectCue EffectAt(const double Seconds, const double StartSeconds, const double DurationSeconds)
-		{
-			const double Elapsed = Seconds - StartSeconds;
-
-			return FEffectCue{Elapsed >= 0.0 && Elapsed < DurationSeconds, StartSeconds, DurationSeconds, Elapsed};
-		}
-
-		/**
-		 * A cue the act does not fire: it keeps the length it runs for in the acts that do, for a desk that fires it.
-		 */
-		FEffectCue Unfired(const double DurationSeconds)
-		{
-			return FEffectCue{.DurationSeconds = DurationSeconds, .Elapsed = -1.0};
-		}
-
-		/**
 		 * The special effects the score fires at a moment, with the devices' channels they program.
 		 */
 		FEffectsState EffectsAt(const FShowClock& Clock)
 		{
-			FEffectsState Effects{.Flames = Unfired(FlameSeconds), .Sparks = Unfired(SparkSeconds), .Jets = Unfired(JetSeconds)};
+			FEffectsState Effects = EffectCues::Unfired();
 			uint8 BlastJets = 0;
 
 			if (IsFlameAct(Clock.Act))
 			{
 				const double PhraseStart = Clock.Phrase * BeatsPerPhrase * 60.0 / Tempo;
-				Effects.Flames = EffectAt(Clock.Seconds, PhraseStart, FlameSeconds);
-				Effects.Sparks = EffectAt(Clock.Seconds, PhraseStart, SparkSeconds);
-				Effects.FlameLevel = FlameLevelAt(Effects.Flames.Elapsed);
+				Effects.Flames = EffectCues::FiredAt(Effects.Flames, Clock.Seconds, PhraseStart);
+				Effects.Sparks = EffectCues::FiredAt(Effects.Sparks, Clock.Seconds, PhraseStart);
+				Effects.FlameLevel = EffectCues::FlameLevelOf(Effects);
 			}
 
 			if (IsFinaleAct(Clock.Act))
 			{
-				Effects.Jets = EffectAt(Clock.Seconds, FMath::Floor(Clock.Seconds / JetPeriodSeconds) * JetPeriodSeconds, JetSeconds);
+				Effects.Jets = EffectCues::FiredAt(Effects.Jets, Clock.Seconds, FMath::Floor(Clock.Seconds / JetPeriodSeconds) * JetPeriodSeconds);
 
 				for (int32 Jet = 0; Jet < JetCount; ++Jet)
 				{
@@ -189,10 +122,9 @@ namespace Perihelion::Score
 			}
 
 			// The machines need a minute to come back to heat, so each plays one burst a show.
-			Effects.SmokeBed = EffectAt(Clock.Seconds, SmokeBedBeat * 60.0 / Tempo, SmokeBedSeconds);
-			Effects.SmokeColumns = EffectAt(Clock.Seconds, SmokeColumnsBeat * 60.0 / Tempo, SmokeColumnsSeconds);
-			Effects.Confetti = EffectAt(Clock.Seconds, ConfettiBeat * 60.0 / Tempo, ConfettiSeconds);
-			Effects.ConfettiPieces = ConfettiPieces;
+			Effects.SmokeBed = EffectCues::FiredAt(Effects.SmokeBed, Clock.Seconds, SmokeBedBeat * 60.0 / Tempo);
+			Effects.SmokeColumns = EffectCues::FiredAt(Effects.SmokeColumns, Clock.Seconds, SmokeColumnsBeat * 60.0 / Tempo);
+			Effects.Confetti = EffectCues::FiredAt(Effects.Confetti, Clock.Seconds, ConfettiBeat * 60.0 / Tempo);
 			Effects.Devices = EffectDevices::Program(Effects, BlastJets);
 
 			return Effects;
@@ -323,11 +255,6 @@ namespace Perihelion::Score
 		static const TStaticArray<FAnswerCue, 12> Answers = MakeAnswerCues();
 
 		return MakeArrayView(Answers.GetData(), Answers.Num());
-	}
-
-	double FlameLevelAt(const double Elapsed)
-	{
-		return Envelope::Fade(Elapsed, 0.0, FlameRiseSeconds) * (1.0 - Envelope::Fade(Elapsed, FlameFadeStartSeconds, FlameFadeEndSeconds));
 	}
 
 	FShowClock ClockAt(const double Seconds)

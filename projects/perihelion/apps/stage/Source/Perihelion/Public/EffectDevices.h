@@ -85,6 +85,13 @@ namespace Perihelion::EffectDevices
 		double LiquidKilogramsPerSecond = 0.0;
 
 		/**
+		 * The liquid in the cylinder that feeds it, kilograms, which one blast can empty. An estimate: the makers
+		 * name no size, and a 50 lb dip-tube cylinder is a common one
+		 * (`projects/perihelion/docs/research/effect-devices.md`).
+		 */
+		double CylinderKilograms = 0.0;
+
+		/**
 		 * The share of the liquid that freezes to snow as it flashes to the air's pressure.
 		 */
 		double SnowShare = 0.0;
@@ -126,6 +133,7 @@ namespace Perihelion::EffectDevices
 		.StalledRadiusMetres = 0.55,
 		.HangingSpreadSpeed = 0.5,
 		.LiquidKilogramsPerSecond = 0.5,
+		.CylinderKilograms = 22.5,
 		.SnowShare = 0.29,
 		.SnowExtinctionSquareMetresPerKilogram = 192.0,
 		.MixingSeconds = 0.35,
@@ -218,6 +226,11 @@ namespace Perihelion::EffectDevices
 		double MinimumBurnSeconds = 0.0;
 
 		/**
+		 * The longest shot a desk gives the unit, seconds.
+		 */
+		double LongestShotSeconds = 0.0;
+
+		/**
 		 * The glowing soot's temperature where the body burns hottest, and at the tips as the flame breaks up, kelvin.
 		 */
 		double SootKelvin = 0.0;
@@ -280,6 +293,7 @@ namespace Perihelion::EffectDevices
 		.SlowestLaunchShare = 0.72,
 		.BurningShare = 0.45,
 		.MinimumBurnSeconds = 0.1,
+		.LongestShotSeconds = 1.0,
 		.SootKelvin = 1650.0,
 		.TipKelvin = 1400.0,
 		.EdgeKelvinDrop = 300.0,
@@ -332,9 +346,14 @@ namespace Perihelion::EffectDevices
 		double MaximumHeightMetres = 0.0;
 
 		/**
-		 * The granules burnt at the highest throw, grams a second: a 200 g bag in 10 minutes.
+		 * The granules burnt at the highest throw, grams a second: a bag in 10 minutes.
 		 */
 		double FeedGramsPerSecond = 0.0;
+
+		/**
+		 * The granules in the bag that fills it, grams.
+		 */
+		double BagGrams = 0.0;
 
 		/**
 		 * How fast the air slows a granule, per second: its terminal speed is gravity over this.
@@ -408,6 +427,7 @@ namespace Perihelion::EffectDevices
 		.MinimumHeightMetres = 2.0,
 		.MaximumHeightMetres = 5.0,
 		.FeedGramsPerSecond = 200.0 / 600.0,
+		.BagGrams = 200.0,
 		.Drag = 1.7,
 		.GlowSeconds = 1.2,
 		.ShortestGlowShare = 0.5,
@@ -501,6 +521,12 @@ namespace Perihelion::EffectDevices
 	PERIHELION_API FFlameBurn FlameAt(const FFlameUnitState& Unit);
 
 	/**
+	 * How high a flame unit's flame stands at its full, metres. At a lower level it burns less gas, and
+	 * so stands lower: as high as the flame whose heat, and with it its light, is that share of the full.
+	 */
+	PERIHELION_API double FlameHeightOf(const FFlameUnitState& Unit);
+
+	/**
 	 * The propane a flame unit burns a second for its flame to stand at a
 	 * height, grams: Heskestad's flame height solved for the heat it releases.
 	 */
@@ -561,6 +587,16 @@ namespace Perihelion::EffectDevices
 	PERIHELION_API double SparksVisibleSeconds(const FDeviceShot& Shot);
 
 	/**
+	 * The light of a flame unit's flame at its shot's moment, a share of its full.
+	 */
+	PERIHELION_API double FlameLightAt(const FFlameUnitState& Unit);
+
+	/**
+	 * How long a flame rises on from its shot's moment until it is at its highest, seconds; 0 once it has risen.
+	 */
+	PERIHELION_API double FlameRisesFor(const FFlameUnitState& Unit);
+
+	/**
 	 * Whether a shot still shows something at its moment, as long
 	 * after it as it shows (`Co2VisibleSeconds` and its siblings).
 	 */
@@ -597,13 +633,30 @@ namespace Perihelion::EffectDevices
 	PERIHELION_API bool IsSameShot(const FDeviceShot& Shot, const FDeviceShot& Other);
 
 	/**
-	 * The built-in show's program for the devices, from the score's cues: the jets of the blast (`BlastJets`, bit j for
-	 * jet j) blast 2 s of every blast, every flame unit fires 0.55 s at a flame burst (the fireball of the design,
-	 * rising in .19 s and dying by 1.06 s), every spark machine throws 0.5 s at full height with it, and the smoke
-	 * machines run as long as their cue does. A device is armed while its cue runs; its last shot stays its last shot
-	 * after the cue ends, so what it threw keeps flying and fading.
+	 * Programs the devices of one effect from its cue, and leaves the others as they are: the jets
+	 * of the blast (`BlastJets`, bit j for jet j), every flame unit, every spark machine at full
+	 * height, the smoke machines of the columns or of the bed, or the cannons. A device is armed
+	 * while its cue runs, its valve open for the cue's time (`FEffectCue::ValveSeconds`); its last
+	 * shot stays its last shot after the cue ends, so what it threw keeps flying and fading.
+	 */
+	PERIHELION_API void Program(EEffect Effect, const FEffectsState& Cues, uint8 BlastJets, FEffectDevicesState& Devices);
+
+	/**
+	 * The devices with every effect programmed.
 	 */
 	PERIHELION_API FEffectDevicesState Program(const FEffectsState& Cues, uint8 BlastJets);
+
+	/**
+	 * How long the devices of an effect can run in one shot, seconds; none for
+	 * the confetti cannons, which empty at once however long they are asked for.
+	 */
+	PERIHELION_API TOptional<double> LongestShotSeconds(EEffect Effect);
+
+	/**
+	 * How long the devices of an effect rest after a shot before they can fire the next, seconds:
+	 * the smoke machines until they are back to heat, and the others not at all.
+	 */
+	PERIHELION_API double RecoverySecondsOf(EEffect Effect);
 
 	/**
 	 * The Niagara systems and materials the Generator writes for the devices.

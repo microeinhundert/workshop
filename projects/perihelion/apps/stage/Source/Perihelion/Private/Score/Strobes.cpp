@@ -35,19 +35,25 @@ namespace Perihelion::Score
 		constexpr double ChaseTail = 0.25;
 
 		/**
-		 * The cues, in the order they are struck. The hits fall on the gap columns' accents, two more follow the drop's
-		 * first, and it alone has a tail, with the smoke and the confetti in the air.
+		 * The tail of a hit that the flames fire with, seconds: long enough that they have
+		 * risen as it is over, and do not light the hall a second time right after it.
+		 */
+		constexpr double FlamesTail = 0.2;
+
+		/**
+		 * The cues, in the order they are struck. The hits fall on the gap
+		 * columns' accents, and two more follow the drop's first.
 		 */
 		constexpr FFieldCue FieldCues[] = {
 			{.Beat = 84.0, .Kind = EFieldCue::AlongTheHall, .Light = 0.1, .TailSeconds = ChaseTail, .Beats = 4.0},
 			{.Beat = 88.0, .Kind = EFieldCue::AlongTheHall, .Light = 0.15, .TailSeconds = ChaseTail, .Beats = 2.0},
 			{.Beat = 90.0, .Kind = EFieldCue::AlongTheHall, .Light = 0.25, .TailSeconds = ChaseTail, .Beats = 2.0},
 			{.Beat = 92.0, .Kind = EFieldCue::Sparkle, .Light = 0.3, .Beats = 1.0},
-			{.Beat = 96.0, .TailSeconds = 0.2},
+			{.Beat = 96.0, .TailSeconds = FlamesTail},
 			{.Beat = 97.0},
 			{.Beat = 98.0},
 			{.Beat = 104.0, .Light = 0.8},
-			{.Beat = 112.0},
+			{.Beat = 112.0, .TailSeconds = FlamesTail},
 			{.Beat = 116.0, .Kind = EFieldCue::ToTheMiddle, .Light = 0.3, .TailSeconds = ChaseTail, .Beats = 2.0},
 			{.Beat = 120.0, .Light = 0.6},
 		};

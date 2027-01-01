@@ -72,6 +72,7 @@ namespace
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageFaceMap>, Faces)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint2>, Tiles)
 		SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, Stack)
+		SHADER_PARAMETER(float, Level)
 		SHADER_PARAMETER(int, Crossing)
 		SHADER_PARAMETER(float, Crossed)
 		SHADER_PARAMETER(float, Torn)
@@ -242,6 +243,7 @@ namespace
 			Parameters->Faces = Places.Faces;
 			Parameters->Tiles = Places.Tiles;
 			Parameters->Stack = DrawStack(GraphBuilder, Level, Places, Use.Layers);
+			Parameters->Level = Use.Level;
 			Parameters->Crossing = Use.Crossing;
 			Parameters->Crossed = Use.Crossed;
 			Parameters->Torn = Use.Tear.Torn;

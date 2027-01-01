@@ -478,6 +478,47 @@ namespace Perihelion
 	};
 
 	/**
+	 * The special effects, each with a cue of its own (`FEffectsState`).
+	 */
+	enum class EEffect : uint8
+	{
+		/**
+		 * The fireballs of the flame units.
+		 */
+		Flames,
+
+		/**
+		 * The fountains of cold sparks.
+		 */
+		Sparks,
+
+		/**
+		 * The blasts of the CO2 jets.
+		 */
+		Jets,
+
+		/**
+		 * The columns of smoke that the machines throw up.
+		 */
+		SmokeColumns,
+
+		/**
+		 * The bed of smoke that they lay over the stage.
+		 */
+		SmokeBed,
+
+		/**
+		 * The paper of the confetti cannons.
+		 */
+		Confetti,
+
+		/**
+		 * How many there are.
+		 */
+		Count
+	};
+
+	/**
 	 * One firing of a special effect, for a particle system to start and follow.
 	 */
 	struct FEffectCue
@@ -501,6 +542,12 @@ namespace Perihelion
 		 * The seconds since it fired, 0 to the duration while it runs and negative before it fires.
 		 */
 		double Elapsed = 0.0;
+
+		/**
+		 * How long its devices' valves stand open once it has fired, seconds: they are
+		 * armed for as long as it runs, so that what a valve let out can burn out.
+		 */
+		double ValveSeconds = 0.0;
 	};
 
 	/**
@@ -606,6 +653,11 @@ namespace Perihelion
 		 * Whether the big-flame valve adds the aerosol's liquid fuel to the gas, for the personality's taller flame.
 		 */
 		bool bIsBigFlame = false;
+
+		/**
+		 * How much of its full light the flame gives, 0 to 1, which its gas is turned down for.
+		 */
+		double Level = 1.0;
 	};
 
 	/**
@@ -738,6 +790,12 @@ namespace Perihelion
 		 * burst, out between .54 and 1.06 s; it lights the stage.
 		 */
 		double FlameLevel = 0.0;
+
+		/**
+		 * The brightness the fireballs keep while the flames' valves stand
+		 * open, 0 to 1; none where they rise and fall with the burst.
+		 */
+		TOptional<double> KeptFlameLevel;
 
 		/**
 		 * The CO2 jets' blast: 4.4 s of every 7.5 s through acts 4 and 5.
@@ -1304,7 +1362,8 @@ namespace Perihelion
 		double SpreadAcross = 0.0;
 
 		/**
-		 * How long a beat of the two spreads lasts, seconds: at the tempo of the music that plays.
+		 * How long a beat of the two spreads lasts, seconds: at the tempo of the music
+		 * that plays, on average where that changes before this strobe has its turn.
 		 */
 		double BeatSeconds = 0.0;
 

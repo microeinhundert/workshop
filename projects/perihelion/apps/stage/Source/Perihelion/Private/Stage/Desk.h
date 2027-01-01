@@ -447,16 +447,17 @@ namespace Perihelion
 		double BeatNow() const;
 
 		/**
-		 * The moment at the start of the mechanics' current step, where a step takes its targets: the show's own step
-		 * nearest it while the show moves, and the moment the desk is at otherwise.
+		 * The moment at the start of the mechanics' current step, where a step takes
+		 * its targets: the show's own step nearest it while the show moves, as far
+		 * back into the dark where that is, and the moment the desk is at otherwise.
 		 */
 		FShowMoment StepMoment() const;
 
 		/**
 		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment and at a
-		 * reading of the devices' clock: what playback and the programmer ask of them.
+		 * reading of the devices' clock: what playback and the programmer ask of them while the trusses hang at `Hung`.
 		 */
-		void TargetAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds);
+		void TargetAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds, const FHoistMechanics::FHeights& Hung);
 
 		/**
 		 * Takes the same from a frame of what playback and the programmer ask.
@@ -465,16 +466,16 @@ namespace Perihelion
 
 		/**
 		 * What playback and the programmer ask of the stage at a moment and at a reading of the
-		 * devices' clock. It writes nothing but `Picture`, the light of the screens
+		 * devices' clock, while the trusses hang at `Hung`. It writes nothing but `Picture`, the light of the screens
 		 * the caller keeps, so several threads may ask for frames at once, each with its own.
 		 */
-		FShowFrame AskedAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds, FMeasuredPicture& Picture) const;
+		FShowFrame AskedAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds, const FHoistMechanics::FHeights& Hung, FMeasuredPicture& Picture) const;
 
 		/**
 		 * The same with the heads and the screens as playback has them,
 		 * and without the screens' light (`FProgrammer::FrameUnderHeads`).
 		 */
-		FShowFrame UnderHeadsAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds) const;
+		FShowFrame UnderHeadsAt(const FShowMoment& Moment, FDeviceSeconds DeviceSeconds, const FHoistMechanics::FHeights& Hung) const;
 
 		/**
 		 * Has the room's lights play the step that ends on a reading
@@ -517,6 +518,13 @@ namespace Perihelion
 		 * steps of the show. A show that is over has them settled at its end.
 		 */
 		void PreRoll();
+
+		/**
+		 * The hoists as playing up to some steps of the show leaves them, one after
+		 * the other and counted from its start, for a jump to a moment. They run up
+		 * from far enough back that it makes no difference where they hung before.
+		 */
+		TArray<FHoistMechanics> HoistsUpTo(const FShowMoment& Moment, int32 First, int32 Last) const;
 
 		/**
 		 * Hands the effect devices' memories the devices as the show has them at the transport's moment. Where the
@@ -609,9 +617,14 @@ namespace Perihelion
 
 		/**
 		 * The light of the screens at each step of the last run-up (`PreRoll`): a command to a frozen stage runs up to
-		 * the same moment again, and mostly leaves the pictures as they are.
+		 * the same moment again, a changed Score to one close by, and mostly either leaves the pictures as they are.
 		 */
 		TArray<FMeasuredPicture> RunUpPictures;
+
+		/**
+		 * The step of the show the first of those is of.
+		 */
+		int32 RunUpFirst = 0;
 
 		/**
 		 * Every light that can flash the room, behind the limit on flicker.

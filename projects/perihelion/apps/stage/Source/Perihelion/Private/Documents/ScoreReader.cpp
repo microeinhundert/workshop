@@ -2,14 +2,26 @@
 
 #include <atomic>
 
+#include "Algo/Accumulate.h"
 #include "Algo/AllOf.h"
+#include "Algo/AnyOf.h"
+#include "Algo/Transform.h"
 
+#include "EffectDevices.h"
 #include "PerihelionColorPreset.h"
 #include "PerihelionFixture.h"
+#include "PerihelionLaser.h"
+#include "PerihelionPixelLine.h"
+#include "PerihelionScreenCrossingKind.h"
 #include "PerihelionScreenDrawings.h"
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUse.h"
+#include "PerihelionStrobe.h"
+#include "PerihelionTruss.h"
 
+#include "Clips/PreparedRig.h"
+#include "Clips/ScreenLanes.h"
+#include "Clips/ScreenLanesBudget.h"
 #include "Documents/DocumentShapes.h"
 #include "Documents/JsonLists.h"
 #include "Documents/KnownClips.h"
@@ -19,6 +31,8 @@
 #include "Stage/CommandFields.h"
 #include "Stage/CommandRules.h"
 #include "Stage/DrawingQueue.h"
+#include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackCost.h"
 #include "Stage/StoredPresets.h"
 
 namespace Perihelion::ScoreReader
@@ -57,9 +71,9 @@ namespace Perihelion::ScoreReader
 		};
 
 		/**
-		 * What a Score brings under names for its heads, made ready.
+		 * What a Score brings under names for its rig, made ready.
 		 */
-		struct FReadyHeads
+		struct FReadyNames
 		{
 			/**
 			 * The stored positions.
@@ -67,9 +81,9 @@ namespace Perihelion::ScoreReader
 			TMap<FString, TSharedRef<const FPreparedHeads>> Positions;
 
 			/**
-			 * The heads of the Looks; none for one that sets none.
+			 * The Looks.
 			 */
-			TMap<FString, TSharedRef<const FPreparedHeads>> Looks;
+			TMap<FString, FPreparedRig> Looks;
 		};
 
 		/**
@@ -83,9 +97,9 @@ namespace Perihelion::ScoreReader
 			FString Lane;
 
 			/**
-			 * Its heads, made ready; null for one that plays none.
+			 * What it sets on the rig, made ready.
 			 */
-			TSharedPtr<const FPreparedHeads> Heads;
+			FPreparedRig Rig;
 		};
 
 		/**
@@ -362,20 +376,95 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * What a Score brings under names for its heads.
+		 * Some entries as the desk would take them.
 		 */
-		FReadyHeads ReadyIn(const FJsonObject& Score)
+		template <typename EntryType> TArray<EntryType> EntriesIn(const TConstArrayView<TSharedPtr<FJsonValue>> Entries)
 		{
-			FReadyHeads Ready;
+			TArray<EntryType> Read;
+			Algo::Transform(Entries, Read, [](const TSharedPtr<FJsonValue>& Entry) {
+				return CommandFields::Read<EntryType>(*Entry->AsObject());
+			});
+
+			return Read;
+		}
+
+		/**
+		 * The pictures of some entries, made ready.
+		 */
+		TSharedRef<const FPreparedScreens> ScreensOf(const TConstArrayView<TSharedPtr<FJsonValue>> Entries, const FBrought& Brought)
+		{
+			TArray<FPreparedPicture> Pictures;
+
+			for (FPerihelionScreenUse& Use : EntriesIn<FPerihelionScreenUse>(Entries))
+			{
+				const TArray<FPerihelionScreenLayer> Stack = Brought.Screens.StackOf(Use);
+				const int32 Cost = Algo::Accumulate(ScreenStackCost::PicturesOf(Stack, Use, Brought.Drawings), 0);
+				Pictures.Add({.Laid = FLaidPicture(MoveTemp(Use), Stack), .Cost = Cost});
+			}
+
+			return MakeShared<const FPreparedScreens>(MoveTemp(Pictures));
+		}
+
+		/**
+		 * What a Clip or a Look sets on the rig, made ready, where it is told which entries that has for a part of it.
+		 */
+		FPreparedRig RigOf(const TFunctionRef<TConstArrayView<TSharedPtr<FJsonValue>>(const TCHAR* Part)>& EntriesFor, const TMap<FString, TSharedRef<const FPreparedHeads>>& Positions, const FBrought& Brought)
+		{
+			FPreparedRig Rig;
+
+			if (const auto Heads = EntriesFor(TEXT("Fixtures")); !Heads.IsEmpty())
+			{
+				Rig.Heads = PreparedOf(Heads, Positions);
+			}
+
+			if (const auto Lasers = EntriesFor(TEXT("Lasers")); !Lasers.IsEmpty())
+			{
+				Rig.Lasers = MakeShared<const FPreparedLasers>(EntriesIn<FPerihelionLaser>(Lasers));
+			}
+
+			if (const auto Strobes = EntriesFor(TEXT("Strobes")); !Strobes.IsEmpty())
+			{
+				Rig.Strobes = MakeShared<const FPreparedStrobes>(EntriesIn<FPerihelionStrobe>(Strobes));
+			}
+
+			if (const auto Lines = EntriesFor(TEXT("PixelLines")); !Lines.IsEmpty())
+			{
+				Rig.PixelTubes = MakeShared<const FPreparedPixelTubes>(EntriesIn<FPerihelionPixelLine>(Lines));
+			}
+
+			const auto Rails = EntriesFor(TEXT("Rails"));
+
+			if (const auto Flown = EntriesFor(TEXT("Flown")); !Rails.IsEmpty() || !Flown.IsEmpty())
+			{
+				Rig.Trusses = MakeShared<const FPreparedTrusses>(EntriesIn<FPerihelionTruss>(Rails), EntriesIn<FPerihelionTruss>(Flown));
+			}
+
+			if (const auto Screens = EntriesFor(TEXT("Screens")); !Screens.IsEmpty())
+			{
+				Rig.Screens = ScreensOf(Screens, Brought);
+			}
+
+			return Rig;
+		}
+
+		/**
+		 * What a Score brings under names for its rig.
+		 */
+		FReadyNames ReadyIn(const FJsonObject& Score, const FBrought& Brought)
+		{
+			FReadyNames Ready;
 
 			for (const TSharedPtr<FJsonValue>& Position : JsonLists::In(Score, TEXT("Positions")))
 			{
 				Ready.Positions.Add(Position->AsObject()->GetStringField(TEXT("Name")), PreparedOf(JsonLists::In(*Position->AsObject(), TEXT("Entries")), {}));
 			}
 
-			for (const TSharedPtr<FJsonValue>& Look : JsonLists::In(Score, TEXT("Looks")))
+			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Looks")))
 			{
-				Ready.Looks.Add(Look->AsObject()->GetStringField(TEXT("Name")), PreparedOf(JsonLists::In(*Look->AsObject(), TEXT("Fixtures")), Ready.Positions));
+				const FJsonObject& Look = *Each->AsObject();
+				Ready.Looks.Add(Look.GetStringField(TEXT("Name")), RigOf([&Look](const TCHAR* const Part) {
+					return JsonLists::In(Look, Part);
+				}, Ready.Positions, Brought));
 			}
 
 			return Ready;
@@ -413,6 +502,20 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
+		 * When a Clip plays. A kind of Clip that has no fade, no clock of its
+		 * own or no reaction leaves that out.
+		 */
+		FClipTiming TimingOf(const FJsonObject& Clip)
+		{
+			FClipTiming Timing{.StartBeat = Clip.GetNumberField(TEXT("StartBeat")), .LengthBeats = Clip.GetNumberField(TEXT("LengthBeats")), .Reaction = ReactionOf(Clip)};
+			Clip.TryGetNumberField(TEXT("FadeInBeats"), Timing.FadeInBeats);
+			Clip.TryGetNumberField(TEXT("FadeOutBeats"), Timing.FadeOutBeats);
+			Clip.TryGetNumberField(TEXT("OffsetBeats"), Timing.OffsetBeats);
+
+			return Timing;
+		}
+
+		/**
 		 * The Clips of a Score that were found right in the one before, in a Lane that plays the same.
 		 */
 		TSet<const FJsonObject*> KnownIn(const FJsonObject& Score, const FKeptClips& Kept)
@@ -444,9 +547,9 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * The Clips of a Score that nothing is wrong with, those that play heads made ready.
+		 * The Clips of a Score that nothing is wrong with, made ready.
 		 */
-		FKeptClips ClipsIn(const FJsonObject& Score, const FReadyHeads& Ready, const TSet<const FJsonObject*>& KnownRight, const FKeptClips& Kept)
+		FKeptClips ClipsIn(const FJsonObject& Score, const FReadyNames& Ready, const FBrought& Brought, const TSet<const FJsonObject*>& KnownRight, const FKeptClips& Kept)
 		{
 			FKeptClips Clips;
 
@@ -466,16 +569,13 @@ namespace Perihelion::ScoreReader
 						continue;
 					}
 
-					FKeptClip& Fresh = Clips.Add(Object, {.Lane = Played});
-
-					if (Kind == TEXT("Looks"))
-					{
-						Fresh.Heads = Ready.Looks[Object->GetStringField(TEXT("Look"))];
-					}
-					else if (Kind == TEXT("Fixtures"))
-					{
-						Fresh.Heads = PreparedOf(JsonLists::In(*Object, TEXT("Entries")), Ready.Positions);
-					}
+					/**
+					 * Its entries where they are for a part of the rig.
+					 */
+					const auto EntriesFor = [&Kind, Object](const TCHAR* const Part) {
+						return Kind == Part ? JsonLists::In(*Object, TEXT("Entries")) : TConstArrayView<TSharedPtr<FJsonValue>>();
+					};
+					Clips.Add(Object, {.Lane = Played, .Rig = Kind == TEXT("Looks") ? Ready.Looks[Object->GetStringField(TEXT("Look"))] : RigOf(EntriesFor, Ready.Positions, Brought)});
 				}
 			}
 
@@ -483,72 +583,277 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * The Lanes of a Score that play heads, whose Clips are made ready.
+		 * Adds what a Lane plays on one part of the rig to the Lanes of that, by when its Clips
+		 * play and what each of them sets; not where none of them sets anything there.
 		 */
-		TArray<FHeadLane> HeadLanesIn(const FJsonObject& Score, const FKeptClips& Ready)
+		template <typename PartType> void AddLane(const TConstArrayView<FClipTiming> Timings, const TConstArrayView<const FPreparedRig*> Rigs, const TSharedPtr<const typename PartType::FPrepared> FPreparedRig::* const Part, TArray<TRigLane<PartType>>& Lanes)
 		{
-			TArray<FHeadLane> Lanes;
-
-			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Lanes")))
+			if (!Algo::AnyOf(Rigs, [Part](const FPreparedRig* const Rig) {
+				return (Rig->*Part).IsValid();
+			}))
 			{
-				const FJsonObject& Lane = *Each->AsObject();
-				const FString Kind = Lane.GetStringField(TEXT("Kind"));
-
-				if (Kind != TEXT("Looks") && Kind != TEXT("Fixtures"))
-				{
-					continue;
-				}
-
-				FHeadLane& Clips = Lanes.AddDefaulted_GetRef();
-
-				for (const TSharedPtr<FJsonValue>& Played : JsonLists::In(Lane, TEXT("Clips")))
-				{
-					const FJsonObject& Clip = *Played->AsObject();
-					double OffsetBeats = 0.0;
-					Clip.TryGetNumberField(TEXT("OffsetBeats"), OffsetBeats);
-
-					Clips.Add({
-						.StartBeat = Clip.GetNumberField(TEXT("StartBeat")),
-						.LengthBeats = Clip.GetNumberField(TEXT("LengthBeats")),
-						.FadeInBeats = Clip.GetNumberField(TEXT("FadeInBeats")),
-						.FadeOutBeats = Clip.GetNumberField(TEXT("FadeOutBeats")),
-						.OffsetBeats = OffsetBeats,
-						.Reaction = ReactionOf(Clip),
-						.Heads = Ready[&Clip].Heads,
-					});
-				}
+				return;
 			}
 
-			return Lanes;
+			TRigLane<PartType>& Lane = Lanes.AddDefaulted_GetRef();
+
+			for (int32 Clip = 0; Clip < Timings.Num(); ++Clip)
+			{
+				Lane.Add({.Timing = Timings[Clip], .Sets = Rigs[Clip]->*Part});
+			}
 		}
 
 		/**
-		 * The beats the bursts of the flames start on.
+		 * Whether a Lane plays the Screens, whose Clips set this on the rig.
 		 */
-		TArray<double> FlameBeats(const FJsonObject& Score)
+		bool DoesPlayScreens(const TConstArrayView<const FPreparedRig*> Rigs)
 		{
-			TArray<double> Beats;
+			return Algo::AnyOf(Rigs, [](const FPreparedRig* const Rig) {
+				return Rig->Screens.IsValid();
+			});
+		}
 
+		/**
+		 * How the pictures of a Clip come in (**look-crossing**).
+		 */
+		EScreenCrossing CrossingOf(const FJsonObject& Clip)
+		{
+			FString Kind;
+
+			return Clip.TryGetStringField(TEXT("Crossing"), Kind) ? static_cast<EScreenCrossing>(StaticEnum<EPerihelionScreenCrossingKind>()->GetValueByNameString(Kind)) : EScreenCrossing::Cross;
+		}
+
+		/**
+		 * Takes the Lanes of a Score, whose Clips are made ready.
+		 */
+		void TakeLanes(const FJsonObject& Score, const FKeptClips& Ready, FScoreDocument& Played)
+		{
 			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
 			{
-				if (Lane->AsObject()->GetStringField(TEXT("Kind")) != TEXT("Flames"))
+				TArray<FClipTiming> Timings;
+				TArray<const FPreparedRig*> Rigs;
+
+				for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				{
+					const FJsonObject& Clip = *Each->AsObject();
+					Timings.Add(TimingOf(Clip));
+					Rigs.Add(&Ready[&Clip].Rig);
+				}
+
+				AddLane(Timings, Rigs, &FPreparedRig::Heads, Played.Heads);
+				AddLane(Timings, Rigs, &FPreparedRig::Lasers, Played.Lasers);
+				AddLane(Timings, Rigs, &FPreparedRig::Strobes, Played.Strobes);
+				AddLane(Timings, Rigs, &FPreparedRig::PixelTubes, Played.PixelTubes);
+				AddLane(Timings, Rigs, &FPreparedRig::Trusses, Played.Trusses);
+
+				if (!DoesPlayScreens(Rigs))
 				{
 					continue;
 				}
 
-				for (const TSharedPtr<FJsonValue>& Clip : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				FScreenLane& Screens = Played.Screens.AddDefaulted_GetRef();
+				const TConstArrayView<TSharedPtr<FJsonValue>> Clips = JsonLists::In(*Lane->AsObject(), TEXT("Clips"));
+
+				for (int32 Clip = 0; Clip < Clips.Num(); ++Clip)
 				{
-					Beats.Add(Clip->AsObject()->GetNumberField(TEXT("StartBeat")));
+					Screens.Add({.Timing = Timings[Clip], .Crossing = CrossingOf(*Clips[Clip]->AsObject()), .Sets = Rigs[Clip]->Screens});
+				}
+			}
+		}
+
+		/**
+		 * Why the pictures of several Clips are too many together on a panel, of a Score whose Clips are each right.
+		 */
+		TOptional<FRefusal> RefusalOfPictures(const FJsonObject& Score, const FKeptClips& Ready, const TConstArrayView<FScreenLane> Screens)
+		{
+			const TOptional<ScreenLanesBudget::FExcess> Excess = ScreenLanesBudget::ExcessIn(FScreenLanes(Screens));
+
+			if (!Excess)
+			{
+				return {};
+			}
+
+			TArray<FString> Lanes;
+			const TConstArrayView<TSharedPtr<FJsonValue>> Given = JsonLists::In(Score, TEXT("Lanes"));
+
+			for (int32 Lane = 0; Lane < Given.Num(); ++Lane)
+			{
+				if (Algo::AnyOf(JsonLists::In(*Given[Lane]->AsObject(), TEXT("Clips")), [&Ready](const TSharedPtr<FJsonValue>& Clip) {
+					return Ready[Clip->AsObject().Get()].Rig.Screens.IsValid();
+				}))
+				{
+					Lanes.Add(FString::Printf(TEXT("Lanes[%d]"), Lane));
 				}
 			}
 
-			return Beats;
+			TArray<FString> Together;
+
+			for (const FShownPicture& Picture : Excess->Pictures)
+			{
+				Together.AddUnique(FString::Printf(TEXT("%s.Clips[%d]"), *Lanes[Picture.Lane], Picture.Clip));
+			}
+
+			const FString Above = Together.Pop();
+
+			return OpenedDocument::Breaking(TEXT("picture-budget"), Above,
+				FString::Printf(TEXT(" draws %d pictures a texel together with %s on a panel from beat %g on; what shows on a panel at once draws %d at most. "
+									 "Have one end before the other starts, give it other panels, or take a layer or an effect out of one"),
+					Excess->Cost, *FString::Join(Together, TEXT(" and ")), Excess->Beat, ScreenLimits::MostPictures));
+		}
+
+		/**
+		 * How the device of a place in an effect ran last, in seconds of the music.
+		 */
+		struct FDeviceRun
+		{
+			/**
+			 * When it started.
+			 */
+			double Start = -UE_DOUBLE_BIG_NUMBER;
+
+			/**
+			 * When it stopped.
+			 */
+			double End = -UE_DOUBLE_BIG_NUMBER;
+		};
+
+		/**
+		 * An anchor is written to the thousandth of a second, so spans between them are only this exact, seconds.
+		 */
+		constexpr double AnchorRounding = 0.002;
+
+		/**
+		 * How the devices that a Clip fires run with it.
+		 */
+		struct FShot
+		{
+			/**
+			 * When the one that has run the longest started, seconds of the music: the Clip's end where it fires none.
+			 */
+			double Since = 0.0;
+
+			/**
+			 * The shortest that one which starts anew has rested, seconds.
+			 */
+			double Rested = UE_DOUBLE_BIG_NUMBER;
+		};
+
+		/**
+		 * Runs the devices that a Clip fires from one second of the music to another, bit j of
+		 * the mask for place j. One that the Clip follows on from without a pause runs on.
+		 */
+		FShot Fire(const TArrayView<FDeviceRun> Runs, const uint8 Fired, const double Start, const double End)
+		{
+			FShot Shot{.Since = End};
+
+			for (int32 Place = 0; Place < Runs.Num(); ++Place)
+			{
+				FDeviceRun& Run = Runs[Place];
+
+				if ((Fired & (1U << Place)) == 0U)
+				{
+					continue;
+				}
+
+				const bool bRunsOn = Start - Run.End <= AnchorRounding;
+				Shot.Rested = FMath::Min(Shot.Rested, bRunsOn ? UE_DOUBLE_BIG_NUMBER : Start - Run.End);
+				Run = {.Start = bRunsOn ? Run.Start : Start, .End = End};
+				Shot.Since = FMath::Min(Shot.Since, Run.Start);
+			}
+
+			return Shot;
+		}
+
+		/**
+		 * Why the devices of an effect cannot run as its Clips have them at the tempo of the music: for
+		 * longer than they can at once, Clips that touch taken together, or again before they have recovered.
+		 * Every Clip is asked for it, one that was right before too: the music under it may have changed.
+		 */
+		TOptional<FRefusal> RefusalOfShots(const FJsonObject& Score, const FMeasuredMusic& Music)
+		{
+			return RefusalAmong(Score, FString(), TEXT("Lanes"), [&Music](const FJsonObject& Lane, const FString& Path) {
+				const TOptional<EEffect> Effect = ScoreRules::EffectOf(Lane);
+				const TOptional<double> Longest = Effect ? EffectDevices::LongestShotSeconds(*Effect) : TOptional<double>();
+
+				if (!Longest)
+				{
+					return TOptional<FRefusal>();
+				}
+
+				const double Recovery = EffectDevices::RecoverySecondsOf(*Effect);
+				const FString Kind = Lane.GetStringField(TEXT("Kind"));
+				// A Clip fires all the devices of its effect, but for the jets, which it picks.
+				TStaticArray<FDeviceRun, JetCount> Runs;
+
+				return RefusalAmong(Lane, Path, TEXT("Clips"), [&Kind, &Music, &Longest, &Runs, Recovery](const FJsonObject& Clip, const FString& ClipPath) {
+					const double StartBeat = Clip.GetNumberField(TEXT("StartBeat"));
+					const double Start = Music.TrackSecondsAt(StartBeat);
+					const double End = Music.TrackSecondsAt(StartBeat + Clip.GetNumberField(TEXT("LengthBeats")));
+					uint8 Fired = AllJets;
+					Clip.TryGetNumberField(TEXT("JetMask"), Fired);
+					const auto [Since, Rested] = Fire(Runs, Fired, Start, End);
+
+					if (const double Seconds = End - Since; Seconds > *Longest + AnchorRounding)
+					{
+						const TCHAR* const Together = Since < Start ? TEXT(", with the Clips it follows on from,") : TEXT("");
+
+						return TOptional<FRefusal>(
+							OpenedDocument::Breaking(TEXT("stage-refuses"), ClipPath + TEXT(".LengthBeats"), FString::Printf(TEXT(" has the %s run for %.4g s%s at the tempo of the music, and they can for %.4g s at most"), *Kind, Seconds, Together, *Longest)));
+					}
+
+					if (Rested < Recovery - AnchorRounding)
+					{
+						return TOptional<FRefusal>(
+							OpenedDocument::Breaking(TEXT("stage-refuses"), ClipPath + TEXT(".StartBeat"), FString::Printf(TEXT(" has the %s run again %.4g s after they stopped, and they need %.4g s to heat up"), *Kind, Rested, Recovery)));
+					}
+
+					return TOptional<FRefusal>();
+				});
+			});
+		}
+
+		/**
+		 * What the Lanes of the effects fire.
+		 */
+		FEffectClips EffectsIn(const FJsonObject& Score)
+		{
+			FEffectClips Effects;
+
+			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
+			{
+				const TOptional<EEffect> Effect = ScoreRules::EffectOf(*Lane->AsObject());
+
+				if (!Effect)
+				{
+					continue;
+				}
+
+				for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				{
+					const FJsonObject& Given = *Each->AsObject();
+					FEffectClip& Clip = Effects[static_cast<int32>(*Effect)].Add_GetRef({.StartBeat = Given.GetNumberField(TEXT("StartBeat")), .LengthBeats = Given.GetNumberField(TEXT("LengthBeats"))});
+
+					if (double Level = 0.0; Given.TryGetNumberField(TEXT("FlameLevel"), Level))
+					{
+						Clip.FlameLevel = Level;
+					}
+
+					Given.TryGetNumberField(TEXT("JetMask"), Clip.JetMask);
+
+					if (int32 Pieces = 0; Given.TryGetNumberField(TEXT("ConfettiPieces"), Pieces))
+					{
+						Clip.ConfettiPieces = Pieces;
+					}
+				}
+			}
+
+			return Effects;
 		}
 
 		/**
 		 * An Act of a Score that starts on a beat (**drops**, **flames-cheered**).
 		 */
-		FMusicAct ActOf(const FJsonObject& Given, const int32 StartBeat, const TConstArrayView<double> Flames)
+		FMusicAct ActOf(const FJsonObject& Given, const int32 StartBeat, const TConstArrayView<FEffectClip> Flames)
 		{
 			FMusicAct Act;
 			Act.Beats = static_cast<int32>(Given.GetNumberField(TEXT("Beats")));
@@ -564,8 +869,9 @@ namespace Perihelion::ScoreReader
 				Act.DropLift = (*Drop)->GetNumberField(TEXT("Lift"));
 			}
 
-			for (const double Beat : Flames)
+			for (const FEffectClip& Burst : Flames)
 			{
+				const double Beat = Burst.StartBeat;
 				const int32 Phrase = FMath::RoundToInt32((Beat - StartBeat) / Act.PhraseBeats);
 				const int32 PhraseStart = Phrase * Act.PhraseBeats;
 
@@ -591,19 +897,20 @@ namespace Perihelion::ScoreReader
 		/**
 		 * What the stage plays of a Score that nothing is wrong with.
 		 */
-		FScoreDocument PlayedIn(const FJsonObject& Score, const FColorPresets& Colors, const FKeptClips& Clips)
+		FScoreDocument PlayedIn(const FJsonObject& Score, const FBrought& Brought, const FKeptClips& Clips)
 		{
 			FScoreDocument Played;
-			Played.Colors = Colors;
-			Played.HeadLanes = HeadLanesIn(Score, Clips);
-			const TArray<double> Flames = FlameBeats(Score);
+			Played.Colors = Brought.Colors;
+			Played.Drawings = Brought.Drawings;
+			TakeLanes(Score, Clips, Played);
+			Played.Effects = EffectsIn(Score);
 			int32 Beat = 0;
 
 			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Acts")))
 			{
 				const FJsonObject& Act = *Each->AsObject();
 				const FJsonObject& Palette = *Act.GetObjectField(TEXT("Palette"));
-				Played.Acts.Add(ActOf(Act, Beat, Flames));
+				Played.Acts.Add(ActOf(Act, Beat, Played.Effects[static_cast<int32>(EEffect::Flames)]));
 				Played.Palettes.Add({.Beat = static_cast<double>(Beat), .Palette = {.Primary = ColorIn(Palette, TEXT("Primary")), .Secondary = ColorIn(Palette, TEXT("Secondary"))}});
 				Beat += Played.Acts.Last().Beats;
 			}
@@ -650,7 +957,7 @@ namespace Perihelion::ScoreReader
 		/**
 		 * Its stored positions and Looks.
 		 */
-		FReadyHeads Ready;
+		FReadyNames Ready;
 
 		/**
 		 * Its Clips.
@@ -658,14 +965,14 @@ namespace Perihelion::ScoreReader
 		FKeptClips Clips;
 	};
 
-	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FString& Track)
+	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FMeasuredMusic& Music)
 	{
 		FKept Kept;
 
-		return Read(Bytes, Track, Kept);
+		return Read(Bytes, Music, Kept);
 	}
 
-	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FString& Track, FKept& Kept)
+	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FMeasuredMusic& Music, FKept& Kept)
 	{
 		const TSharedRef<FKeptScore> Next = MakeShared<FKeptScore>(Bytes);
 		const TValueOrError<TSharedRef<FJsonObject>, FRefusal> Document = OpenedDocument::Of(Bytes, MostBytes, DocumentShapes::ScoreVersion, {.Last = Kept ? &Kept->Text : nullptr, .This = &Next->Text});
@@ -702,20 +1009,30 @@ namespace Perihelion::ScoreReader
 		Refusal = Refusal ? Refusal : ScoreRules::RefusalOf(Score, KnownRight);
 		Refusal = Refusal ? Refusal : RefusalOfRig(Score, Presets, KnownRight);
 
-		if (const FString Written = Refusal ? FString() : Score.GetStringField(TEXT("Track")); !Refusal && Written != Track)
+		if (const FString Written = Refusal ? FString() : Score.GetStringField(TEXT("Track")); !Refusal && Written != Music.Track())
 		{
-			Refusal = OpenedDocument::Breaking(TEXT("same-track"), TEXT("Track"), FString::Printf(TEXT(" is %s, another Track than that of the music, %s"), *Written, *Track));
+			Refusal = OpenedDocument::Breaking(TEXT("same-track"), TEXT("Track"), FString::Printf(TEXT(" is %s, another Track than that of the music, %s"), *Written, *Music.Track()));
 		}
+
+		Refusal = Refusal ? Refusal : RefusalOfShots(Score, Music);
 
 		if (Refusal)
 		{
 			return MakeError(MoveTemp(*Refusal));
 		}
 
-		Next->Ready = bNamesTheSame ? Kept->Ready : ReadyIn(Score);
-		Next->Clips = ClipsIn(Score, Next->Ready, KnownRight, Kept ? Kept->Clips : FKeptClips());
+		Next->Ready = bNamesTheSame ? Kept->Ready : ReadyIn(Score, Brought);
+		Next->Clips = ClipsIn(Score, Next->Ready, Brought, KnownRight, Kept ? Kept->Clips : FKeptClips());
+		FScoreDocument Played = PlayedIn(Score, Brought, Next->Clips);
+		Refusal = RefusalOfPictures(Score, Next->Clips, Played.Screens);
+
+		if (Refusal)
+		{
+			return MakeError(MoveTemp(*Refusal));
+		}
+
 		Kept = Next;
 
-		return MakeValue(PlayedIn(Score, Brought.Colors, Next->Clips));
+		return MakeValue(MoveTemp(Played));
 	}
 }

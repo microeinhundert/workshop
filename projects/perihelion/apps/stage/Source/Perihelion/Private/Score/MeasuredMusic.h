@@ -188,6 +188,11 @@ namespace Perihelion
 		TConstArrayView<FStroke> StrokesOf(EOnset Kind) const;
 
 		/**
+		 * The anchor a beat counts from: the last before it, or the first.
+		 */
+		int32 AnchorAt(double Beat) const;
+
+		/**
 		 * How long a beat takes from an anchor on, seconds.
 		 */
 		double BeatSecondsFrom(int32 Anchor) const;

@@ -1,5 +1,6 @@
 #include "Stage/FlickerLimit.h"
 
+#include "Algo/AnyOf.h"
 #include "Algo/StableSort.h"
 
 namespace Perihelion
@@ -47,6 +48,11 @@ namespace Perihelion
 		for (int32 Index = 0; Index < Asked.Num(); ++Index)
 		{
 			Lights[Index] = LightOf(Sources[Index], Asked[Index]);
+
+			if (Asked[Index].Swell)
+			{
+				Lights[Index] = FMath::Min(Lights[Index], Sources[Index].Light);
+			}
 		}
 
 		// What is held back only takes light away, so what was let pass before stays so.
@@ -62,6 +68,8 @@ namespace Perihelion
 			}
 		}
 
+		bIsNew |= LayOnSwelling(Step, Asked);
+		Sums = Sum(Step, Asked);
 		Count += bIsNew ? 1 : 0;
 
 		for (FCounted& Of : Counted)
@@ -140,7 +148,8 @@ namespace Perihelion
 		{
 			double Beginning = Seconds;
 
-			if (Asked[Index].BeganAt && Lights[Index] > Sources[Index].Light)
+			// What swells began before it is bright enough for a flash, which so begins with the step that it is in.
+			if (Asked[Index].BeganAt && !Asked[Index].Swell && Lights[Index] > Sources[Index].Light)
 			{
 				const double SinceBegan = (Step.DeviceSeconds - *Asked[Index].BeganAt) / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
 				Beginning = Seconds - FMath::Clamp(SinceBegan, 0.0, Step.WorldSeconds);
@@ -158,6 +167,60 @@ namespace Perihelion
 		}
 
 		return Sums;
+	}
+
+	bool FFlickerLimit::LayOnSwelling(const FStep& Step, const TConstArrayView<FSource> Asked)
+	{
+		bool bAny = false;
+
+		for (int32 Index = 0; Index < Asked.Num(); ++Index)
+		{
+			if (!Asked[Index].Swell || Sources[Index].LeftOut)
+			{
+				continue;
+			}
+
+			const FSwell& Swell = *Asked[Index].Swell;
+			Lights[Index] = Asked[Index].Light;
+			const FSums Now = Sum(Step, Asked);
+
+			const bool bIsRefused = Algo::AnyOf(Counted, [this, &Step, &Now, &Swell, &Source = Asked[Index]](const FCounted& Of) {
+				if (!Of.Holds(Source.Group))
+				{
+					return false;
+				}
+
+				FFlashCount::FMoment Moment = Now.SumOf(Of);
+
+				if (Of.Flashes.Refuses(Moment))
+				{
+					return true;
+				}
+
+				// What goes out in this step ends its flash first: what swells on from there is another.
+				FFlashCount Flashes = Of.Flashes;
+				Flashes.Take(Moment);
+
+				// The step that it is bright enough in is the one its flash will be counted from.
+				const double Until = Swell.Seconds / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
+				const double Steps = FMath::CeilToDouble(Until / FMath::Max(Step.WorldSeconds, UE_SMALL_NUMBER) - UE_KINDA_SMALL_NUMBER);
+				Moment.Light += Swell.Light - Source.Light;
+				Moment.Seconds = Seconds + FMath::Max(Until, Steps * Step.WorldSeconds);
+				Moment.Beginning = Moment.Seconds;
+
+				return Flashes.Refuses(Moment);
+			});
+
+			if (bIsRefused)
+			{
+				Lights[Index] = 0.0;
+				Sources[Index].LeftOut = Asked[Index].BeganAt;
+			}
+
+			bAny |= bIsRefused;
+		}
+
+		return bAny;
 	}
 
 	bool FFlickerLimit::HoldBack(const FCounted& Of, const TConstArrayView<FSource> Asked)

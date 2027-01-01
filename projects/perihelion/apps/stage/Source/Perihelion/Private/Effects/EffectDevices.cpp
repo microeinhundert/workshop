@@ -2,6 +2,7 @@
 
 #include "Algo/AnyOf.h"
 
+#include "SmokeMachines.h"
 #include "SmokePlume.h"
 
 namespace Perihelion::EffectDevices
@@ -22,26 +23,6 @@ namespace Perihelion::EffectDevices
 		 * Stefan–Boltzmann's constant, watts a square metre per kelvin to the fourth.
 		 */
 		constexpr double StefanBoltzmann = 5.670374419e-8;
-
-		/**
-		 * How long a shot of the built-in show keeps a CO2 jet's valve open, seconds.
-		 */
-		constexpr double BlastSeconds = 2.0;
-
-		/**
-		 * How long a shot of the built-in show keeps a flame unit's valve open, seconds.
-		 */
-		constexpr double FlameShotSeconds = 0.55;
-
-		/**
-		 * How long a shot of the built-in show keeps a spark machine throwing, seconds.
-		 */
-		constexpr double SparkShotSeconds = 0.5;
-
-		/**
-		 * How long a confetti cannon's valve stands open, seconds: its tank empties at once.
-		 */
-		constexpr double ConfettiShotSeconds = 0.2;
 
 		/**
 		 * How long after a shot the last pieces of confetti have
@@ -110,6 +91,15 @@ namespace Perihelion::EffectDevices
 		double HeatWatts(const double HeightMetres)
 		{
 			return 1000.0 * FMath::Pow((HeightMetres + 1.02 * FlameUnit.NozzleDiameterMetres) / 0.235, 2.5);
+		}
+
+		/**
+		 * The height a flame stands at that releases so much heat, metres: `HeatWatts` the
+		 * other way round, and 0 for so little that no flame stands clear of the nozzle.
+		 */
+		double HeightOf(const double Watts)
+		{
+			return FMath::Max(0.235 * FMath::Pow(Watts / 1000.0, 0.4) - 1.02 * FlameUnit.NozzleDiameterMetres, 0.0);
 		}
 
 		/**
@@ -226,14 +216,25 @@ namespace Perihelion::EffectDevices
 		 * The shot a cue fired: its age since it started and the valve's time,
 		 * kept once the cue ends; none before it started or where no cue was set.
 		 */
-		FDeviceShot ShotOf(const FEffectCue& Cue, const double ValveSeconds)
+		FDeviceShot ShotOf(const FEffectCue& Cue)
 		{
 			if (Cue.DurationSeconds <= 0.0 || Cue.Elapsed < 0.0)
 			{
 				return {};
 			}
 
-			return FDeviceShot{.bHasFired = true, .SinceFiredSeconds = Cue.Elapsed, .DurationSeconds = ValveSeconds};
+			return FDeviceShot{.bHasFired = true, .SinceFiredSeconds = Cue.Elapsed, .DurationSeconds = Cue.ValveSeconds};
+		}
+
+		/**
+		 * Programs some of the smoke machines, which run alike, from their cue.
+		 */
+		void Program(const TArrayView<FSmokeMachineState> Machines, const FEffectCue& Cue)
+		{
+			for (FSmokeMachineState& Machine : Machines)
+			{
+				Machine = FSmokeMachineState{.bIsArmed = Cue.bIsRunning, .Shot = ShotOf(Cue)};
+			}
 		}
 
 		/**
@@ -305,9 +306,9 @@ namespace Perihelion::EffectDevices
 		const double Since = Shot.SinceFiredSeconds;
 		const double Rise = Ease(FMath::Min(Since, Burn) / FlameUnit.RiseSeconds);
 		const double Level = Since <= Burn ? Rise : Rise * (1.0 - Ease((Since - Burn) / FlameUnit.DieSeconds));
-		const double FullHeight = Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres;
+		const double FullHeight = FlameHeightOf(Unit);
 
-		if (Level <= 0.0)
+		if (Level <= 0.0 || FullHeight <= 0.0)
 		{
 			return {};
 		}
@@ -336,6 +337,13 @@ namespace Perihelion::EffectDevices
 			.MiddleMetres = Burning > 0.0 ? Heights / Burning : 0.0,
 			.LuminousFlux = Level * FlameUnit.RadiantFraction * HeatWatts(FullHeight) * SootEfficacy(),
 		};
+	}
+
+	double FlameHeightOf(const FFlameUnitState& Unit)
+	{
+		const double Highest = Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres;
+
+		return Unit.Level < 1.0 ? HeightOf(FMath::Max(Unit.Level, 0.0) * HeatWatts(Highest)) : Highest;
 	}
 
 	double FuelGramsPerSecond(const double HeightMetres)
@@ -487,6 +495,16 @@ namespace Perihelion::EffectDevices
 		return BurnSeconds(Shot) + FMath::Max(FlameUnit.DieSeconds, FlameUnit.ShimmerSeconds * 1.15);
 	}
 
+	double FlameLightAt(const FFlameUnitState& Unit)
+	{
+		return Unit.Level * FlameAt(Unit).Level;
+	}
+
+	double FlameRisesFor(const FFlameUnitState& Unit)
+	{
+		return FMath::Max(FMath::Min(BurnSeconds(Unit.Shot), FlameUnit.RiseSeconds) - Unit.Shot.SinceFiredSeconds, 0.0);
+	}
+
 	double SparksVisibleSeconds(const FDeviceShot& Shot)
 	{
 		return Shot.DurationSeconds + SparkMachine.GlowSeconds;
@@ -525,35 +543,111 @@ namespace Perihelion::EffectDevices
 		return Shot.bHasFired == Other.bHasFired && Shot.SinceFiredSeconds == Other.SinceFiredSeconds && Shot.DurationSeconds == Other.DurationSeconds;
 	}
 
+	void Program(const EEffect Effect, const FEffectsState& Cues, const uint8 BlastJets, FEffectDevicesState& Devices)
+	{
+		switch (Effect)
+		{
+			case EEffect::Flames:
+				for (FFlameUnitState& Unit : Devices.FlameUnits)
+				{
+					Unit = FFlameUnitState{.bIsArmed = Cues.Flames.bIsRunning, .Shot = ShotOf(Cues.Flames), .Level = Cues.KeptFlameLevel.Get(1.0)};
+				}
+
+				break;
+
+			case EEffect::Sparks:
+				for (FSparkMachineState& Machine : Devices.SparkMachines)
+				{
+					Machine = FSparkMachineState{.bIsArmed = Cues.Sparks.bIsRunning, .Shot = ShotOf(Cues.Sparks), .HeightMetres = SparkMachine.MaximumHeightMetres};
+				}
+
+				break;
+
+			case EEffect::Jets:
+				for (int32 Jet = 0; Jet < JetCount; ++Jet)
+				{
+					const bool bIsInBlast = (BlastJets & (1u << Jet)) != 0u;
+					Devices.Co2Jets[Jet] = FCo2JetState{.bIsArmed = bIsInBlast && Cues.Jets.bIsRunning, .Shot = bIsInBlast ? ShotOf(Cues.Jets) : FDeviceShot()};
+				}
+
+				break;
+
+			case EEffect::SmokeColumns:
+				Program(MakeArrayView(Devices.SmokeMachines).Left(SmokeColumnCount), Cues.SmokeColumns);
+				break;
+
+			case EEffect::SmokeBed:
+				Program(MakeArrayView(Devices.SmokeMachines).RightChop(SmokeColumnCount), Cues.SmokeBed);
+				break;
+
+			case EEffect::Confetti:
+				Devices.Confetti = FConfettiState{.bIsArmed = Cues.Confetti.bIsRunning, .Pieces = Cues.ConfettiPieces, .Shot = ShotOf(Cues.Confetti)};
+				break;
+
+			case EEffect::Count:
+				checkNoEntry();
+				break;
+		}
+	}
+
 	FEffectDevicesState Program(const FEffectsState& Cues, const uint8 BlastJets)
 	{
 		FEffectDevicesState Devices;
 
-		for (int32 Jet = 0; Jet < JetCount; ++Jet)
+		for (int32 Effect = 0; Effect < static_cast<int32>(EEffect::Count); ++Effect)
 		{
-			const bool bIsInBlast = (BlastJets & (1u << Jet)) != 0u;
-			Devices.Co2Jets[Jet] = FCo2JetState{.bIsArmed = bIsInBlast && Cues.Jets.bIsRunning, .Shot = bIsInBlast ? ShotOf(Cues.Jets, BlastSeconds) : FDeviceShot()};
+			Program(static_cast<EEffect>(Effect), Cues, BlastJets, Devices);
 		}
-
-		for (int32 Unit = 0; Unit < FlameUnitCount; ++Unit)
-		{
-			Devices.FlameUnits[Unit] = FFlameUnitState{.bIsArmed = Cues.Flames.bIsRunning, .Shot = ShotOf(Cues.Flames, FlameShotSeconds)};
-		}
-
-		for (int32 Machine = 0; Machine < SparkMachineCount; ++Machine)
-		{
-			Devices.SparkMachines[Machine] = FSparkMachineState{.bIsArmed = Cues.Sparks.bIsRunning, .Shot = ShotOf(Cues.Sparks, SparkShotSeconds), .HeightMetres = SparkMachine.MaximumHeightMetres};
-		}
-
-		for (int32 Machine = 0; Machine < SmokeMachineCount; ++Machine)
-		{
-			const FEffectCue& Cue = Machine < SmokeColumnCount ? Cues.SmokeColumns : Cues.SmokeBed;
-			Devices.SmokeMachines[Machine] = FSmokeMachineState{.bIsArmed = Cue.bIsRunning, .Shot = ShotOf(Cue, Cue.DurationSeconds)};
-		}
-
-		Devices.Confetti = FConfettiState{.bIsArmed = Cues.Confetti.bIsRunning, .Pieces = Cues.ConfettiPieces, .Shot = ShotOf(Cues.Confetti, ConfettiShotSeconds)};
 
 		return Devices;
+	}
+
+	TOptional<double> LongestShotSeconds(const EEffect Effect)
+	{
+		switch (Effect)
+		{
+			case EEffect::Flames:
+				return FlameUnit.LongestShotSeconds;
+
+			case EEffect::Sparks:
+				return SparkMachine.BagGrams / SparkMachine.FeedGramsPerSecond;
+
+			case EEffect::Jets:
+				return Co2Jet.CylinderKilograms / Co2Jet.LiquidKilogramsPerSecond;
+
+			case EEffect::SmokeColumns:
+				return SmokeMachines::PersonalityOf(SmokeMachines::EKind::VerticalFogger).LongestBurstSeconds;
+
+			case EEffect::SmokeBed:
+				return FMath::Min(SmokeMachines::PersonalityOf(SmokeMachines::EKind::FanGenerator).LongestBurstSeconds, SmokeMachines::PersonalityOf(SmokeMachines::EKind::FogMachine).LongestBurstSeconds);
+
+			case EEffect::Confetti:
+			case EEffect::Count:
+				break;
+		}
+
+		return {};
+	}
+
+	double RecoverySecondsOf(const EEffect Effect)
+	{
+		switch (Effect)
+		{
+			case EEffect::SmokeColumns:
+				return SmokeMachines::PersonalityOf(SmokeMachines::EKind::VerticalFogger).RecoverySeconds;
+
+			case EEffect::SmokeBed:
+				return FMath::Max(SmokeMachines::PersonalityOf(SmokeMachines::EKind::FanGenerator).RecoverySeconds, SmokeMachines::PersonalityOf(SmokeMachines::EKind::FogMachine).RecoverySeconds);
+
+			case EEffect::Flames:
+			case EEffect::Sparks:
+			case EEffect::Jets:
+			case EEffect::Confetti:
+			case EEffect::Count:
+				break;
+		}
+
+		return 0.0;
 	}
 
 	FString SystemPath(const FStringView Name)

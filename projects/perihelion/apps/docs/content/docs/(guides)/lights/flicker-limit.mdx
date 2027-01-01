@@ -14,7 +14,7 @@ The limit is always on. Nothing you can send turns it off.
 
 ## What counts
 
-The Stage counts every light that can brighten a large part of the picture, taken together: the heads' Shutters, the strobes and the pixel lines under the roof, and the brightness of the screens' pictures. Two halves of the Rig that flash in turn count as one Stage that flashes twice as often.
+The Stage counts every light that can brighten a large part of the picture, taken together: the heads' Shutters, the strobes and the pixel lines under the roof, the brightness of the screens' pictures, and the flames. Two halves of the Rig that flash in turn count as one Stage that flashes twice as often.
 
 The screens count once more for themselves, group by group: the wall, the wings, the booth, the rails and the battens. A wall that flashes against all the other screens leaves the hall as bright as it was, and is held all the same. A small group counts for little: the booth alone never reaches a flash.
 
@@ -23,6 +23,8 @@ A chase and a sparkle pass while each step of them is small, because the light t
 ## What it does
 
 A flash that comes too soon is left out whole. It is never delayed, so those you see stay on your beat. At `StrobeRate` 20 you get the first flash, then the next that starts 334 ms or more after it. A light you switch on too soon after a flash waits until the hall may brighten again. Where a group of screens flashes too often, that group is dimmed and the others stay as they are.
+
+The flames take a fifth of a second to rise. Fired together with a flash of the strobes that is cut off, they would light the hall a second time right after it, so they go out again. Give the flash a `TailSeconds` of 0.2, as the built-in Show's hits with flames have, and the flames rise under it as one flash.
 
 ## See what it left out
 
@@ -52,7 +54,7 @@ The Stage looks five seconds ahead and says whether it will leave out some of th
 
 <include meta='title="200"'>../../../../examples/answers/strobe-too-fast.json</include>
 
-`FlashForecast` in the answer speaks for the whole hall, with your command in it:
+`FlashForecast` in the answer speaks for the whole hall, with your command in it. Of a Score, it takes the lights as they stand when you send the command, and does not see a flash that a Clip fires later. The limit holds that one all the same:
 
 - **`NoneHeldBack`**: every flash plays.
 - **`SomeHeldBack`**: some will be left out.

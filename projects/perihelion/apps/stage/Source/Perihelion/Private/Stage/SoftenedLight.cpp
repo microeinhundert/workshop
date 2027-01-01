@@ -26,16 +26,28 @@ namespace Perihelion
 
 	void FSoftenedLight::Glow(const FAsked& Asked, const double WorldSeconds)
 	{
-		// The swell goes on through the hold: a flash is over long before its glow is there.
-		if (Asked.Level * Asked.Share > 0.0)
+		const double Wanted = Asked.Share > 0.0 ? FMath::Min(Asked.Level, MostLight) : 0.0;
+
+		// The swell goes on through the hold: a flash is over long before its glow is there. One whose
+		// level sinks until the next is a flash too, so its glow holds as well, and does not pulse with it.
+		if (Wanted >= Goal)
 		{
-			Goal = FMath::Min(Asked.Level, MostLight);
+			Goal = Wanted;
+			Next = 0.0;
 			SinceFlash = 0.0;
 		}
 		else
 		{
+			Next = FMath::Max(Next, Wanted);
 			SinceFlash += WorldSeconds;
-			Goal = SinceFlash > HoldSeconds ? 0.0 : Goal;
+		}
+
+		if (SinceFlash > HoldSeconds)
+		{
+			// Weaker flashes came in the hold: the glow sinks to theirs, not to the dark between two of them.
+			Goal = Next;
+			Next = 0.0;
+			SinceFlash = 0.0;
 		}
 
 		const double Before = Light.Get(Goal);

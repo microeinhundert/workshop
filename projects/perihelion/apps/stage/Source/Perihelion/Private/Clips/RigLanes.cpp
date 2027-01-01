@@ -1,0 +1,419 @@
+#include "Clips/RigLanes.h"
+
+#include "Algo/BinarySearch.h"
+#include "Algo/Transform.h"
+#include "Containers/Map.h"
+
+#include "Clips/HeadPart.h"
+#include "Clips/LaserPart.h"
+#include "Clips/PixelTubePart.h"
+#include "Clips/StrobePart.h"
+#include "Clips/TrussPart.h"
+
+namespace Perihelion
+{
+	/**
+	 * What of a beat is the same for every unit: which Clip plays in a Lane, and what its values are read at.
+	 */
+	template <typename PartType> class TRigLanes<PartType>::FMoment
+	{
+	public:
+		/**
+		 * The Lanes at a beat.
+		 */
+		FMoment(const TRigLanes& InRig, const double InBeat) : Rig(InRig), Beat(InBeat)
+		{
+			Known.SetNum(Rig.Lanes.Num());
+		}
+
+		/**
+		 * The beat.
+		 */
+		double At() const
+		{
+			return Beat;
+		}
+
+		/**
+		 * The Clip that plays in a Lane, by its place there; none where none does.
+		 */
+		int32 PlayingIn(const int32 Lane)
+		{
+			TOptional<int32>& Playing = Known[Lane].Playing;
+
+			if (!Playing)
+			{
+				Playing = Rig.Lanes[Lane].Times.PlayingAt(Beat);
+			}
+
+			return *Playing;
+		}
+
+		/**
+		 * Lays what a Clip of a Lane sets on a unit over a state of it.
+		 */
+		void LayClip(const int32 Lane, const int32 Clip, const FHeld& Held, FState& State)
+		{
+			// A Clip and the one before it are asked for in turns, so each of the two has a place of its own.
+			FKnownClip& Read = Known[Lane].Clips[Clip % 2];
+
+			if (Read.Clip != Clip)
+			{
+				Read = {.Clip = Clip, .Reading = Rig.Music->ReadingOf(Rig.Lanes[Lane].Times[Clip], Beat)};
+			}
+
+			PartType::LayOver(Held, Rig.Music->Colors(), Read.Reading, State);
+		}
+
+	private:
+		/**
+		 * What is known of a Clip.
+		 */
+		struct FKnownClip
+		{
+			/**
+			 * The Clip, by its place in its Lane; none before one was asked for.
+			 */
+			int32 Clip = INDEX_NONE;
+
+			/**
+			 * What its values are read at.
+			 */
+			FClipReading Reading;
+		};
+
+		/**
+		 * What is known of a Lane.
+		 */
+		struct FKnownLane
+		{
+			/**
+			 * The Clip that plays.
+			 */
+			TOptional<int32> Playing;
+
+			/**
+			 * Two of its Clips.
+			 */
+			FKnownClip Clips[2];
+		};
+
+		/**
+		 * The Lanes.
+		 */
+		const TRigLanes& Rig;
+
+		/**
+		 * The beat.
+		 */
+		double Beat = 0.0;
+
+		/**
+		 * What is known of each Lane.
+		 */
+		TArray<FKnownLane> Known;
+	};
+
+	/**
+	 * The beats asked at: that of the frame, and those at which a unit's Mark or a fact of a Clip stands.
+	 */
+	template <typename PartType> class TRigLanes<PartType>::FMoments
+	{
+	public:
+		/**
+		 * None yet of some Lanes.
+		 */
+		explicit FMoments(const TRigLanes& InRig) : Rig(InRig)
+		{
+		}
+
+		/**
+		 * The Lanes at a beat.
+		 */
+		FMoment& At(const double Beat)
+		{
+			TUniquePtr<FMoment>& Moment = Known.FindOrAdd(Beat);
+
+			if (!Moment)
+			{
+				Moment = MakeUnique<FMoment>(Rig, Beat);
+			}
+
+			return *Moment;
+		}
+
+	private:
+		/**
+		 * The Lanes.
+		 */
+		const TRigLanes& Rig;
+
+		/**
+		 * The moments that were asked for, by their beats.
+		 */
+		TMap<double, TUniquePtr<FMoment>> Known;
+	};
+
+	template <typename PartType> TRigLanes<PartType>::TRigLanes(TSharedRef<const FClipMusic> InMusic, const TConstArrayView<TRigLane<PartType>> InLanes) : Music(MoveTemp(InMusic))
+	{
+		int32 ClipCount = 0;
+
+		for (const TRigLane<PartType>& Clips : InLanes)
+		{
+			TArray<FClipTiming> Timings;
+			Algo::Transform(Clips, Timings, &TRigClip<PartType>::Timing);
+			FLane& Lane = Lanes.Add_GetRef({.Times = FLaneTimes(Timings), .FirstFact = ClipCount * PartType::Count});
+			Algo::Transform(Clips, Lane.Sets, &TRigClip<PartType>::Sets);
+			ClipCount += Clips.Num();
+			NoteUnitsOf(Lanes.Num() - 1);
+		}
+
+		for (TArray<FStretch>& Stretches : Lit)
+		{
+			Join(Stretches);
+		}
+
+		Facts = MakeUnique<std::atomic<uint8>[]>(ClipCount * PartType::Count);
+	}
+
+	template <typename PartType> void TRigLanes<PartType>::NoteUnitsOf(const int32 Lane)
+	{
+		const FLane& Noted = Lanes[Lane];
+
+		for (int32 Clip = 0; Clip < Noted.Times.Num(); ++Clip)
+		{
+			if (!Noted.Sets[Clip])
+			{
+				continue;
+			}
+
+			const FStretch Lighting{.Start = Noted.Times[Clip].Timing.StartBeat, .End = Noted.Times.ShownUntil(Clip)};
+
+			for (const int32 Id : Noted.Sets[Clip]->Ids())
+			{
+				if (LanesOf[Id].IsEmpty() || LanesOf[Id].Last() != Lane)
+				{
+					LanesOf[Id].Add(Lane);
+				}
+
+				if (PartType::bIsMarked && PartType::IsLighting(*Noted.Find(Clip, Id)))
+				{
+					Lit[Id].Add(Lighting);
+				}
+			}
+		}
+	}
+
+	template <typename PartType> void TRigLanes<PartType>::Join(TArray<FStretch>& Stretches)
+	{
+		Stretches.Sort([](const FStretch& First, const FStretch& Second) {
+			return First.Start < Second.Start;
+		});
+		TArray<FStretch> Joined;
+
+		for (const FStretch& Each : Stretches)
+		{
+			if (!Joined.IsEmpty() && Each.Start <= Joined.Last().End)
+			{
+				Joined.Last().End = FMath::Max(Joined.Last().End, Each.End);
+			}
+			else
+			{
+				Joined.Add(Each);
+			}
+		}
+
+		Stretches = MoveTemp(Joined);
+	}
+
+	template <typename PartType> void TRigLanes<PartType>::Show(const double Beat, const TArrayView<FState> States) const
+	{
+		check(States.Num() == PartType::Count);
+		FMoments Moments(*this);
+		FMoment& Now = Moments.At(Beat);
+
+		for (int32 Id = 0; Id < PartType::Count; ++Id)
+		{
+			States[Id] = Below(EAsked::Everything, Id, Lanes.Num(), Now, Moments);
+
+			if constexpr (PartType::bIsMarked)
+			{
+				if (const TOptional<double> Mark = MarkOf(Id, Beat))
+				{
+					PartType::WaitAt(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(*Mark), Moments), States[Id]);
+				}
+			}
+		}
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::Below(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments) const -> FState
+	{
+		FState State = PartType::AtRest(Id);
+
+		for (const int32 Lower : LanesOf[Id])
+		{
+			if (Lower >= Lane)
+			{
+				break;
+			}
+
+			LayLane(Asked, Id, Lower, Moment, Moments, State);
+		}
+
+		return State;
+	}
+
+	template <typename PartType> void TRigLanes<PartType>::LayLane(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments, FState& State) const
+	{
+		const int32 Playing = Moment.PlayingIn(Lane);
+
+		if (Playing == INDEX_NONE)
+		{
+			return;
+		}
+
+		const FStandingClip& Clip = Lanes[Lane].Times[Playing];
+		const double Beat = Moment.At();
+		const bool bFadesIn = Clip.IsFadingIn(Beat);
+		const FHeld* const Held = Lanes[Lane].Find(Playing, Id);
+		const FHeld* const HeldBefore = bFadesIn && Clip.bFadesFromBefore ? Lanes[Lane].Find(Playing - 1, Id) : nullptr;
+
+		if (!Held && !HeldBefore)
+		{
+			return;
+		}
+
+		FState From = State;
+		FState To = State;
+
+		if (Held)
+		{
+			Moment.LayClip(Lane, Playing, *Held, To);
+		}
+
+		if (!bFadesIn)
+		{
+			const double Share = Clip.LeftByFadeOut(Beat);
+
+			if (Share >= 1.0)
+			{
+				State = To;
+			}
+			else if (Asked == EAsked::LightAlone)
+			{
+				PartType::BlendLight(From, To, Share, State);
+			}
+			else if (IsFact(EFact::GoesToLight, Id, Lane, Playing, Moments))
+			{
+				State = PartType::Blended(From, To, Share);
+			}
+			else
+			{
+				State = To;
+				PartType::BlendLight(From, To, Share, State);
+			}
+
+			return;
+		}
+
+		if (HeldBefore)
+		{
+			Moment.LayClip(Lane, Playing - 1, *HeldBefore, From);
+		}
+
+		const double Share = Clip.FadedIn(Beat);
+
+		if (Asked == EAsked::LightAlone)
+		{
+			PartType::BlendLight(From, To, Share, State);
+		}
+		else if (HeldBefore && IsFact(EFact::IsLeftBehind, Id, Lane, Playing, Moments))
+		{
+			State = From;
+			PartType::BlendLight(From, To, Share, State);
+		}
+		else if (IsFact(EFact::ComesFromLight, Id, Lane, Playing, Moments))
+		{
+			State = PartType::Blended(From, To, Share);
+		}
+		else
+		{
+			State = To;
+			PartType::BlendLight(From, To, Share, State);
+		}
+	}
+
+	template <typename PartType> bool TRigLanes<PartType>::IsFact(const EFact Fact, const int32 Id, const int32 Lane, const int32 Clip, FMoments& Moments) const
+	{
+		constexpr uint8 IsKnown = 1;
+		constexpr uint8 IsSo = 2;
+		std::atomic<uint8>& Remembered = Facts[Lanes[Lane].FirstFact + Clip * PartType::Count + Id];
+		const int32 Shift = 2 * static_cast<int32>(Fact);
+		const int32 Known = Remembered.load(std::memory_order_relaxed) >> Shift;
+
+		if ((Known & IsKnown) != 0)
+		{
+			return (Known & IsSo) != 0;
+		}
+
+		const bool bIsSo = FindOut(Fact, Id, Lane, Clip, Moments);
+		Remembered.fetch_or(static_cast<uint8>((IsKnown | (bIsSo ? IsSo : 0)) << Shift), std::memory_order_relaxed);
+
+		return bIsSo;
+	}
+
+	template <typename PartType> bool TRigLanes<PartType>::FindOut(const EFact Fact, const int32 Id, const int32 Lane, const int32 Clip, FMoments& Moments) const
+	{
+		const FStandingClip& Standing = Lanes[Lane].Times[Clip];
+		const FHeld* const Held = Lanes[Lane].Find(Clip, Id);
+		const FHeld* const HeldBefore = Standing.bFadesFromBefore ? Lanes[Lane].Find(Clip - 1, Id) : nullptr;
+
+		if (Fact == EFact::GoesToLight)
+		{
+			return PartType::HasLight(Below(EAsked::LightAlone, Id, Lane, Moments.At(Standing.EndBeat), Moments));
+		}
+
+		if (Fact == EFact::ComesFromLight)
+		{
+			FMoment& Start = Moments.At(Standing.Timing.StartBeat);
+			FState From = Below(EAsked::LightAlone, Id, Lane, Start, Moments);
+
+			if (HeldBefore)
+			{
+				Start.LayClip(Lane, Clip - 1, *HeldBefore, From);
+			}
+
+			return PartType::HasLight(From);
+		}
+
+		if (!HeldBefore || !PartType::IsLighting(*HeldBefore) || (Held && PartType::IsLighting(*Held)))
+		{
+			return false;
+		}
+
+		FMoment& FadedIn = Moments.At(Standing.Timing.StartBeat + Standing.Timing.FadeInBeats);
+		FState To = Below(EAsked::LightAlone, Id, Lane, FadedIn, Moments);
+
+		if (Held)
+		{
+			FadedIn.LayClip(Lane, Clip, *Held, To);
+		}
+
+		return !PartType::HasLight(To);
+	}
+
+	template <typename PartType> TOptional<double> TRigLanes<PartType>::MarkOf(const int32 Id, const double Beat) const
+	{
+		const TArray<FStretch>& Stretches = Lit[Id];
+		const int32 Next = Algo::UpperBoundBy(Stretches, Beat, &FStretch::Start);
+		const bool bIsLit = Next > 0 && Beat < Stretches[Next - 1].End;
+
+		return !bIsLit && Stretches.IsValidIndex(Next) ? Stretches[Next].Start : TOptional<double>();
+	}
+
+	template class TRigLanes<FHeadPart>;
+	template class TRigLanes<FLaserPart>;
+	template class TRigLanes<FStrobePart>;
+	template class TRigLanes<FPixelTubePart>;
+	template class TRigLanes<FTrussPart>;
+}

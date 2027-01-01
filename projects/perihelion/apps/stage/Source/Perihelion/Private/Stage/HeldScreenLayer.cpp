@@ -370,7 +370,7 @@ namespace Perihelion
 		for (int32 Before = 1; bDoesMove && Echo != INDEX_NONE && Before < EffectsNow[Echo].Count; ++Before)
 		{
 			// The colours are today's: what a preset is recoloured to holds for every picture at once.
-			Moments.Add(DrawingAt({.Presets = Moment.Presets, .Palette = Moment.Palette, .Clock = {.Beat = Moment.Clock.Beat - Before * EffectsNow[Echo].Size * Plain.Cycle.Beats}}));
+			Moments.Add(DrawingAt({.Presets = Moment.Presets, .Palette = Moment.Palette, .Clock = Moment.Clock.Before(Before * EffectsNow[Echo].Size * Plain.Cycle.Beats)}));
 		}
 
 		return Moments;

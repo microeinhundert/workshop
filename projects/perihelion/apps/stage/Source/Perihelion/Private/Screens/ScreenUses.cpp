@@ -173,11 +173,10 @@ namespace Perihelion::ScreenUses
 		}
 
 		/**
-		 * How a face of one of a use's panels shows its picture, where every LED face has a window onto the canvas.
+		 * How a face of one of a use's panels shows its picture, by the face's window onto the canvas.
 		 */
-		FStageFaceMap MapOf(const TConstArrayView<FStageFaceMap> Windows, const FScreenUse& Use, const FScreenUsePanel& Panel, const int32 Face)
+		FStageFaceMap MapOn(const FScreenUsePanel& Panel, const FScreenUse& Use, const int32 Face, const FStageFaceMap& Window)
 		{
-			const FStageFaceMap& Window = Windows[Face];
 			FStageFaceMap Map = Use.Frame == EScreenFrame::Canvas ? CanvasMapOf(Window, Use) : ScreenPictures::FramedByPanel(Window, Use.Fit);
 			Map.Outside = OutsideOf(Use.Fit);
 			Map.Phase = static_cast<float>(-Panel.Behind);
@@ -202,11 +201,11 @@ namespace Perihelion::ScreenUses
 			for (const FScreenUsePanel& Panel : Use.Panels)
 			{
 				const FScreenPanel& Hung = ScreenPanels::All()[Panel.Panel];
-				Faces.Add({.Face = Hung.Front, .Map = MapOf(Windows, Use, Panel, Hung.Front)});
+				Faces.Add({.Face = Hung.Front, .Map = MapOn(Panel, Use, Hung.Front, Windows[Hung.Front])});
 
 				if (Hung.Back)
 				{
-					Faces.Add({.Face = *Hung.Back, .Map = MapOf(Windows, Use, Panel, *Hung.Back)});
+					Faces.Add({.Face = *Hung.Back, .Map = MapOn(Panel, Use, *Hung.Back, Windows[*Hung.Back])});
 				}
 			}
 
@@ -240,7 +239,7 @@ namespace Perihelion::ScreenUses
 		/**
 		 * A use's picture at a beat, on no face yet.
 		 */
-		FScreenUseDrawing PictureOf(const FScreenUse& Use, const double Beat)
+		FScreenUseDrawing PictureAt(const FScreenUse& Use, const double Beat)
 		{
 			FScreenUseDrawing Picture;
 			Picture.Crossing = NumberOf(Use.Crossing);
@@ -298,7 +297,7 @@ namespace Perihelion::ScreenUses
 
 			for (const FScreenUse& Use : Uses)
 			{
-				const int32 Picture = Pictures.Add(PictureOf(Use, Beat));
+				const int32 Picture = Pictures.Add(PictureAt(Use, Beat));
 
 				for (const FUseFace& Face : FacesOf(WindowsAtRest(), Use))
 				{
@@ -351,7 +350,7 @@ namespace Perihelion::ScreenUses
 
 		for (const FScreenUse& Use : Frame.ScreenUses)
 		{
-			FScreenUseDrawing& Drawing = Drawings.Add_GetRef(PictureOf(Use, Frame.PictureClock().Beat));
+			FScreenUseDrawing& Drawing = Drawings.Add_GetRef(PictureAt(Use, Frame.PictureClock().Beat));
 
 			for (const FUseFace& Face : FacesOf(Windows, Use))
 			{
@@ -360,6 +359,25 @@ namespace Perihelion::ScreenUses
 		}
 
 		return Drawings;
+	}
+
+	FScreenUseDrawing PictureOf(FPlayedUse Played)
+	{
+		FScreenUseDrawing Picture = PictureAt(Played.Use, Played.Beat);
+		Picture.Level = static_cast<float>(Played.Level);
+		Played.Use.Layers.Empty();
+		Picture.Laid = MoveTemp(Played.Use);
+
+		return Picture;
+	}
+
+	TOptional<FStageFaceMap> MapOf(const FScreenUse& Use, const int32 Face, const FStageFaceMap& Window)
+	{
+		const FScreenUsePanel* const Panel = Use.Panels.FindByPredicate([Hung = ScreenPanels::PanelOf(Face)](const FScreenUsePanel& Own) {
+			return Own.Panel == Hung;
+		});
+
+		return Panel ? MapOn(*Panel, Use, Face, Window) : TOptional<FStageFaceMap>();
 	}
 
 	TArray<int32> FacesCovered(const TConstArrayView<FScreenUse> Uses)
