@@ -40,6 +40,39 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('jumps to a Track of the Show, at its start or at a moment of it', () => {
+    return Effect.gen(function* () {
+      const start = yield* againstStage(['set-transport', '--track-index', '2'], 200, {});
+      const moment = yield* againstStage(['set-transport', '--track-index', '0', '--time', '16.25'], 200, {});
+
+      assert.deepStrictEqual(
+        [...start.bodies, ...moment.bodies],
+        [
+          stageCallOf('SetTransport', {
+            Command: {
+              bIsPlaying: false,
+              TrackIndex: {
+                TrackIndex: 2,
+              },
+            },
+          }),
+          stageCallOf('SetTransport', {
+            Command: {
+              bIsPlaying: false,
+              Seconds: {
+                Seconds: 16.25,
+              },
+              TrackIndex: {
+                TrackIndex: 0,
+              },
+            },
+          }),
+        ],
+      );
+      assert.deepStrictEqual(moment.printed, ['asked for 0 s of the Track at 2: get-state says when it is there', 'asked for 16.25 s of the Track at 0: get-state says when it is there']);
+    });
+  });
+
   it.effect('moves to any moment, the stage wrapping it into the Score, at a rate up to 8', () => {
     return Effect.gen(function* () {
       const moved = yield* againstStage(['set-transport', '--time', '95', '--rate', '8', '--playing'], 200, {});

@@ -9,6 +9,7 @@
 #include "LaserBeams.h"
 #include "Score.h"
 #include "Score/ScoreLimits.h"
+#include "Score/ShowLimits.h"
 #include "Screens/ScreenPanels.h"
 #include "ShowFrame.h"
 #include "Stage/ScreenLimits.h"
@@ -260,9 +261,9 @@ namespace Perihelion::CommandRanges
 		 */
 		void AddEffect(TArray<FDeclared>& Table, const FString& Path)
 		{
-			Table.Add(Ranged(Path + TEXT(".StartSeconds"), 0.0, ScoreLimits::LongestSeconds));
-			Table.Add(Ranged(Path + TEXT(".DurationSeconds"), 0.0, ScoreLimits::LongestSeconds));
-			Table.Add(Ranged(Path + TEXT(".Elapsed"), 0.0, ScoreLimits::LongestSeconds));
+			Table.Add(Ranged(Path + TEXT(".StartSeconds"), 0.0, ScoreLimits::LongestScoreSeconds));
+			Table.Add(Ranged(Path + TEXT(".DurationSeconds"), 0.0, ScoreLimits::LongestScoreSeconds));
+			Table.Add(Ranged(Path + TEXT(".Elapsed"), 0.0, ScoreLimits::LongestScoreSeconds));
 		}
 
 		/**
@@ -477,6 +478,7 @@ namespace Perihelion::CommandRanges
 		TArray<FDeclared> Declare()
 		{
 			TArray<FDeclared> Table = {
+				Ranged(TEXT("SetTransport.Command.TrackIndex"), 0.0, ShowLimits::MostTracks - 1.0),
 				Wrapped(TEXT("SetTransport.Command.Seconds")),
 				Ranged(TEXT("SetTransport.Command.Rate"), 0.0, FastestRate),
 
@@ -484,7 +486,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetView.Command.Pitch"), LowestPitch, HighestPitch),
 				Ranged(TEXT("SetView.Command.Zoom"), 1.0, ClosestZoom),
 
-				Ranged(TEXT("SetShow.Command.Clock.Seconds"), 0.0, ScoreLimits::LongestSeconds),
+				Ranged(TEXT("SetShow.Command.Clock.Seconds"), 0.0, ScoreLimits::LongestScoreSeconds),
 				Ranged(TEXT("SetShow.Command.Clock.Tempo"), 0.0, ScoreLimits::FastestTempo),
 				Ranged(TEXT("SetShow.Command.Clock.Beat"), 0.0, ScoreLimits::MostBeats),
 				Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0),
@@ -507,6 +509,10 @@ namespace Perihelion::CommandRanges
 				Digest(TEXT("LoadTrack.Command.Track")),
 				Digest(TEXT("LoadTrack.Command.Music")),
 				Digest(TEXT("LoadTrack.Command.Score")),
+				Digest(TEXT("LoadShow.Command.Tracks[].Track")),
+				Digest(TEXT("LoadShow.Command.Tracks[].Music")),
+				Digest(TEXT("LoadShow.Command.Tracks[].Score")),
+				Ranged(TEXT("LoadShow.Command.Tracks[].PauseSeconds"), 0.0, ShowLimits::LongestShowSeconds),
 
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),
 				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),

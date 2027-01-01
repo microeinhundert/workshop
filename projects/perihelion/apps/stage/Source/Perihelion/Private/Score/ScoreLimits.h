@@ -14,7 +14,7 @@ namespace Perihelion::ScoreLimits
 	/**
 	 * The longest a score plays, seconds.
 	 */
-	inline constexpr double LongestSeconds = 900.0;
+	inline constexpr double LongestScoreSeconds = 900.0;
 
 	/**
 	 * The fastest tempo, beats a minute.
@@ -24,7 +24,7 @@ namespace Perihelion::ScoreLimits
 	/**
 	 * The most beats: those of the longest score at the fastest tempo.
 	 */
-	inline constexpr double MostBeats = LongestSeconds * FastestTempo / 60.0;
+	inline constexpr double MostBeats = LongestScoreSeconds * FastestTempo / 60.0;
 
 	/**
 	 * The most acts.

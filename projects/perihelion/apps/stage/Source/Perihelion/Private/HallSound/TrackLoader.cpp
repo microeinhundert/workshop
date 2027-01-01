@@ -2,9 +2,6 @@
 
 #include <atomic>
 
-#include "HAL/PlatformProcess.h"
-#include "HttpManager.h"
-#include "HttpModule.h"
 #include "Logging/StructuredLog.h"
 #include "Tasks/Task.h"
 
@@ -169,7 +166,6 @@ namespace Perihelion
 
 		if (SampleRate)
 		{
-			SoundClips::FadeOut(Clip);
 			TOptional<FSoundClip> Played = Clip.SampleRate == *SampleRate ? MoveTemp(Clip) : SoundClips::ConvertedUnless(Clip, *SampleRate, Work->bIsLetGo);
 
 			if (!Played)
@@ -304,6 +300,7 @@ namespace Perihelion
 		// lie a little before the sound, and ends as the Score does.
 		return {
 			.Seconds = Score ? Score->LengthSeconds() : Sound.Seconds,
+			.SoundSeconds = Sound.Seconds,
 			.Sound = {.Clip = Sound.Clip, .StartsAt = Score ? Score->SoundStartsAt() : 0.0},
 			.Score = MoveTemp(Score),
 		};
@@ -325,22 +322,6 @@ namespace Perihelion
 		}
 
 		return Come ? Land(FScoreIds(Come->Ids), Come->Score) : TOptional<FTrack>();
-	}
-
-	TOptional<FTrack> FTrackLoader::Wait()
-	{
-		constexpr float Turn = 0.005f;
-		TOptional<FTrack> Track = Take();
-
-		while (!Track && Wanted)
-		{
-			// The engine hands an answer over as its manager takes its turn, which it does between two frames.
-			FHttpModule::Get().GetHttpManager().Tick(Turn);
-			FPlatformProcess::Sleep(Turn);
-			Track = Take();
-		}
-
-		return Track;
 	}
 
 	const FPerihelionTrackState& FTrackLoader::State() const

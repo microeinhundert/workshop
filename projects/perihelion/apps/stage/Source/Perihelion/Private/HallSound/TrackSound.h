@@ -27,4 +27,25 @@ namespace Perihelion
 		 */
 		bool operator==(const FTrackSound& Other) const = default;
 	};
+
+	/**
+	 * The sound of the track that comes after the one that plays.
+	 */
+	struct FNextSound
+	{
+		/**
+		 * The sound.
+		 */
+		FTrackSound Sound;
+
+		/**
+		 * How long it is silent between the two, seconds.
+		 */
+		double PauseSeconds = 0.0;
+
+		/**
+		 * Whether two come the same way.
+		 */
+		bool operator==(const FNextSound& Other) const = default;
+	};
 }

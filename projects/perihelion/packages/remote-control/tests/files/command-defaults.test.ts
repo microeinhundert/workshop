@@ -108,6 +108,7 @@ const BY_PATH = Order.mapInput(Order.String, ([path]: Fallback) => {
 const RESTED = LookupTable.make<StageFunction, number>({
   GetApi: 0,
   GetState: 0,
+  LoadShow: 0,
   LoadTrack: 0,
   NextAct: 0,
   Release: 0,

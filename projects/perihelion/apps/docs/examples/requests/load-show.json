@@ -1,0 +1,18 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "LoadShow",
+  "parameters": {
+    "Command": {
+      "Tracks": [
+        {
+          "Track": "9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c",
+          "Music": { "Music": "e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3" },
+          "Score": { "Score": "c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3" },
+          "PauseSeconds": { "PauseSeconds": 4 }
+        },
+        { "Track": "4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930" }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

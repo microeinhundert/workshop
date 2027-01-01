@@ -31,6 +31,7 @@
 #include "Stage/Programmer.h"
 #include "Stage/RoomLights.h"
 #include "Stage/ShowMoment.h"
+#include "Stage/ShowPart.h"
 
 namespace Perihelion
 {
@@ -53,12 +54,18 @@ namespace Perihelion
 		static constexpr double LongestStepSeconds = 0.5;
 
 		/**
+		 * How far into the next act a jump lands, seconds.
+		 */
+		static constexpr double NextActEntrySeconds = 1.25;
+
+		/**
 		 * Sets whether and how fast the show plays, and jumps to a moment where it is given one, which ends the
 		 * opening. Without a moment, the opening or the show holds where it is or plays on from there, and without a
 		 * rate it keeps the one it has. A moment the show stands at already is no jump. At the end of a show with a
 		 * track it stands, whatever is asked, and one that is over is played from its start again (`StartsOver`).
+		 * One that waits for the flash warning plays only once that is answered.
 		 */
-		void SetTransport(const FPerihelionTransport& Command);
+		void SetTransport(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
 
 		/**
 		 * Whether a command for the transport plays a show that is
@@ -74,6 +81,41 @@ namespace Perihelion
 		 * after a show that is over, until something is played.
 		 */
 		void PlayScore(TSharedRef<const IScoreSource> Score, TOptional<double> ForSeconds = {});
+
+		/**
+		 * The same with a part of a show. What follows it stays.
+		 */
+		void PlayScore(const FShowPart& Part);
+
+		/**
+		 * Plays another part of the show from a moment of it on, or from its first, as a jump does. What follows it is
+		 * told before (`FollowWith`). What the programmer holds stays, as over every change of a part. One that waits
+		 * for the flash warning plays only once that is answered; a command of its own plays whether it is or not.
+		 */
+		void PlayPart(const FShowPart& Part, const FPerihelionTransport& Command, bool bWaitsForWarning = false);
+
+		/**
+		 * Says what comes after the part that plays, in place of what was said before; none where the show ends
+		 * with it, as it does at once in a pause. Once the part's sound has ended, and the pause after it, the
+		 * desk goes over into the next by itself (`Turns`), and nothing follows that one until it is said again.
+		 */
+		void FollowWith(TOptional<FFollowing> InFollowing);
+
+		/**
+		 * How often the desk went over into what followed.
+		 */
+		uint32 Turns() const;
+
+		/**
+		 * Whether there is an act after the moment the desk is at
+		 * that `NextAct` comes into before the part that plays ends.
+		 */
+		bool HasActAfter() const;
+
+		/**
+		 * Whether the show stands only until the flash warning is answered, and plays on then.
+		 */
+		bool WaitsToPlay() const;
 
 		/**
 		 * Plays the show from a moment on, at the rate the transport has: from its first beat,
@@ -355,9 +397,42 @@ namespace Perihelion
 		/**
 		 * Moves on by a span of the world's time, seconds: the opening by as much, and the show by as much times its
 		 * rate, over the hand-over from one to the other too, up to the end of a show with a
-		 * track. Gives how far that was on the mechanics' clock.
+		 * track. Gives how far that was on the mechanics' clock: nothing where it went over
+		 * into another part, whose mechanics stand at its moment already.
 		 */
 		double MoveOn(double World);
+
+		/**
+		 * What the end of the part that plays came to in a move.
+		 */
+		enum class ECrossing : uint8
+		{
+			/**
+			 * The part plays on.
+			 */
+			None,
+
+			/**
+			 * The stage is dark.
+			 */
+			Dark,
+
+			/**
+			 * The next part plays.
+			 */
+			Turned,
+		};
+
+		/**
+		 * Moves on into the dark after the part that plays, or through it into what follows, where
+		 * the sound has ended by the place the moment moves on to, seconds on its own clock.
+		 */
+		ECrossing Cross(const FShowMoment& Before, double Position);
+
+		/**
+		 * Goes over into the part that follows, some seconds past its first moment.
+		 */
+		void Turn(double Past);
 
 		/**
 		 * The show state the stage plays at a moment: playback's, its tempo
@@ -486,6 +561,16 @@ namespace Perihelion
 		 * What `Jumps` counts.
 		 */
 		uint32 JumpCount = 0;
+
+		/**
+		 * What `Turns` counts.
+		 */
+		uint32 TurnCount = 0;
+
+		/**
+		 * What comes after the part that plays; none where the show ends with it.
+		 */
+		TOptional<FFollowing> Following;
 
 		/**
 		 * What `IsNameDue` says.

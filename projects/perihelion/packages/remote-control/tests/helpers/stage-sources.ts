@@ -174,6 +174,7 @@ const sourceTexts = Effect.all(
     screenEffects: readModule('Private', 'Stage', 'ScreenEffects.cpp'),
     screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
     showFrame: readModule('Public', 'ShowFrame.h'),
+    showLimits: readModule('Private', 'Score', 'ShowLimits.h'),
     stageActor: readModule('Public', 'PerihelionStage.h'),
     wallNames: readModule('Private', 'Screens', 'WallNames.h'),
   },

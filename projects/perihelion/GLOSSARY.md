@@ -166,9 +166,14 @@ _In the docs_: left out
 ### The performance
 
 **Show**:
-One performance of a **Score** on the **Stage**, from its first beat to its last. Played to a **Track**, it ends with it; without one it begins again.
+One performance on the **Stage**, of up to 90 minutes: the built-in **Score**, which begins again at its end, or one **Track** or several in a row, each with the **Score** over it. A **Track** begins as the one before it ends, or after a **Pause**, and the **Show** ends with the last.
 _Avoid_: Run, session
 _In the docs_: with a capital
+
+**Pause**:
+The time a person leaves between two **Tracks** of a **Show**, in which the **Stage** is dark and silent in its haze and the audience waits. It counts to the **Show**'s length. To hold the transport is another thing.
+_Avoid_: Gap (which is between the **Tracks** of a record, and here the lasers' columns), break (a **Track**'s own quiet section)
+_In the docs_: left out
 
 **Opening**:
 What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a star that comes out of the dark, the Earth that covers it, the artist's name across the ring that is left, and one hit, which is that beat. A jump or a pause never brings it on. The transport holds it and plays it on where it stands, as it does the **Show**, and a jump to any second ends it.
@@ -243,7 +248,7 @@ _Avoid_: Hit (outside the code), pulse, flash (which is a **Strobe**'s), strobe 
 _In the docs_: left out
 
 **Director**:
-The part of the **Launcher** that plays a **Show**: it has the **Stage** load a **Track** and its **Score**, starts, stops and seeks, and sends what changes while a **Score** is edited.
+The part of the **Launcher** that plays a **Show**: it has the **Stage** load its **Tracks** and their **Scores**, starts, stops and seeks, and sends what changes while a **Score** is edited.
 _Avoid_: Controller, console, operator
 _In the docs_: left out
 
@@ -451,7 +456,7 @@ _In the docs_: left out
 
 - The **Design sheet** says what the **Stage** is, in the **Stage plan**; the engine's own systems decide how it is built.
 - The **Design sample** gives the **Design sheet**'s values at given moments of the **Score**.
-- A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
+- A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score** at a time, that of the **Track** that plays.
 - The **Desk** plays what is on, the **Opening** and then the **Score**, as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
 - A **Director** drives a **Stage** only where both hold one **API version**.
 - A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.

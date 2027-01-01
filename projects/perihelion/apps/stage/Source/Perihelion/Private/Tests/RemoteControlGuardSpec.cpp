@@ -680,6 +680,49 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("UnloadTrack"), FString::Printf(TEXT("{\"Command\": {\"Track\": \"%s\"}}"), *Id), TEXT("Command.Track is no field of PerihelionTrackUnload"));
 		});
 
+		It(TEXT("load a show of one to a hundred tracks with their pauses, each held to what one alone is, and jump to none it has not"), [this]() {
+			const FString Id = TEXT("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+			const FString Plain = FString::Printf(TEXT("{\"Track\": \"%s\"}"), *Id);
+
+			/**
+			 * A load of some entries.
+			 */
+			const auto Of = [](const TArray<FString>& Entries) {
+				return FString::Printf(TEXT("{\"Command\": {\"Tracks\": [%s]}}"), *FString::Join(Entries, TEXT(", ")));
+			};
+
+			/**
+			 * An entry with a pause after it, seconds.
+			 */
+			const auto Paused = [&Id](const TCHAR* const Seconds) {
+				return FString::Printf(TEXT("{\"Track\": \"%s\", \"PauseSeconds\": {\"PauseSeconds\": %s}}"), *Id, Seconds);
+			};
+
+			TArray<FString> Most;
+			Most.Init(Plain, 100);
+			TestTaken(TEXT("LoadShow"), Of({Plain}));
+			TestTaken(TEXT("LoadShow"), Of(Most));
+			TestTaken(TEXT("LoadShow"), Of({Paused(TEXT("0")), Paused(TEXT("5400")), FString::Printf(TEXT("{\"Track\": \"%s\", \"Music\": {\"Music\": \"%s\"}, \"Score\": {\"Score\": \"%s\"}}"), *Id, *Id, *Id)}));
+
+			for (const FString& Nothing : {FString(TEXT("{}")), FString(TEXT("{\"Command\": {}}")), Of({})})
+			{
+				TestRefused(TEXT("LoadShow"), Nothing, TEXT("Command.Tracks lists 0 Tracks; a Show is played to 1 to 100."));
+			}
+
+			Most.Add(Plain);
+			TestRefused(TEXT("LoadShow"), Of(Most), TEXT("Command.Tracks lists 101 Tracks; a Show is played to 1 to 100."));
+			TestRefusedField(TEXT("LoadShow"), Of({Plain, TEXT("{\"Track\": \"../song.wav\"}")}), TEXT("Command.Tracks[1].Track"));
+			TestRefusedField(TEXT("LoadShow"), Of({Plain, TEXT("{}")}), TEXT("Command.Tracks[1].Track"));
+			TestRefusedField(TEXT("LoadShow"), Of({Plain, FString::Printf(TEXT("{\"Track\": \"%s\", \"Score\": {\"Score\": \"%s\"}}"), *Id, *Id)}), TEXT("Command.Tracks[1].Music"));
+			TestRefusedField(TEXT("LoadShow"), Of({Paused(TEXT("-1"))}), TEXT("Command.Tracks[0].PauseSeconds"));
+			TestRefusedField(TEXT("LoadShow"), Of({Paused(TEXT("5401"))}), TEXT("Command.Tracks[0].PauseSeconds"));
+
+			for (const TCHAR* const Outside : {TEXT("-1"), TEXT("100")})
+			{
+				TestRefusedField(TEXT("SetTransport"), FString::Printf(TEXT("{\"Command\": {\"TrackIndex\": {\"TrackIndex\": %s}}}"), Outside), TEXT("Command.TrackIndex"));
+			}
+		});
+
 		It(TEXT("take a clock and an effect at any moment of the longest score, and refuse one past it"), [this]() {
 			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Seconds\": {\"Seconds\": 600}, \"Beat\": {\"Beat\": 4500}, \"Bar\": {\"Bar\": 1124}, \"Phrase\": {\"Phrase\": 4499}, \"PhraseBeat\": {\"PhraseBeat\": 4500}, \"Act\": {\"Act\": 63}}, "
 											"\"Effects\": {\"Flames\": {\"StartSeconds\": {\"StartSeconds\": 700}, \"DurationSeconds\": {\"DurationSeconds\": 900}, \"Elapsed\": {\"Elapsed\": 900}}}}}"));

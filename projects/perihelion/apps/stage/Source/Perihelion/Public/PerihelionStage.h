@@ -19,6 +19,7 @@
 #include "PerihelionScreenPresetRemoval.h"
 #include "PerihelionScreenPresets.h"
 #include "PerihelionScreens.h"
+#include "PerihelionShowLoad.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionShowStart.h"
 #include "PerihelionSkipOpening.h"
@@ -51,12 +52,13 @@ namespace Perihelion
 	class FDrawingQueue;
 	class FFlashWarningHost;
 	class FOpeningNames;
+	class FShowLoader;
 	class FSoundConductor;
 	class FStateSubscriptions;
-	class FTrackLoader;
-	struct FTrack;
 	struct FLaunchSwitches;
+	struct FNextTrack;
 	struct FStoredPresets;
+	struct FTrackLanding;
 }
 
 /**
@@ -88,7 +90,7 @@ public:
 	 * The version of the stage's Remote Control API, which `GetApi` answers:
 	 * raised by every change a client would see (`FPerihelionApi::Version`).
 	 */
-	static constexpr int32 ApiVersion = 15;
+	static constexpr int32 ApiVersion = 16;
 
 	/**
 	 * Creates the root, the rails' and flown battens' carriers at rest and one default
@@ -120,6 +122,11 @@ public:
 	 * command may use and what one stored anew would have the LED panels draw. It holds until the desk's next command.
 	 */
 	Perihelion::FStoredPresets StoredPresets() const;
+
+	/**
+	 * How many tracks the show is played to, for the guard to judge a jump to one of them.
+	 */
+	int32 TrackCount() const;
 
 	/**
 	 * The commands that store drawings while those are built beside
@@ -203,7 +210,14 @@ public:
 	void LoadTrack(const FPerihelionTrackLoad& Command);
 
 	/**
-	 * Goes back from the track that is loaded to the built-in show, and lets go of one that is still fetched.
+	 * Plays the show to several tracks, one after the other, once the stage has read how long each of them
+	 * is. The whole list is given each time; where the track that plays is in it, that plays on.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void LoadShow(const FPerihelionShowLoad& Command);
+
+	/**
+	 * Goes back from the tracks that are loaded to the built-in show, and lets go of what is still fetched.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void UnloadTrack(const FPerihelionTrackUnload& Command);
@@ -371,17 +385,34 @@ private:
 	void LetDrawingsLand();
 
 	/**
-	 * Has the show play to the track that has become ready since the last tick, if one has.
+	 * Begins the show with the track that plays, with its opening or without.
 	 */
-	void LetTrackLand();
+	void BeginShow(const FPerihelionShowStart& Command);
+
+	/**
+	 * Has the show play to the track that has become ready since the last tick, if one has, and says what follows it.
+	 */
+	void LetTracksLand();
 
 	/**
 	 * Has the desk play the score of a track, for as long as that lasts, and the hall sound with it.
 	 */
-	void PlayTrack(const Perihelion::FTrack& Track);
+	void Land(const Perihelion::FTrackLanding& Landing);
 
 	/**
-	 * The desk's state with what it does not know: the track, and what the parts say of the frame they last showed.
+	 * Tells the desk and the hall sound what comes after the track that plays, where
+	 * that is not what they know; nothing comes after a show that is over.
+	 */
+	void TellNext(bool bIsOver);
+
+	/**
+	 * Has the tracks and the hall sound go over into the next
+	 * track where the desk has, since it had made so many turns.
+	 */
+	void FollowTurn(uint32 TurnsBefore);
+
+	/**
+	 * The desk's state with what it does not know: the tracks, and what the parts say of the frame they last showed.
 	 */
 	FPerihelionStageState Reported(FPerihelionStageState State) const;
 
@@ -523,9 +554,14 @@ private:
 	TSharedPtr<Perihelion::FSoundConductor> Conductor;
 
 	/**
-	 * The track the show is played to and the one on its way; every stage has its own from its construction.
+	 * The tracks the show is played to; every stage has its own list from its construction.
 	 */
-	TSharedPtr<Perihelion::FTrackLoader> Tracks;
+	TSharedPtr<Perihelion::FShowLoader> Tracks;
+
+	/**
+	 * What the desk and the sound were last told comes after the track that plays; null where nothing does.
+	 */
+	TSharedPtr<const Perihelion::FNextTrack> Told;
 
 	/**
 	 * What takes such a command from a WebSocket client, while the stage plays.

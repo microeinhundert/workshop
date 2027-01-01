@@ -106,7 +106,8 @@ namespace Perihelion
 				const float Come = bIsCutInto ? FMath::Min(static_cast<float>(Frame - Run.First) / static_cast<float>(FadeFrames), 1.0f) : 1.0f;
 				const int32 Source = static_cast<int32>(Frame - CueFirst) * Clip.FrameSamples();
 				const int32 Target = static_cast<int32>(Frame - Run.Next) * Channels;
-				const float Gain = Cue.Gain * Come / FSoundClip::FullScale;
+				const float Left = Cue.bDoesFadeOut ? FMath::Min(static_cast<float>(CueFirst + Clip.Frames() - 1 - Frame) / static_cast<float>(FadeFrames), 1.0f) : 1.0f;
+				const float Gain = Cue.Gain * Come * Left / FSoundClip::FullScale;
 				Out[Target] += static_cast<float>(Clip.Samples[Source]) * Gain;
 				Out[Target + 1] += static_cast<float>(Clip.Samples[Source + Clip.FrameSamples() - 1]) * Gain;
 			}

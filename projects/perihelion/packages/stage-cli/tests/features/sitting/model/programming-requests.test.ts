@@ -9,7 +9,7 @@ import { CaptureRequestsRefused } from '#src/features/sitting/model/sitting-fail
 /**
  * The functions of the stage that act in the Opening as in the Show, or change nothing of the picture.
  */
-const HEARD_IN_OPENING = ['LoadTrack', 'UnloadTrack', 'StartShow', 'SkipOpening', 'SetTransport', 'NextAct', 'SetView', 'SetFlashes', 'GetState', 'GetApi'];
+const HEARD_IN_OPENING = ['LoadShow', 'LoadTrack', 'UnloadTrack', 'StartShow', 'SkipOpening', 'SetTransport', 'NextAct', 'SetView', 'SetFlashes', 'GetState', 'GetApi'];
 
 /**
  * The names of every function of the stage.

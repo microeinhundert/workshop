@@ -1,4 +1,4 @@
-import { ShowSeconds, StageRemote } from '@microeinhundert/perihelion-remote-control';
+import { ScoreSeconds, StageRemote } from '@microeinhundert/perihelion-remote-control';
 
 /**
  * Fires the sparks 12 seconds into the Show.
@@ -7,7 +7,7 @@ export const fireTheSparks = StageRemote.use((stageRemote) => {
   return stageRemote.setShow({
     effects: {
       sparks: {
-        startSeconds: ShowSeconds.make(12),
+        startSeconds: ScoreSeconds.make(12),
       },
     },
   });

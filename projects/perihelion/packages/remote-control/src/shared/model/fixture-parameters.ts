@@ -53,6 +53,13 @@ export const FramingBlade = Schema.Struct({
 export type FramingBlade = typeof FramingBlade.Type;
 
 /**
+ * The list of a head's framing blades, by the schema of one: up to {@link FRAMING_BLADE_COUNT}.
+ */
+export const bladesOf = <Blade extends Schema.Top>(blade: Blade) => {
+  return Schema.Array(blade).check(Schema.isMaxLength(FRAMING_BLADE_COUNT));
+};
+
+/**
  * A moving head's channels to program, each left out where it is not programmed: its position, its light, its colour,
  * its beam, the images in it and its framing. A value is the target the head's mechanics move to.
  */
@@ -95,8 +102,7 @@ export const FixtureParameters = Schema.Struct({
       description: 'How far from the head the image in its beam is sharp, metres.',
     })
     .pipe(Schema.optionalKey),
-  framing: Schema.Array(FramingBlade)
-    .check(Schema.isMaxLength(FRAMING_BLADE_COUNT))
+  framing: bladesOf(FramingBlade)
     .annotate({
       description: 'The framing blades that cut the beam to a shape, the top one first, then clockwise as the head looks down its beam. An empty list changes none.',
     })

@@ -1,4 +1,4 @@
-import { atLeast, between, LONGEST_SHOW } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { atLeast, between, LONGEST_SCORE } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Cause, Console, Effect, Function, Option, Path, Schema, Struct } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -278,7 +278,7 @@ export const captureCommand = Command.make(
         'Also write this many frames one after the other into Saved/Agent/<name>.frames/, once the image settled: of the held moment, where only the renderer changes, or with --playing of the show from --time on. Measure them with `npm run compare:sequence -- <folder>`',
       ),
     ),
-    time: schemaFlag(Primitive.Finite, 'time', Schema.Finite.check(between(0, LONGEST_SHOW))).pipe(
+    time: schemaFlag(Primitive.Finite, 'time', Schema.Finite.check(between(0, LONGEST_SCORE))).pipe(
       Flag.optional,
       Flag.withMetavar('seconds'),
       Flag.withDescription('Start the Score at this moment, held there unless --playing: 0 to 90 seconds in the built-in Show, and up to 900 in a --score'),

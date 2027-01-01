@@ -1,10 +1,10 @@
-import { between, Level, LONGEST_SHOW } from '@microeinhundert/perihelion-remote-control';
+import { between, Level, LONGEST_SCORE } from '@microeinhundert/perihelion-remote-control';
 import { Schema } from 'effect';
 
 /**
  * A time in a Track, seconds from the start of its sound.
  */
-export const TrackSeconds = Schema.Finite.check(between(0, LONGEST_SHOW)).pipe(Schema.brand('TrackSeconds'));
+export const TrackSeconds = Schema.Finite.check(between(0, LONGEST_SCORE)).pipe(Schema.brand('TrackSeconds'));
 
 /**
  * What an Onset sounds like, by the names the Stage reads.

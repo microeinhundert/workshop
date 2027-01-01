@@ -14,6 +14,7 @@
 #include "Score/OpeningGlitch.h"
 #include "Score/OpeningHeart.h"
 #include "Stage/Desk.h"
+#include "Stage/ShowPart.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -82,6 +83,26 @@ TUniquePtr<Perihelion::FSoundConductor> Conductor;
 TArray<FLight> Lights;
 
 /**
+ * How long the tracks before the one that plays were, with their pauses, seconds.
+ */
+double TracksBefore = 0.0;
+
+/**
+ * How long the track that plays is, seconds.
+ */
+double PlaysFor = 0.0;
+
+/**
+ * How long the pause after it is, seconds.
+ */
+double PausesFor = 0.0;
+
+/**
+ * How long the track after that is, seconds.
+ */
+double NextPlaysFor = 0.0;
+
+/**
  * One tick.
  */
 static TSharedRef<const Perihelion::FSoundClip> MakeTick()
@@ -120,9 +141,19 @@ static TArray<Perihelion::FSoundCue> Ticks()
 void Run(const double Seconds)
 {
 	Rendered->Run(Seconds, [this](const double Frame) {
+		const uint32 Turns = Desk->Turns();
 		Desk->Advance(Conductor->Follow(*Desk, Frame));
+
+		if (Desk->Turns() != Turns)
+		{
+			Conductor->Turn();
+			TracksBefore += PlaysFor + PausesFor;
+			PlaysFor = NextPlaysFor;
+		}
+
 		const Perihelion::FShowMoment Moment = Desk->Now();
-		Lights.Add({.Frame = Rendered->Rendered(), .Moment = Moment.IsOpening() ? *Moment.OpeningSeconds : Perihelion::Opening::LengthSeconds + Moment.Seconds});
+		const double InTrack = Moment.IsPause() ? PlaysFor + Moment.OverSeconds : Moment.Seconds;
+		Lights.Add({.Frame = Rendered->Rendered(), .Moment = Moment.IsOpening() ? *Moment.OpeningSeconds : Perihelion::Opening::LengthSeconds + TracksBefore + InTrack});
 	});
 }
 
@@ -173,12 +204,41 @@ static TSharedRef<const Perihelion::FSoundClip> HummingTrack(const double Second
 }
 
 /**
+ * The most that a step from one left sample to the next differs from the step before it, between two frames.
+ */
+float LargestBend(const int32 From, const int32 To) const
+{
+	const TConstArrayView<float> Samples = Rendered->Samples();
+	float Largest = 0.0f;
+
+	for (int32 Frame = From + 1; Frame + 1 < To; ++Frame)
+	{
+		Largest = FMath::Max(Largest, FMath::Abs(Samples[2 * Frame + 2] - 2.0f * Samples[2 * Frame] + Samples[2 * Frame - 2]));
+	}
+
+	return Largest;
+}
+
+/**
  * Has the desk and the sound play the built-in show to a track, as the stage does once one is loaded.
  */
-void PlayTo(const TSharedRef<const Perihelion::FSoundClip>& Track) const
+void PlayTo(const TSharedRef<const Perihelion::FSoundClip>& Track)
 {
+	TracksBefore = 0.0;
+	PlaysFor = Track->Seconds();
 	Desk->PlayScore(Perihelion::Score::BuiltIn(), Track->Seconds());
 	Conductor->PlayTrack({.Clip = Track});
+}
+
+/**
+ * Has another track follow on the desk and in the sound, as the stage does once it is ready.
+ */
+void FollowWith(const TSharedRef<const Perihelion::FSoundClip>& Track, const double PauseSeconds)
+{
+	PausesFor = PauseSeconds;
+	NextPlaysFor = Track->Seconds();
+	Desk->FollowWith(Perihelion::FFollowing{.PauseSeconds = PauseSeconds, .Part = Perihelion::FShowPart{.Score = Perihelion::Score::BuiltIn(), .ForSeconds = Track->Seconds(), .EntersAt = 0.0}});
+	Conductor->PlayNext(Perihelion::FNextSound{.Sound = {.Clip = Track}, .PauseSeconds = PauseSeconds});
 }
 
 /**
@@ -641,6 +701,121 @@ void FSoundConductorSpec::Define()
 			TestTrue(TEXT("No step is larger than the tone's own and a fade's"), Rendered->LargestStep(0, Rendered->Rendered()) < 1.5f * Own);
 		});
 
+		It(TEXT("plays the first sample of the next track right behind the last of the one before, and keeps the light with both"), [this]() {
+			// Neither length is a whole number of the desk's steps, of blocks or of pictures.
+			constexpr int32 FirstFrames = 12 * FRenderedSound::SampleRate + 1237;
+			// One tone, cut in two: any frame that is lost, doubled or faded at the change is heard as a click.
+			const TSharedRef<const FSoundClip> Whole = HummingTrack(30.0);
+			const TSharedRef<FSoundClip> Before = MakeShared<FSoundClip>();
+			Before->Samples = TArray<int16>(MakeArrayView(Whole->Samples).Left(FirstFrames));
+			const TSharedRef<FSoundClip> After = MakeShared<FSoundClip>();
+			After->Samples = TArray<int16>(MakeArrayView(Whole->Samples).RightChop(FirstFrames));
+
+			PlayTo(Before);
+			FollowWith(After, 0.0);
+			GoTo(10.0);
+			const int32 Started = Rendered->Rendered();
+			Run(1.0);
+			const float Own = Rendered->LargestStep(Started + 24000, Rendered->Rendered());
+			const int32 Steady = Rendered->Rendered();
+			Run(4.0);
+
+			TestEqual(TEXT("How often the desk went over"), Desk->Turns(), 1U);
+			TestEqual(TEXT("Where the next one stands, seconds"), Desk->Seconds(), 15.0 - Before->Seconds(), 0.1);
+			const float Bend = LargestBend(Steady, Rendered->Rendered());
+			AddInfo(FString::Printf(TEXT("The largest step from sample to sample is %.5f in the tone, and steps differ from the one before by %.6f at most over the change"), Own, Bend));
+			TestTrue(TEXT("The tone is heard"), Own > 0.0f);
+			// The tone is cut where it is steep: one frame too many or too few there bends it by nearly a whole step.
+			TestTrue(TEXT("The tone goes on over the change, to the frame"), Bend < 0.1f * Own);
+		});
+
+		It(TEXT("keeps light and sound within a frame of each other before, over and after every change, with and without a pause"), [this]() {
+			constexpr double TrackSeconds = 8.0 * BeatSeconds;
+
+			for (const double Pause : {0.0, 4.0 * BeatSeconds})
+			{
+				const TSharedRef<const FSoundClip> Track = TickingTrack(TrackSeconds);
+				PlayTo(Track);
+				FollowWith(Track, Pause);
+				GoTo(0.0);
+				Lights.Reset();
+				const int32 Started = Rendered->Rendered();
+
+				for (int32 Change = 0; Change < 3; ++Change)
+				{
+					const uint32 Turns = Desk->Turns();
+					// As long as a track and its pause last, and the wait for the output before the first.
+					Run(TrackSeconds + Pause + (Change == 0 ? 0.3 : 0.0));
+					TestEqual(TEXT("How often the desk went over in that time"), Desk->Turns(), Turns + 1);
+					FollowWith(Track, Pause);
+				}
+
+				Run(2.0);
+				// The first of all comes in with the run's own fade.
+				TestTrue(FString::Printf(TEXT("The beats heard with a pause of %.1f s"), Pause), TestTogether(TEXT("Over three changes"), Started) >= 3 * 8 + 3);
+				SetPlaying(false);
+				Run(8.0);
+			}
+		});
+
+		It(TEXT("is silent in a pause, lets what rang ring out, and starts the next track in time though it was ready only then"), [this]() {
+			constexpr double PauseSeconds = 12.0 * BeatSeconds;
+			PlayTo(TickingTrack(8.0 * BeatSeconds));
+			Desk->FollowWith(FFollowing{.PauseSeconds = PauseSeconds});
+			GoTo(2.0);
+			Run(4.0);
+			TestTrue(TEXT("It is a pause"), Desk->Now().IsPause());
+			const int32 Dark = Rendered->Rendered();
+			FollowWith(TickingTrack(20.0), PauseSeconds);
+			Run(3.0);
+			TestTrue(TEXT("Nothing is heard in it"), IsSilentFrom(Dark));
+			Run(3.5);
+			TestTrue(TEXT("The next one is heard, with the light"), TestTogether(TEXT("After the pause"), Dark) >= 3);
+		});
+
+		It(TEXT("does not play a next track that was taken back, and ends with the one that plays"), [this]() {
+			PlayTo(TickingTrack(6.0));
+			FollowWith(TickingTrack(20.0), 0.0);
+			GoTo(3.0);
+			Run(1.0);
+			Desk->FollowWith({});
+			Conductor->PlayNext({});
+			Run(2.5);
+			const int32 Ended = Rendered->Rendered();
+			Run(3.0);
+			TestTrue(TEXT("The show is over"), Desk->Now().IsOver());
+			TestTrue(TEXT("Nothing is heard after it"), IsSilentFrom(Ended));
+		});
+
+		It(TEXT("holds no sound of a track that is over once the next one plays"), [this]() {
+			TSharedPtr<const FSoundClip> Before = TickingTrack(4.0);
+			const TWeakPtr<const FSoundClip> Held = Before;
+			PlayTo(Before.ToSharedRef());
+			Before.Reset();
+			FollowWith(TickingTrack(20.0), 0.0);
+			GoTo(2.0);
+			Run(1.5);
+			TestTrue(TEXT("It is held while it plays"), Held.IsValid());
+			Run(1.5);
+			TestFalse(TEXT("It is held after the change"), Held.IsValid());
+		});
+
+		It(TEXT("holds no sound of a track that is taken away, be the show over or not"), [this]() {
+			for (const double From : {1.0, 3.5})
+			{
+				TSharedPtr<const FSoundClip> Track = TickingTrack(4.0);
+				const TWeakPtr<const FSoundClip> Held = Track;
+				PlayTo(Track.ToSharedRef());
+				Track.Reset();
+				GoTo(From);
+				Run(1.0);
+				TestTrue(TEXT("It is held while it is there"), Held.IsValid());
+				Conductor->PlayTrack({});
+				Run(0.5);
+				TestFalse(TEXT("It is held after that"), Held.IsValid());
+			}
+		});
+
 		It(TEXT("lets the show play on by itself where a track is not heard"), [this]() {
 			AddExpectedMessagePlain(TEXT("The sound is not heard"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			PlayTo(TickingTrack(60.0));
@@ -653,6 +828,27 @@ void FSoundConductorSpec::Define()
 			}
 
 			TestEqual(TEXT("Where it stands after three seconds, seconds"), Desk->Seconds(), 13.0 - FSoundConductor::PatienceSeconds, 0.05);
+		});
+
+		It(TEXT("is heard again with the next track where the one before fell silent"), [this]() {
+			AddExpectedMessagePlain(TEXT("The sound is not heard"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			PlayTo(TickingTrack(12.0 * BeatSeconds));
+			FollowWith(TickingTrack(20.0), 0.0);
+			GoTo(3.0);
+			Run(1.0);
+
+			// The output stands still, as it does while the system changes it.
+			for (int32 Index = 0; Index < 60; ++Index)
+			{
+				Desk->Advance(Conductor->Follow(*Desk, FRenderedSound::FrameSeconds));
+			}
+
+			Run(2.0);
+			TestEqual(TEXT("How often the desk went over"), Desk->Turns(), 1U);
+			// Its first beat comes in with the run's own fade, while the light waits for the output.
+			const int32 Started = Rendered->Rendered();
+			Run(3.0);
+			TestTrue(TEXT("The next one is heard, with the light"), TestTogether(TEXT("After the silence"), Started) >= 3);
 		});
 
 		It(TEXT("keeps the light with a track over ten minutes: led in, held, played on, jumped and slowed by long frames"), [this]() {

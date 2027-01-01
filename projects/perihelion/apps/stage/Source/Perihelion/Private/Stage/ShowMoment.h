@@ -9,8 +9,8 @@ namespace Perihelion
 {
 	/**
 	 * A moment of what the desk plays: of the show, of the opening before it, or of the dark after a show that
-	 * ended. The opening has a clock of its own and the show stands at its start until it is over, so no moment
-	 * of the show is negative and the show's loop never leads into the opening.
+	 * ended, or before its next part. The opening has a clock of its own and the show stands at its start until
+	 * it is over, so no moment of the show is negative and the show's loop never leads into the opening.
 	 */
 	struct FShowMoment
 	{
@@ -27,15 +27,21 @@ namespace Perihelion
 		TOptional<double> OpeningSeconds;
 
 		/**
-		 * What the show that ended left behind; null as long as it is not over. The moment
+		 * What the part that ended left behind; null as long as it plays. The moment
 		 * keeps it, so another score that is taken up meanwhile changes nothing of it.
 		 */
 		TSharedPtr<const IPlaybackSource> Ended;
 
 		/**
-		 * How long ago it ended, seconds.
+		 * How long ago it ended, seconds. In a pause it is counted from the end of the
+		 * sound, which may be up to half a step of the desk later than the light's.
 		 */
 		double OverSeconds = 0.0;
+
+		/**
+		 * Whether another part follows the one that ended, so that the dark is a pause between the two.
+		 */
+		bool bGoesOn = false;
 
 		/**
 		 * Whether the opening plays.
@@ -46,11 +52,27 @@ namespace Perihelion
 		}
 
 		/**
+		 * Whether the stage is dark after a part that ended, in a pause or for good.
+		 */
+		bool IsDark() const
+		{
+			return Ended.IsValid();
+		}
+
+		/**
 		 * Whether the show is over.
 		 */
 		bool IsOver() const
 		{
-			return Ended.IsValid();
+			return IsDark() && !bGoesOn;
+		}
+
+		/**
+		 * Whether it is a pause between two parts of the show.
+		 */
+		bool IsPause() const
+		{
+			return IsDark() && bGoesOn;
 		}
 
 		/**

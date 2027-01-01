@@ -61,11 +61,29 @@ public:
 	void Lift();
 
 	/**
+	 * Lays cues over what was laid out in place of those that lay there, or has a run of cues of its own (`PlayAlone`)
+	 * go on with these in place of its own. What a run plays before and after alike is heard on without a seam.
+	 */
+	void LayAnew(TConstArrayView<Perihelion::FSoundCue> Cues);
+
+	/**
+	 * Lets go of the sounds that only orders before the latest still hold, once the thread that renders has taken that
+	 * one: a track's is up to 173 MB, which would else be held until as many orders more were given. Asked every frame.
+	 */
+	void LetGoOfOldOrders();
+
+	/**
 	 * The earliest moment of the opening, seconds, from which a cue that is laid over now is sure to be heard whole
 	 * in the run that plays: the thread that renders is ahead of what it last said, and of what is heard, and may
 	 * have begun a run it has said nothing of yet. None while nothing plays.
 	 */
 	TOptional<double> Reachable() const;
+
+	/**
+	 * The moment of the opening up to which the run that plays is
+	 * rendered for certain, seconds. None while nothing plays.
+	 */
+	TOptional<double> Rendered() const;
 
 	/**
 	 * Plays what was laid out from a moment of the opening on, seconds, in place of what plays.
@@ -74,8 +92,8 @@ public:
 
 	/**
 	 * Plays cues of their own from a moment of the same clock on, seconds, in place of what plays and without what was
-	 * laid out, which stays for the next `Play`. Nothing that is laid over meanwhile is heard in this run. Their clips
-	 * have the device's rate, as those that are laid over have.
+	 * laid out, which stays for the next `Play`. Nothing that is laid over meanwhile is heard in this run, but it may
+	 * be given other cues (`LayAnew`). Their clips have the device's rate, as those that are laid over have.
 	 */
 	void PlayAlone(TConstArrayView<Perihelion::FSoundCue> Cues, double Seconds);
 
@@ -115,6 +133,11 @@ private:
 	void Begin(const FAudioDevice& Device, const TSharedRef<const Perihelion::FSoundCueSheet>& Played, double Seconds);
 
 	/**
+	 * Gives the thread that renders the sound an order, in place of the one before.
+	 */
+	void Order(Perihelion::FSoundOrder&& Asked);
+
+	/**
 	 * Those of some cues whose clips have the device's rate: nothing is converted on the game thread.
 	 */
 	static TArray<Perihelion::FSoundCue> OfRate(TConstArrayView<Perihelion::FSoundCue> Cues, int32 SampleRate);
@@ -136,6 +159,16 @@ private:
 	 * The way to and from the thread that renders the sound.
 	 */
 	TSharedRef<Perihelion::FSoundLine> Line = MakeShared<Perihelion::FSoundLine>();
+
+	/**
+	 * The latest order.
+	 */
+	Perihelion::FSoundOrder Latest;
+
+	/**
+	 * How many places of the line may still hold an order before it.
+	 */
+	int32 OrdersToRepeat = 0;
 
 	/**
 	 * What was laid out, as it came.

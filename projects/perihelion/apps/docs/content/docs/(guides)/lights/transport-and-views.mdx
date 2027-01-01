@@ -3,7 +3,7 @@ title: Move the Show and choose a View
 description: Hold a moment of the Show, pause it, play it on or faster, and watch from one of seven places.
 ---
 
-The Show runs for 90 seconds in six Acts, or for as long as [the track you load](/docs/lights/tracks). You can jump to any moment, hold it while you work on it, and choose where you watch from. These settings belong to no channel, so `Release` leaves them alone.
+The Show runs for 90 seconds in six Acts, or for as long as [the track you load](/docs/lights/tracks) or [several in a row](/docs/lights/track-lists). You can jump to any moment, hold it while you work on it, and choose where you watch from. These settings belong to no channel, so `Release` leaves them alone.
 
 ## Hold a moment
 
@@ -35,7 +35,7 @@ moved to 16.25 s
 
 Everything lands where the Show would have it at that moment, trusses included. What turns or flashes by itself runs on: a strobe keeps flashing and a gobo keeps turning.
 
-A moment past the end of the built-in Show starts over, so 100 is 10 seconds in. With a Track it is [the end of the Show](#when-the-show-is-over).
+A moment past the end of the built-in Show starts over, so 100 is 10 seconds in. With a Track it is the end of that Track: [the Show is over](#when-the-show-is-over), or goes on with the next one of its list. In such a list [`TrackIndex`](/docs/lights/track-lists#jump-to-another-track) names the Track to jump to.
 
 ## Pause and play on
 
@@ -95,7 +95,7 @@ A jump never plays [the Opening](/docs/lights/opening). To start the Show from i
 
 ## When the Show is over
 
-The built-in Show starts over every 90 seconds. With [a Track](/docs/lights/tracks) the Show ends when the Track does. The sound and the lights go out, the smoke and the confetti that are in the air still come down, and the crowd and the performer come to rest. What the Programmer holds stays dark too, and comes back with the Show.
+The built-in Show starts over every 90 seconds. With [a Track](/docs/lights/tracks) the Show ends when the Track does, and with several when the last one does. The sound and the lights go out, the smoke and the confetti that are in the air still come down, and the crowd and the performer come to rest. What the Programmer holds stays dark too, and comes back with the Show.
 
 [The state](/docs/remote-control/state) then has `Phase` at `Over`, `bIsPlaying` at `false` and `Seconds` at the Show's length. The Stage stays like that until you play it:
 
@@ -131,7 +131,7 @@ If the tempo of your track changes, [send the beat instead](/docs/lights/show#fo
 
 ## Skip to the next Act
 
-`NextAct` jumps 1.25 seconds into the next Act, and from the last one back to the first:
+`NextAct` jumps 1.25 seconds into the next Act, and from the last one back to the first. In [a Show with several Tracks](/docs/lights/track-lists) it goes from the last Act of a Track into the next Track:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">

@@ -135,7 +135,6 @@ void FTrackLoaderSpec::Define()
 			TestEqual(TEXT("How long it lasts, seconds"), Track->Seconds, 0.5, 1e-9);
 			TestEqual(TEXT("The rate of its sound"), Track->Sound.Clip->SampleRate, Rate);
 			TestEqual(TEXT("How long its sound lasts, seconds"), Track->Sound.Clip->Seconds(), 0.5, 0.001);
-			TestEqual(TEXT("Its last sample, which does not click"), static_cast<double>(Track->Sound.Clip->Samples.Last()), 0.0, 40.0);
 		}
 
 		TestFalse(TEXT("It is handed over once"), Loader.Take().IsSet());
