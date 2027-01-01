@@ -135,7 +135,7 @@ layer(NodeServices.layer, {
       const warned = yield* runStage(['game', '--warned']);
 
       assert.notInclude(lastLine(usual.lines), '-PerihelionWarned');
-      assert.include(lastLine(warned.lines), '-RCWebControlEnable -PerihelionWarned');
+      assert.include(lastLine(warned.lines), '-gpulockstep -PerihelionWarned');
     });
   });
 
@@ -146,7 +146,7 @@ layer(NodeServices.layer, {
 
       assert.notInclude(lastLine(usual.lines), '-NonRealtimeAudio');
       assert.notInclude(lastLine(usual.lines), '-LogCmds');
-      assert.include(lastLine(measured.lines), '-RCWebControlEnable -NonRealtimeAudio -LogCmds=LogPerihelionPictures Verbose');
+      assert.include(lastLine(measured.lines), '-gpulockstep -NonRealtimeAudio -LogCmds=LogPerihelionPictures Verbose');
     });
   });
 

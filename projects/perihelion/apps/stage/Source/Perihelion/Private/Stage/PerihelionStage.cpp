@@ -27,6 +27,7 @@
 #include "HallSound/ShowLoader.h"
 #include "HallSound/SoundConductor.h"
 #include "HallSound/TrackSound.h"
+#include "HallSound/UnheardOutput.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "Light/FrameLight.h"
@@ -299,6 +300,7 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 	Tracks->Unload();
 	Conductor.Reset();
 	PictureDelay.Reset();
+	Unheard.Reset();
 
 	if (Sound)
 	{
@@ -328,6 +330,11 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	{
 		PictureDelay->Settle();
 		Conductor->GoAhead(PictureDelay->Seconds());
+	}
+
+	if (Unheard)
+	{
+		Unheard->RenderUntil(FPlatformTime::Seconds());
 	}
 
 	const uint32 TurnsBefore = Desk->Turns();
@@ -485,7 +492,7 @@ void APerihelionStage::StartOpening(const double From, const FStringView Artist,
 
 void APerihelionStage::OpenSound()
 {
-	const FAudioDevice* const Device = GetWorld()->GetAudioDeviceRaw();
+	FAudioDevice* const Device = GetWorld()->GetAudioDeviceRaw();
 
 	if (!Device || (!IsWatched(*GetWorld()) && !Device->IsNonRealtime()))
 	{
@@ -498,9 +505,10 @@ void APerihelionStage::OpenSound()
 	Sound->Open();
 	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), FileFetch::Port(), OpeningCues::Answer());
 
-	// A sound that is rendered and not heard, as a capture's, belongs to the picture of its own frame. A run that
-	// logs its pictures is to show what a heard one does, in silence too.
-	if (!Device->IsNonRealtime() || FPictureDelay::IsLogged())
+	Unheard = FUnheardOutput::Of(*Device);
+
+	// A sound that a check or a capture reads belongs to the picture of its own frame.
+	if (!Device->IsNonRealtime() || Unheard)
 	{
 		PictureDelay = FPictureDelay::Measure();
 	}

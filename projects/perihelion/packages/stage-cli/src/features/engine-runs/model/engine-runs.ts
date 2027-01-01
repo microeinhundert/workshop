@@ -346,12 +346,14 @@ interface GameRequest extends GameStart {
 }
 
 /**
- * The game in a window of the given resolution, with the Remote Control servers started, which outside the editor start
- * only for `-RCWebControlEnable`, and the switches of how it starts.
+ * The game in a window of the given resolution, with the Remote Control servers started,
+ * which outside the editor start only for `-RCWebControlEnable`, and the switches of how it
+ * starts. `-gpulockstep` has Metal keep one picture on its way in place of three, so that a
+ * strobe hit comes with its beat (`Config/Mac/MacEngine.ini`); Vulkan does not read it.
  */
 export const gameRun = (engine: UnrealEngine, stage: ProjectLayout, request: GameRequest): AttendedRun => {
   return {
-    args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution), '-RCWebControlEnable', ...gameSwitches(request)],
+    args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution), '-RCWebControlEnable', '-gpulockstep', ...gameSwitches(request)],
     clears: [],
     command: engine.editor,
     cwd: stage.root,

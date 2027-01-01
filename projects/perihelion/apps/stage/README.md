@@ -89,7 +89,7 @@ The Automation tests show that the light follows the moment that the engine beli
 6. After six minutes, stop the film. Measure each recording: `npm run sync:measure -- <recording>`.
 
 - **The bar**: at the start and after five minutes, light and sound are at most 40 ms apart. The offset changes by at most 10 ms between the two.
-- **The pictures of the stage.** The stage measures how long its pictures take to the screen, and its light goes ahead of the sound by that time. A hit is seen in the next picture that the stage draws. If the stage draws ten pictures a second, a single hit is up to 50 ms early or late for this reason alone.
+- **The pictures of the stage.** The stage calculates for each picture how long it will take to the screen, and its light goes ahead of the sound by that time. A hit is seen in the next picture that the stage draws. If the stage draws ten pictures a second, a single hit is up to 50 ms early or late for this reason alone.
 - **A film** can show the light up to one of its frames too early, because a camera names a frame by a moment of its exposure.
 
 To see why one hit is late, have the stage log its pictures. This needs no recording and plays nothing aloud:

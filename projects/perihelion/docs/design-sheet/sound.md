@@ -44,17 +44,28 @@ The Opening sounds, and a Show does where a Track is loaded (decision 27). `Hall
 **The stage sounds, and its light follows its sound (#3074, #3076).** The Opening is the first thing on the stage that is heard; its numbers are in [section 1(i)](#i-sound), and what the engine does and does not do for it, with the measurements, is in [`research/stage-sound.md`](../research/stage-sound.md).
 
 - **The sound's clock leads.** While an Opening or a Track plays with its sound, the desk moves on to the moment that is heard, by the audio device's own clock less the way to the loudspeaker. Small differences are taken out a tenth a frame, so no movement jerks; after a frame that took long the light goes to the sound at once. It never goes back. A Show without a Track runs on the world's time, over the hit, which rings out in real time whatever the Show's rate. So does one with a Track at any rate but 1, where the Track is silent; at 1 it comes back in where the Show stands.
-- **The light goes ahead of the sound by what a picture takes to the screen (#3658).** Several pictures are on their way at once, about 320 ms of them on an M2 Max, so a desk that stood at the heard moment showed its light 300 to 460 ms late. The stage measures that time as it runs (`FPictureDelay`), since it changes with the size of the window and with the look. The sound of a run starts as much before the moment the light stands at, and the light waits for it, so a hold, a resume and a jump skip nothing of either. After a resume, 80 to 260 ms are heard a second time.
+- **The light goes ahead of the sound by what a picture takes to the screen (#3658).** A picture is seen long after the desk settled it, so a desk that stood at the heard moment would show its light late. The stage tells for each picture when it will be done, from how many are on their way and the pace of the last three (`FPictureDelay`), since the pace changes with the size of the window and with the look. The sound of a run starts as much before the moment the light stands at, and the light waits for it, so a hold, a resume and a jump skip nothing of either. After a resume, up to 260 ms are heard a second time.
+  - **One picture waits behind the one that is drawn (#3738)**, where the engine keeps three on a Mac: less is left to foretell, and the stage answers a command sooner. On an M2 Max a picture then takes 134 ms at 1280 × 720 and 151 ms at 1920 × 1080 in place of 265 and 300, and as many are drawn a second. On Linux the engine's own setting stands, until it is measured there.
   - **The bar**: light and sound at most 40 ms apart on the mean, at the start of a Track and after five minutes, and the two at most 10 ms apart.
-  - **Measured** from a recording of the window and its sound, 1 January 2027, M2 Max, a FiiO K7 over USB as the output. Milliseconds the light comes after its click, the mean of the six strobe hits of a round and its standard error:
+  - **Single hits**, from the stage's log of its pictures, in silence, 1 January 2027, M2 Max: milliseconds from the moment a hit is heard until the graphics processor is done with its picture, over six drops and two Openings. The former setting had three pictures waiting and a mean over about twenty.
+
+    | Window      | Setting | Pictures a second | The drop's first strobe | All 38 hits, mean and standard deviation | The farthest hit |
+    | ----------- | ------- | ----------------- | ----------------------- | ---------------------------------------- | ---------------- |
+    | 1280 × 720  | former  | 15.2              | 80 late                 | 19 ± 56                                  | 147              |
+    | 1280 × 720  | now     | 15.1              | 23 late                 | 10 ± 28                                  | 69               |
+    | 1920 × 1080 | former  | 13.3              | 81 late                 | 9 ± 57                                   | 138              |
+    | 1920 × 1080 | now     | 13.4              | 23 early                | −7 ± 32                                  | 72               |
+
+    Closer than this the pace of the pictures does not let a hit come: one can only fall on a picture, and at ten to eleven a second in the drop that alone is ± 30.
+
+  - **Recorded with the former setting**, the window and its sound, 1 January 2027, M2 Max, a FiiO K7 over USB as the output. Milliseconds the light comes after its click, the mean of the six strobe hits of a round and its standard error:
 
     | Window      | at 45 s | at 135 s | at 225 s | at 315 s |
     | ----------- | ------- | -------- | -------- | -------- |
     | 1280 × 720  | 10 ± 23 | 7 ± 25   | 1 ± 25   | 23 ± 21  |
     | 1920 × 1080 | 26 ± 27 | 17 ± 32  | 53 ± 50  | 2 ± 32   |
 
-  - **Single hits lie up to 185 ms off**, since the stage draws about ten pictures a second there and its pace changes with the look: the drop's first strobe is late in every round, the fourth hit early. So a change of 10 ms cannot be told from none; the first two rounds and the last two differ by 4 and by 6 ms.
-  - **After a jump** to one second before the drop the light is 15 ± 13 ms late at 1280 × 720 and 21 ± 14 ms at 1920 × 1080, over six jumps each.
+    Single hits lay up to 185 ms off in it, so a change of 10 ms cannot be told from none; the first two rounds and the last two differ by 4 and by 6 ms. After a jump to one second before the drop the light was 15 ± 13 ms late at 1280 × 720 and 21 ± 14 ms at 1920 × 1080, over six jumps each.
 - **The light waits for the sound, and not for long.** The Opening holds its first moment until its sound is heard, a few hundredths of a second. A sound that does not come within .6 s, or stops, is given up, the log says so, and the Opening plays on in silence.
 - **What the desk does, the sound does.** A hold silences it and a resume starts it again from what was heard last; a skip and a jump start it at the new moment, less what the light goes ahead; a jump into the Show ends it. Each start and end within a sound is faded over 10 ms, so none clicks, and the hall rings on.
 - **Laid out as cues, rendered by one source.** An Opening's sound is a list of clips, each with its second and its gain, played by one source that never stops and is silent between runs. So any moment sounds as if it had been played to, and a run starts within two blocks of the device. A clip is a sound the Generator wrote or a WAV file fetched into memory; both play alike.
