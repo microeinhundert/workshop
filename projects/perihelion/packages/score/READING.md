@@ -30,6 +30,6 @@ The order of keys has no meaning, so look up `Kind` before you read the rest of 
 
 ## What only the Stage can refuse
 
-- **stage-refuses**: A drawing whose SVG it cannot read or that needs more than one picture; pictures of several Clips that are too many together; an effect that lasts longer than its device, in seconds of the Track (1 s for the flames, 15 s for the columns of smoke, 30 s for the bed, 45 s for the jets, 10 minutes for the sparks), Clips that touch taken together; smoke that starts again within a minute of its end, while the machines heat up; and a selection that picks no head.
+- **stage-refuses**: A drawing whose SVG it cannot read or that needs more than one picture; an effect that lasts longer than its device, in seconds of the Track (1 s for the flames, 15 s for the columns of smoke, 30 s for the bed, 45 s for the jets, 10 minutes for the sparks), Clips that touch taken together; smoke that starts again within a minute of its end, while the machines heat up; and a selection that picks no head. The Stage also counts the pictures of all Clips that show on a panel at once, and refuses too many by the Schema's `picture-budget`.
 
 A Score may have more or fewer beats than its Track, on purpose: a corrected Grid keeps the Score.

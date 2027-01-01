@@ -15,9 +15,9 @@ namespace Perihelion
 	 * its share of their area. The desk plays it step by step, and a frame shows the most each light gave
 	 * in the steps since the frame before, so no flash falls between two frames however short it is.
 	 *
-	 * The flames are one light, a third of what the strobe field throws, which is the most they do: all of it from
-	 * the moment their valves open until they close, so a burst brightens the room by a flash at once, and then what
-	 * they still have. The spark machines and what lights the jets make no flash, by far
+	 * The flames are one light, at most a third of what the strobe field throws. They count as what they give while
+	 * they rise, stand and die, but a burst is asked for whole as it begins, so that one which would flash too soon
+	 * never shows. The spark machines and what lights the jets make no flash, by far
 	 * (`projects/perihelion/docs/design-sheet/programme.md`).
 	 */
 	class FRoomLights
@@ -48,7 +48,8 @@ namespace Perihelion
 		 * lines and the screens show the frame's own moment, but as they were at the last step, whose frame
 		 * that is, where a flash falls between the two: so the limit has seen every flash that is drawn,
 		 * however many frames there are to a step. A burst of the flames burns whole or not at all, from the
-		 * first step that has seen it, and is as old as the frame's reading of the devices' clock has it.
+		 * first step that has seen it, but for one that rises under a flash which ends too soon: it goes
+		 * out again before it is a second one. It is as old as the frame's reading of the devices' clock has it.
 		 */
 		void Show(FShowFrame& Frame, const FShowFrame& Step) const;
 

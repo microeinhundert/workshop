@@ -569,12 +569,30 @@ void FEffectClipsSpec::Define()
 		const TSharedRef<const FLoadedScore> Score = ScoreExamples::LoadPair(TEXT("short"));
 		FDesk Desk(Score);
 		Desk.SetTransport({.Seconds = 0.0, .bIsPlaying = true});
+		TStaticArray<int32, UE_ARRAY_COUNT(Kinds)> Fired(InPlace, 0);
+		double Burning = 0.0;
 
 		while (Desk.Seconds() < Score->LengthSeconds() - 0.1)
 		{
 			Desk.Advance(1.0 / 60.0);
+			const FEffectDevicesState Devices = Desk.Frame().Show.Effects.Devices;
+			Burning += EffectDevices::FlameAt(Devices.FlameUnits[0]).Level > 0.89 ? 1.0 / 60.0 : 0.0;
+
+			for (int32 Effect = 0; Effect < Fired.Num(); ++Effect)
+			{
+				for (const FDeviceShot& Shot : ShotsOf(static_cast<EEffect>(Effect), Devices))
+				{
+					Fired[Effect] += Shot.bHasFired ? 1 : 0;
+				}
+			}
 		}
 
+		for (int32 Effect = 0; Effect < Fired.Num(); ++Effect)
+		{
+			TestTrue(FString::Printf(TEXT("%s fired"), Kinds[Effect]), Fired[Effect] > 0);
+		}
+
+		TestTrue(FString::Printf(TEXT("The flames burn at their level for %.2f s of the second their Clip lasts"), Burning), Burning > 0.75);
 		TestEqual(TEXT("Flashes left out"), Desk.State().FlashesHeldBack, 0);
 	});
 

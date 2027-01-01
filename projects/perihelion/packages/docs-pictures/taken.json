@@ -21,7 +21,7 @@
   },
   "flames": {
     "recipe": "c13782a61ba5d04ae5cd7b0a5b38e18ce555e68e728e335e73b01a3b3ebbddcc",
-    "stage": "c4b981a2228ee6a163bdaffb7a6acc3bf27c3ee0de0204db48e726b35fcbbff3"
+    "stage": "3a6f5af9c56678dec816995cafe521ab88d84639dad5231503352c15289e4964"
   },
   "flash-warning": {
     "recipe": "62581de46212921054d811ca1726874de11f0371756957734f1e503e1f233ffe",
@@ -113,7 +113,7 @@
   },
   "loaded-score": {
     "recipe": "771f767c4500c398e20c9feceb284d56d05af60b8bf02f779ce6f8bdd2b7bfc3",
-    "stage": "c4f0e8370395afa0921ba27d818ac2faf6d3da5960bc53a5592f7cb614f939f5"
+    "stage": "3a6f5af9c56678dec816995cafe521ab88d84639dad5231503352c15289e4964"
   },
   "opening-name": {
     "recipe": "803f9bb9a2ca6fe4baddd88a0f788d8866dbcfcb41d00800773d36329b88008b",
@@ -144,12 +144,12 @@
     "stage": "c4b981a2228ee6a163bdaffb7a6acc3bf27c3ee0de0204db48e726b35fcbbff3"
   },
   "sparks": {
-    "recipe": "f61a0e62427ef5fa17925935cff45e21328bf24fe15cf2065f792afff73a7a13",
-    "stage": "c4b981a2228ee6a163bdaffb7a6acc3bf27c3ee0de0204db48e726b35fcbbff3"
+    "recipe": "665f89da33fb65a1877f5405b45fc65438f6576ccdfaf47b9a9962d548a198ba",
+    "stage": "4460aee7164fc23373b23cb3a86d227585dc69ebf4528250e64a1bff51ad7aae"
   },
   "strobes-hit": {
     "recipe": "e01c708bda375b85a857178e59b57e8e0b4d507cda1f297f3b457754f9191e6f",
-    "stage": "c4b981a2228ee6a163bdaffb7a6acc3bf27c3ee0de0204db48e726b35fcbbff3"
+    "stage": "3a6f5af9c56678dec816995cafe521ab88d84639dad5231503352c15289e4964"
   },
   "torn-rings": {
     "recipe": "c952571ac9f0e826ba39347c93a3d2b7415380192853be09390a348f1dccb504",

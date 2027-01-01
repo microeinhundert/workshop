@@ -210,7 +210,8 @@ namespace Perihelion
 		if (Flame != nullptr)
 		{
 			// All of a burst is asked for as it begins, so that one that may not come is never seen. From then on it
-			// is asked how far it rises by the next step, since the frames until then show that (`ShowFlames`).
+			// is asked how far it rises by the next step, since the frames until then show that (`ShowFlames`): one
+			// that began within a flash goes out where that ends before the flames are up.
 			const double RisesFor = EffectDevices::FlameRisesFor(*Flame);
 			const double Ahead = bIsAnother ? RisesFor : FMath::Min(Span, RisesFor);
 			Asked.Sources[FlamesLight].Swell = {.Light = FlameShare * FlameLightAfter(*Flame, Ahead), .Seconds = bIsAnother ? SecondsToFlash(*Flame, RisesFor) : Ahead};

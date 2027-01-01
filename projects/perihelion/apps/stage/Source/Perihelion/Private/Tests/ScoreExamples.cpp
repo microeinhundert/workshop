@@ -333,6 +333,24 @@ namespace Perihelion::ScoreExamples
 			++Lane;
 		}
 
+		// Its pieces still fall as the last of the moments that are measured comes.
+		Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), LaneOf(TEXT("\"Confetti\""), TEXT("confetti"), {TEXT(R"({"Id":"confetti","bIsChangedByHand":false,"StartBeat":1980,"LengthBeats":2})")}));
+		++Lane;
+
+		for (const TCHAR* const Id : {TEXT("looks-over"), TEXT("looks-under")})
+		{
+			TArray<FString> Clips;
+
+			for (int32 Clip = 0; Clip < ClipsALane; ++Clip)
+			{
+				Clips.Add(FString::Printf(TEXT(R"({"Id":"%s-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":4,"FadeOutBeats":4,"Look":"%s"})"), Id, Clip, Clip * ClipBeats, ClipBeats, Clip % 2 == 0 ? TEXT("Low") : TEXT("High")));
+			}
+
+			Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), LaneOf(TEXT("\"Looks\""), Id, Clips));
+			++Lane;
+		}
+
+		// The Screens come last: a Spec changes a Clip of the topmost Lane.
 		for (const auto& [Kind, Entries] : OtherLanes)
 		{
 			const TCHAR* const Crossing = FStringView(Kind).Contains(TEXT("Screens")) ? TEXT("\"Crossing\":\"Wipe\",") : TEXT("");

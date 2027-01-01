@@ -57,7 +57,7 @@ All arithmetic is in doubles. Work out each moment from the start of the Show, a
 - **mirrored**: On a mirrored head, `bIsPanMirrored` negates `Pan`, base and swing. `bIsTiltMirrored` negates a projector's `Tilt`, but only the swing of a head's.
 - **colour**: A head's `Color` sets its three flags, and a flag beside it in the entry wins. With `h` the brightest channel, a flag is `min((1 - channel / h) / 0.98, 1)`: `Cyan` from red, `Magenta` from green, `Yellow` from blue. Black gives 0 for all. Phasers and spreads blend colours in linear RGB, before this.
 - **names**: A preset or a drawing is the one that the Score brings, never one stored on the Desk. `Key` and `Accent` are the palette of the Act at `b`. A Clip that plays on past its end keeps the palette from just before its end. Capitals do not matter.
-- **known-names**, **palette-names**, **one-name-once**, **lane-group**, **head-in-group**, **one-lane-per-effect**, **one-confetti-shot**, **laser-lane**, **picture-budget**, **clip-crossing**, **cut-has-no-fade**, **clip-resync**: What the Schema refuses in Lanes, entries and presets.
+- **known-names**, **palette-names**, **one-name-once**, **lane-group**, **head-in-group**, **one-lane-per-effect**, **one-confetti-shot**, **laser-lane**, **picture-budget**, **clip-crossing**, **cut-has-no-fade**, **clip-resync**: What the Schema refuses in Lanes, entries and presets. By `picture-budget` the Stage also refuses Clips whose pictures are too many together on one panel.
 
 ### Stored positions
 
