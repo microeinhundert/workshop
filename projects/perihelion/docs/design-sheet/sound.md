@@ -58,14 +58,19 @@ The Opening sounds, and a Show does where a Track is loaded (decision 27). `Hall
 
     Closer than this the pace of the pictures does not let a hit come: one can only fall on a picture, and at ten to eleven a second in the drop that alone is ± 30.
 
-  - **Recorded with the former setting**, the window and its sound, 1 January 2027, M2 Max, a FiiO K7 over USB as the output. Milliseconds the light comes after its click, the mean of the six strobe hits of a round and its standard error:
+  - **Recorded**, the window and its sound, 1 January 2027, M2 Max, a FiiO K7 over USB as the output. Milliseconds the light comes after its click, the mean of the six strobe hits of a round and its standard error:
 
-    | Window      | at 45 s | at 135 s | at 225 s | at 315 s |
-    | ----------- | ------- | -------- | -------- | -------- |
-    | 1280 × 720  | 10 ± 23 | 7 ± 25   | 1 ± 25   | 23 ± 21  |
-    | 1920 × 1080 | 26 ± 27 | 17 ± 32  | 53 ± 50  | 2 ± 32   |
+    | Window      | Setting | at 45 s | at 135 s | at 225 s | at 315 s |
+    | ----------- | ------- | ------- | -------- | -------- | -------- |
+    | 1280 × 720  | former  | 10 ± 23 | 7 ± 25   | 1 ± 25   | 23 ± 21  |
+    | 1280 × 720  | now     | 31 ± 10 | 21 ± 15  | −18 ± 9  | 14 ± 9   |
+    | 1920 × 1080 | former  | 26 ± 27 | 17 ± 32  | 53 ± 50  | 2 ± 32   |
+    | 1920 × 1080 | now     | 19 ± 20 | −17 ± 9  | 7 ± 15   | 31 ± 16  |
 
-    Single hits lay up to 185 ms off in it, so a change of 10 ms cannot be told from none; the first two rounds and the last two differ by 4 and by 6 ms. After a jump to one second before the drop the light was 15 ± 13 ms late at 1280 × 720 and 21 ± 14 ms at 1920 × 1080, over six jumps each.
+    The farthest hit lay 185 ms off before and lies 78 ms off now. Over all rounds the light is 12 and 11 ms late.
+
+  - **No drift.** A round's mean still moves by more than 10 ms, with where its hits fall between two pictures. Against the log of the same run it does not: the screen shows a hit 5 ms after the log has it at 1280 × 720 and 10 ms at 1920 × 1080, and the first and the last round differ in that by 3 ms and by 1 ms.
+  - **A hit can be missed.** One of the 48 brightened no picture: it is lit for 50 ms, and the pictures around it showed 3 ms and 111 ms after its start.
 - **The light waits for the sound, and not for long.** The Opening holds its first moment until its sound is heard, a few hundredths of a second. A sound that does not come within .6 s, or stops, is given up, the log says so, and the Opening plays on in silence.
 - **What the desk does, the sound does.** A hold silences it and a resume starts it again from what was heard last; a skip and a jump start it at the new moment, less what the light goes ahead; a jump into the Show ends it. Each start and end within a sound is faded over 10 ms, so none clicks, and the hall rings on.
 - **Laid out as cues, rendered by one source.** An Opening's sound is a list of clips, each with its second and its gain, played by one source that never stops and is silent between runs. So any moment sounds as if it had been played to, and a run starts within two blocks of the device. A clip is a sound the Generator wrote or a WAV file fetched into memory; both play alike.
