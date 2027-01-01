@@ -79,3 +79,22 @@ export class HitsUnseen extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * The stage could not be recorded: none is open, the terminal may not record the screen, or a tool is missing.
+ */
+export class StageUnrecorded extends Schema.TaggedError<
+  StageUnrecorded,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StageUnrecorded', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which says what was in the way.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}

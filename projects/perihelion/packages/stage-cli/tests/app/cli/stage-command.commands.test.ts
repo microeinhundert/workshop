@@ -27,8 +27,8 @@ describe('Stage command subcommands', () => {
     assert.deepStrictEqual(subcommandNames(compareCommand), ['images', 'reaches', 'sequence', 'shafts']);
   });
 
-  it('sync writes the Track to record over and measures the recording', () => {
-    assert.deepStrictEqual(subcommandNames(syncCommand), ['track', 'measure']);
+  it('sync writes the Track to record over, records the stage and measures a recording', () => {
+    assert.deepStrictEqual(subcommandNames(syncCommand), ['track', 'record', 'measure']);
   });
 
   it('profile reads the GPU’s profile', () => {

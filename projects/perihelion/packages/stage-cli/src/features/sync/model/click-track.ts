@@ -12,6 +12,11 @@ export const BEAT_RATE = 128 / 60;
 export const TRACK_BEATS = 768;
 
 /**
+ * How long a recording of the click track runs, seconds: all of it, and the time a person takes to start the Show.
+ */
+export const RECORDING_SECONDS = TRACK_BEATS / BEAT_RATE + 40;
+
+/**
  * The tone of a click, hertz: every loudspeaker gives it and every telephone hears it.
  */
 export const CLICK_HERTZ = 1000;

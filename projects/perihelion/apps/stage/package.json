@@ -17,6 +17,7 @@
     "profile:gpu": "stage profile gpu",
     "shaders": "stage shaders",
     "sync:measure": "stage sync measure",
+    "sync:record": "stage sync record",
     "sync:track": "stage sync track",
     "unreal:bench": "stage bench",
     "unreal:build": "stage build",

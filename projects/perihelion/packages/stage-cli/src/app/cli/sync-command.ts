@@ -1,6 +1,7 @@
 import { Argument, Command } from 'effect/cli';
 
 import { measureSync } from '#src/features/sync/lib/measure-sync.ts';
+import { recordSync } from '#src/features/sync/lib/record-sync.ts';
 import { writeClickTrack } from '#src/features/sync/lib/write-click-track.ts';
 
 /**
@@ -17,6 +18,25 @@ const syncTrackCommand = Command.make(
     return writeClickTrack(folder);
   },
 ).pipe(Command.withDescription("Write a Track of six minutes with a click on every beat of the built-in Show, for the --serve of game: the Show's hits fall on its clicks"));
+
+/**
+ * `sync record`: a recording of the stage as the Mac shows and plays it.
+ */
+const syncRecordCommand = Command.make(
+  'record',
+  {
+    recording: Argument.File('recording', {
+      mustExist: false,
+    }).pipe(Argument.withDescription('The .mov to write, in place of one that is there. A relative path starts at the folder of the stage')),
+  },
+  ({ recording }) => {
+    return recordSync(recording);
+  },
+).pipe(
+  Command.withDescription(
+    "Record the window of the running stage and its own sound on a Mac, 60 frames a second for some seven minutes, for measure: what the software does, without the loudspeakers and the screen. The terminal needs the system's permission to record the screen. It takes Xcode and ffmpeg",
+  ),
+);
 
 /**
  * `sync measure`: how far light and sound lie apart in a recording.
@@ -40,4 +60,4 @@ const syncMeasureCommand = Command.make(
 /**
  * `sync`: how far the stage's light and sound lie apart as a person gets them.
  */
-export const syncCommand = Command.make('sync').pipe(Command.withDescription("Measure how far the stage's light and sound lie apart in a recording of its loudspeakers and its screen"), Command.withSubcommands([syncTrackCommand, syncMeasureCommand]));
+export const syncCommand = Command.make('sync').pipe(Command.withDescription("Measure how far the stage's light and sound lie apart in a recording of its loudspeakers and its screen"), Command.withSubcommands([syncTrackCommand, syncRecordCommand, syncMeasureCommand]));

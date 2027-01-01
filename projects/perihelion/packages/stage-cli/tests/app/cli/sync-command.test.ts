@@ -6,6 +6,9 @@ import { failing, printedText, temporaryDirectory, UNSTARTABLE } from '@microein
 import { Array, Effect, FileSystem, Function, Number, Stream } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { LINUX, MAC } from '#src/shared/model/engine-platform.ts';
+import { onPlatform } from '#tests/helpers/on-platform.ts';
+import { failingTool, passingTools } from '#tests/helpers/scripted-processes.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -75,6 +78,59 @@ layer(NodeServices.layer, {
       assert.strictEqual(failure._tag, 'RecordingUnreadable');
       assert.include(failure.message, `${folder}/notes.mov was not read: `);
       assert.include(failure.message, problem);
+    });
+  });
+
+  it.effect('sync record has the system record the stage for the click track and the time to start it, then fills in the frames where nothing changed', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['sync', 'record', '/recordings/mac.mov'], onPlatform(MAC));
+      const printed = yield* TestConsole.logLines;
+
+      assertSuccess(result, undefined);
+      assert.lengthOf(lines, 2);
+      assert.match(lines[0] ?? '', /^xcrun swift .*\/tooling\/sync\/RecordStage\.swift .*\/changes\.mov 400$/u);
+      assert.match(lines[1] ?? '', /^ffmpeg .* -i .*\/changes\.mov -vf fps=60:round=up .* \/recordings\/mac\.mov$/u);
+      assert.deepStrictEqual(printed, ['recorded /recordings/mac.mov']);
+    });
+  });
+
+  it.effect.each([
+    {
+      answer: failingTool('xcrun', ''),
+      platform: MAC,
+      problem: 'for the reason above',
+      started: 1,
+      title: 'the recorder refuses, and fills in nothing',
+    },
+    {
+      answer: failingTool('ffmpeg', 'Unknown encoder'),
+      platform: MAC,
+      problem: 'Unknown encoder',
+      started: 2,
+      title: 'ffmpeg refuses',
+    },
+    {
+      answer: Function.constant(UNSTARTABLE),
+      platform: MAC,
+      problem: "takes Xcode's Swift",
+      started: 1,
+      title: 'the recorder cannot be started',
+    },
+    {
+      answer: passingTools,
+      platform: LINUX,
+      problem: 'only on a Mac',
+      started: 0,
+      title: 'it is no Mac',
+    },
+  ])('sync record fails with StageUnrecorded where $title', ({ answer, platform, problem, started }) => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['sync', 'record', '/recordings/mac.mov'], onPlatform(platform), answer);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'StageUnrecorded');
+      assert.include(failure.message, problem);
+      assert.lengthOf(lines, started);
     });
   });
 });
