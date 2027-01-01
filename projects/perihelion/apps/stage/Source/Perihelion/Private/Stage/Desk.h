@@ -63,8 +63,9 @@ namespace Perihelion
 		 * opening. Without a moment, the opening or the show holds where it is or plays on from there, and without a
 		 * rate it keeps the one it has. A moment the show stands at already is no jump. At the end of a show with a
 		 * track it stands, whatever is asked, and one that is over is played from its start again (`StartsOver`).
+		 * One that waits for the flash warning plays only once that is answered.
 		 */
-		void SetTransport(const FPerihelionTransport& Command);
+		void SetTransport(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
 
 		/**
 		 * Whether a command for the transport plays a show that is

@@ -571,11 +571,7 @@ void APerihelionStage::Land(const FTrackLanding& Landing)
 
 	if (Landing.Jump && Landing.Jump->bStays)
 	{
-		// A show that waits for the flash warning goes on by itself once that is answered.
-		if (!Landing.Jump->bWaitsForWarning)
-		{
-			Desk->SetTransport({.bIsPlaying = Landing.Jump->Transport.bIsPlaying, .Rate = Landing.Jump->Transport.Rate});
-		}
+		Desk->SetTransport({.bIsPlaying = Landing.Jump->Transport.bIsPlaying, .Rate = Landing.Jump->Transport.Rate}, Landing.Jump->bWaitsForWarning);
 
 		return;
 	}
@@ -852,9 +848,9 @@ void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 	{
 		Desk->NextAct();
 
-		if (Dropped && !Dropped->bWaitsForWarning)
+		if (Dropped)
 		{
-			Desk->SetTransport({.bIsPlaying = Dropped->Transport.bIsPlaying, .Rate = Dropped->Transport.Rate});
+			Desk->SetTransport({.bIsPlaying = Dropped->Transport.bIsPlaying, .Rate = Dropped->Transport.Rate}, Dropped->bWaitsForWarning);
 		}
 
 		return;

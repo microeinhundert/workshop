@@ -56,14 +56,15 @@ namespace Perihelion
 		Exposures.Settle(ExposuresAsked);
 	}
 
-	void FDesk::SetTransport(const FPerihelionTransport& Command)
+	void FDesk::SetTransport(const FPerihelionTransport& Command, const bool bWaitsForWarning)
 	{
 		const FShowMoment Wanted = Playback.MomentInShow({}, StartsOver(Command) ? Playback.FirstSeconds() : Command.Seconds.Get(Stands.Seconds));
 		const bool bIsElsewhere = Stands.IsDark() ? !Wanted.IsDark() || Stands.IsPause() : Stands.OpeningSeconds || Wanted.IsDark() || Wanted.Seconds != Stands.Seconds;
 		const bool bIsJump = bIsElsewhere && (Command.Seconds || StartsOver(Command));
+		const bool bIsToWait = bWaitsForWarning && !bIsWarningGiven;
 		bIsFrozen = false;
-		bWaitsToPlay = false;
-		Transport = {.bIsPlaying = Command.bIsPlaying, .Rate = Command.Rate.Get(Transport.Rate)};
+		bWaitsToPlay = bIsToWait && Command.bIsPlaying;
+		Transport = {.bIsPlaying = Command.bIsPlaying && !bIsToWait, .Rate = Command.Rate.Get(Transport.Rate)};
 
 		if (bIsJump)
 		{

@@ -161,6 +161,12 @@ namespace Perihelion
 			Check->bStartsOver = true;
 		}
 
+		if (Replacement)
+		{
+			Replacement->bStartsOver = true;
+			Replacement->bIsLeft = false;
+		}
+
 		// What failed in the show before is tried again in this one.
 		for (FEntry& Entry : Entries)
 		{
@@ -494,9 +500,13 @@ namespace Perihelion
 
 		if (Replacement && Replacement->bIsLeft)
 		{
-			TArray<FEntry> List = MoveTemp(Replacement->Entries);
-			Replacement.Reset();
-			Adopt(MoveTemp(List), false);
+			Replacement->bIsLeft = false;
+
+			// Where the list lacks the one that plays, its first is still to come, and goes on coming.
+			if (const int32 Found = NearestOf(Replacement->Entries, TrackState().Loaded, Place); PresentTrack && Found != INDEX_NONE)
+			{
+				TakeInPlace(TArray<FEntry>(MoveTemp(Replacement->Entries)), Found);
+			}
 		}
 
 		if (TOptional<FTrackLanding> Landing = TakePresent())

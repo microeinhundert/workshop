@@ -449,6 +449,35 @@ void FShowLoaderSpec::Define()
 		TestEqual(TEXT("The track, by its length in seconds"), Landing ? Landing->Track.SoundSeconds : 0.0, 0.8, 1e-6);
 	});
 
+	It(TEXT("begins a new list with its first track where a start comes after a jump, and keeps what it has of it where a jump comes"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+
+		/**
+		 * Starts a new list, and jumps within the track that plays while the one at a place of it comes.
+		 */
+		const auto Comes = [this](const TArray<int32>& Tracks, const int32 Place) {
+			Loader->Load(ListOf(Tracks), Rate);
+			Loader->StartOver({}, {.bIsPlaying = true});
+			Until([this, &Tracks, Place]() {
+				return Loader->TrackState().Fetching == IdOf(Tracks[Place]);
+			});
+			Loader->Jump({.TrackIndex = 0, .Seconds = 0.2});
+		};
+		Comes({4, 1}, 0);
+		Loader->StartOver({}, {.bIsPlaying = true});
+		Settled();
+		TestStands(TEXT("after the start"), 0, 1);
+
+		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		Launcher->Serve(PathOf(5), BrokenOff());
+		Comes({5, 3}, 1);
+		Loader->Take(false);
+		TestEqual(TEXT("What still comes"), Loader->TrackState().Fetching, IdOf(3));
+		Settled();
+		TestStands(TEXT("with the first left out"), 1, INDEX_NONE);
+	});
+
 	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {
 		ServeFour();
 		FPerihelionShowLoad List = ListOf({1, 2});

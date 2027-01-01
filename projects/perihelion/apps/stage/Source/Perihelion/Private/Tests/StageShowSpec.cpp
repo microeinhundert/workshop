@@ -710,6 +710,19 @@ void FStageShowSpec::Define()
 		TestTrue(TEXT("It plays after the answer"), Stage->GetState().bIsPlaying);
 	});
 
+	It(TEXT("plays at last what a held show was told by a jump to a track that is gone, once the warning is answered"), [this]() {
+		LoadThree();
+		Stage->SetTransport({.Seconds = 1.0, .bIsPlaying = false});
+		Stage->SetTransport({.TrackIndex = 2, .bIsPlaying = true, .Rate = 0.5});
+		Stage->SetFlashes({.bIsWarningGiven = false});
+		Stage->LoadTrack({.Track = IdOf(0)});
+		Settle();
+		TestFalse(TEXT("It plays before the answer"), Stage->GetState().bIsPlaying);
+		Stage->SetFlashes({.bIsWarningGiven = true});
+		TestTrue(TEXT("It plays after the answer"), Stage->GetState().bIsPlaying);
+		TestEqual(TEXT("The rate"), Stage->GetState().Rate, 0.5, 1e-9);
+	});
+
 	It(TEXT("plays the built-in show where a track is loaded alone in the pause after it and taken away at once"), [this]() {
 		LoadThree();
 		Stage->SetTransport({.TrackIndex = 1, .Seconds = TrackSeconds - 0.25, .bIsPlaying = true});
