@@ -3,18 +3,39 @@ import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { hashOf } from '@microeinhundert/perihelion-stage-files';
 import { failing, printedText, temporaryDirectory, UNSTARTABLE } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Number, Stream } from 'effect';
+import { Array, Effect, FileSystem, Function, Number, Option, pipe, Stream, String, Tuple } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import { onPlatform } from '#tests/helpers/on-platform.ts';
 import { failingTool, passingTools } from '#tests/helpers/scripted-processes.ts';
-import { runStage } from '#tests/helpers/stage-runs.ts';
+import { type EngineWrites, runStage } from '#tests/helpers/stage-runs.ts';
+import { argumentsOf, withWrittenFiles } from '#tests/helpers/written-files.ts';
 
 /**
  * How many bytes come before the samples of a sound.
  */
 const HEAD_BYTES = 44;
+
+/**
+ * A Mac on which `ffmpeg` writes the recording it was asked to fill in.
+ */
+const recordingOnMac: EngineWrites = (effect) => {
+  return withWrittenFiles(effect.pipe(onPlatform(MAC)), {
+    filesOf: (command) => {
+      return pipe(
+        argumentsOf(command),
+        Array.last,
+        Option.filter(String.endsWith('/filled.mov')),
+        Option.map((file) => {
+          return Tuple.make(pipe(file, String.slice(0, -'/filled.mov'.length)), 'filled.mov');
+        }),
+        Option.toArray,
+      );
+    },
+    text: 'the new one',
+  });
+};
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -81,16 +102,27 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('sync record has the system record the stage for the click track and the time to start it, then fills in the frames where nothing changed', () => {
+  it.effect('sync record has the system record the stage for the click track and the time to start it, fills in the frames where nothing changed, and puts it in the place of an older one', () => {
     return Effect.gen(function* () {
-      const { lines, result } = yield* runStage(['sync', 'record', '/recordings/mac.mov'], onPlatform(MAC));
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const folder = yield* temporaryDirectory({
+        'mac.mov': 'an older one',
+      });
+
+      const { lines, result } = yield* runStage(['sync', 'record', `${folder}/mac.mov`], recordingOnMac);
       const printed = yield* TestConsole.logLines;
+      const text = yield* fileSystem.readFileString(`${folder}/mac.mov`);
+      const beside = yield* fileSystem.readDirectory(folder);
 
       assertSuccess(result, undefined);
-      assert.lengthOf(lines, 2);
-      assert.match(lines[0] ?? '', /^xcrun swift .*\/tooling\/sync\/RecordStage\.swift .*\/changes\.mov 400$/u);
-      assert.match(lines[1] ?? '', /^ffmpeg .* -i .*\/changes\.mov -vf fps=60:round=up .* \/recordings\/mac\.mov$/u);
-      assert.deepStrictEqual(printed, ['recorded /recordings/mac.mov']);
+      assert.lengthOf(lines, 3);
+      assert.strictEqual(lines[0], 'ffmpeg -version');
+      assert.match(lines[1] ?? '', /^xcrun swift .*\/tooling\/sync\/RecordStage\.swift .*\/changes\.mov 400$/u);
+      assert.match(lines[2] ?? '', /^ffmpeg .* -i .*\/changes\.mov -vf fps=60:round=up .*\/filled\.mov$/u);
+      assert.deepStrictEqual(printed, [`recorded ${folder}/mac.mov`]);
+      assert.strictEqual(text, 'the new one');
+      assert.deepStrictEqual(beside, ['mac.mov']);
     });
   });
 
@@ -99,22 +131,15 @@ layer(NodeServices.layer, {
       answer: failingTool('xcrun', ''),
       platform: MAC,
       problem: 'for the reason above',
-      started: 1,
-      title: 'the recorder refuses, and fills in nothing',
-    },
-    {
-      answer: failingTool('ffmpeg', 'Unknown encoder'),
-      platform: MAC,
-      problem: 'Unknown encoder',
       started: 2,
-      title: 'ffmpeg refuses',
+      title: 'the recorder refuses',
     },
     {
       answer: Function.constant(UNSTARTABLE),
       platform: MAC,
-      problem: "takes Xcode's Swift",
+      problem: 'Could not run ffmpeg',
       started: 1,
-      title: 'the recorder cannot be started',
+      title: 'ffmpeg is not installed, before anything is recorded',
     },
     {
       answer: passingTools,
@@ -123,14 +148,35 @@ layer(NodeServices.layer, {
       started: 0,
       title: 'it is no Mac',
     },
-  ])('sync record fails with StageUnrecorded where $title', ({ answer, platform, problem, started }) => {
+  ])('sync record fails with StageUnrecorded and leaves an older recording as it was where $title', ({ answer, platform, problem, started }) => {
     return Effect.gen(function* () {
-      const { lines, result } = yield* runStage(['sync', 'record', '/recordings/mac.mov'], onPlatform(platform), answer);
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const folder = yield* temporaryDirectory({
+        'mac.mov': 'an older one',
+      });
+
+      const { lines, result } = yield* runStage(['sync', 'record', `${folder}/mac.mov`], onPlatform(platform), answer);
       const failure = yield* Effect.flip(Effect.fromResult(result));
+      const text = yield* fileSystem.readFileString(`${folder}/mac.mov`);
+      const beside = yield* fileSystem.readDirectory(folder);
 
       assert.strictEqual(failure._tag, 'StageUnrecorded');
       assert.include(failure.message, problem);
       assert.lengthOf(lines, started);
+      assert.strictEqual(text, 'an older one');
+      assert.deepStrictEqual(beside, ['mac.mov']);
+    });
+  });
+
+  it.effect('sync record fails before it records where the folder of the recording is not there', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+      const { lines, result } = yield* runStage(['sync', 'record', `${folder}/none/mac.mov`], onPlatform(MAC));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'StageUnrecorded');
+      assert.deepStrictEqual(lines, ['ffmpeg -version']);
     });
   });
 });

@@ -39,9 +39,11 @@ const unfinished = (tool: string) => {
  * The failure of the folder a recording goes through.
  */
 const unwritable = ({ message }: PlatformError.PlatformError) => {
-  return StageUnrecorded.make({
-    message: `The stage was not recorded: ${message}`,
-  });
+  return Effect.fail(
+    StageUnrecorded.make({
+      message: `The stage was not recorded: ${message}`,
+    }),
+  );
 };
 
 /**
@@ -70,11 +72,10 @@ const recordChanges = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * Writes a recording again with 60 frames a second, the last one repeated where nothing changed. Each change goes to
- * the next of them and never to one before it, so a light still comes between the last frame without it and the first.
+ * Runs `ffmpeg` with the arguments. Fails with `StageUnrecorded`, in its words, where it does not end with 0.
  */
-const fillFrames = Effect.fnUntraced(function* (changes: string, file: string) {
-  const command = ChildProcess.make('ffmpeg', ['-v', 'error', '-nostdin', '-y', '-i', changes, '-vf', 'fps=60:round=up', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'copy', file], {
+const runFfmpeg = Effect.fnUntraced(function* (args: readonly string[]) {
+  const command = ChildProcess.make('ffmpeg', args, {
     forceKillAfter: WRITE_GRACE,
     stdin: 'ignore',
   });
@@ -89,9 +90,38 @@ const fillFrames = Effect.fnUntraced(function* (changes: string, file: string) {
 });
 
 /**
+ * Writes a recording again with 60 frames a second, the last one repeated where nothing changed. Each change goes to
+ * the next of them and never to one before it, so a light still comes between the last frame without it and the first.
+ */
+const fillFrames = (changes: string, filled: string) => {
+  return runFfmpeg(['-v', 'error', '-nostdin', '-i', changes, '-vf', 'fps=60:round=up', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'copy', filled]);
+};
+
+/**
+ * Records the stage in a folder beside the recording, and then puts it in its place: of
+ * an older one at once, and only when it is whole.
+ */
+const recordBeside = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const folder = yield* fileSystem.makeTempDirectoryScoped({
+    directory: path.dirname(file),
+    prefix: '.recording-',
+  });
+
+  const changes = path.join(folder, 'changes.mov');
+  const filled = path.join(folder, 'filled.mov');
+
+  yield* recordChanges(changes);
+  yield* fillFrames(changes, filled);
+  yield* fileSystem.rename(filled, file);
+}, Effect.scoped);
+
+/**
  * Records the window of the stage that runs and the sound its program plays, for as long as the click track takes and
  * a person needs to start the Show. Fails with `StageUnrecorded` on Linux, where no stage is open, where the terminal
- * may not record the screen and where the recording breaks off.
+ * may not record the screen and where the recording breaks off; what it takes is asked for before it records.
  */
 export const recordStage = Effect.fn('recordStage')(function* (file: string) {
   const { name } = yield* HostPlatform;
@@ -102,11 +132,6 @@ export const recordStage = Effect.fn('recordStage')(function* (file: string) {
     });
   }
 
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const folder = yield* Effect.mapError(fileSystem.makeTempDirectoryScoped(), unwritable);
-  const changes = path.join(folder, 'changes.mov');
-
-  yield* recordChanges(changes);
-  yield* fillFrames(changes, file);
-}, Effect.scoped);
+  yield* runFfmpeg(['-version']);
+  yield* Effect.catchTag(recordBeside(file), 'PlatformError', unwritable);
+});

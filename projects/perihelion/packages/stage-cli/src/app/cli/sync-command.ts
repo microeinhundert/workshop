@@ -60,4 +60,7 @@ const syncMeasureCommand = Command.make(
 /**
  * `sync`: how far the stage's light and sound lie apart as a person gets them.
  */
-export const syncCommand = Command.make('sync').pipe(Command.withDescription("Measure how far the stage's light and sound lie apart in a recording of its loudspeakers and its screen"), Command.withSubcommands([syncTrackCommand, syncRecordCommand, syncMeasureCommand]));
+export const syncCommand = Command.make('sync').pipe(
+  Command.withDescription("Measure how far the stage's light and sound lie apart in a recording of its loudspeakers and its screen"),
+  Command.withSubcommands([syncTrackCommand, syncRecordCommand, syncMeasureCommand]),
+);

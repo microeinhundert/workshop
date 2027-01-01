@@ -43,12 +43,17 @@ final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate, @un
     }
 }
 
-/// The window the stage plays in: the largest one of a running engine.
+/// The window the stage plays in: the largest one of the engine that runs. An open editor goes by the same name, so with
+/// two of them nothing says which one plays.
 func stageWindow() async throws -> SCWindow {
     let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
 
     let windows = content.windows.filter { window in
         window.owningApplication?.applicationName.hasPrefix("UnrealEditor") == true
+    }
+
+    guard Set(windows.compactMap { $0.owningApplication?.processID }).count < 2 else {
+        refuse("more than one engine has a window open: close the editor, or the other stage")
     }
 
     guard let largest = windows.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) else {
