@@ -1,6 +1,6 @@
 import { type ProcessUnfinished, runBoundedProcess, unfinishedReport, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { packageRoot } from '@microeinhundert/workspaces';
-import { Duration, Effect, FileSystem, Path, type PlatformError, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { RECORDING_SECONDS } from '#src/features/sync/model/click-track.ts';
@@ -25,12 +25,17 @@ const RECORDING_ROOM = Duration.minutes(3);
 const FILLING_DEADLINE = Duration.minutes(5);
 
 /**
- * The failure of a program of a recording that did not run to an exit code.
+ * The failure of a program of a recording that did not run to an exit code:
+ * why, and what it printed before a signal ended it.
  */
 const unfinished = (tool: string) => {
-  return ({ reason }: ProcessUnfinished) => {
+  return (failure: ProcessUnfinished) => {
+    const { message, output } = unfinishedReport(tool, failure.reason);
+    const parts = Array.filter([message, String.trim(output)], String.isNonEmpty);
+
     return StageUnrecorded.make({
-      message: `The stage was not recorded: ${unfinishedReport(tool, reason).message}`,
+      cause: failure,
+      message: `The stage was not recorded: ${Array.join(parts, '; ')}`,
     });
   };
 };
@@ -38,10 +43,11 @@ const unfinished = (tool: string) => {
 /**
  * The failure of the folder a recording goes through.
  */
-const unwritable = ({ message }: PlatformError.PlatformError) => {
+const unwritable = (failure: PlatformError.PlatformError) => {
   return Effect.fail(
     StageUnrecorded.make({
-      message: `The stage was not recorded: ${message}`,
+      cause: failure,
+      message: `The stage was not recorded: ${failure.message}`,
     }),
   );
 };
@@ -90,6 +96,11 @@ const runFfmpeg = Effect.fnUntraced(function* (args: readonly string[]) {
 });
 
 /**
+ * Has `ffmpeg` write one small picture to nowhere, as it will write the recording's: not every one has this encoder.
+ */
+const tryEncoder = runFfmpeg(['-v', 'error', '-nostdin', '-f', 'lavfi', '-i', 'color=size=64x64:duration=0.1', '-c:v', 'libx264', '-f', 'null', '-']);
+
+/**
  * Writes a recording again with 60 frames a second, the last one repeated where nothing changed. Each change goes to
  * the next of them and never to one before it, so a light still comes between the last frame without it and the first.
  */
@@ -99,7 +110,8 @@ const fillFrames = (changes: string, filled: string) => {
 
 /**
  * Records the stage in a folder beside the recording, and then puts it in its place: of
- * an older one at once, and only when it is whole.
+ * an older one at once, and only when it is whole. Where only its frames cannot be filled in,
+ * what was recorded is kept beside it, since a person waited seven minutes for it.
  */
 const recordBeside = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -114,7 +126,22 @@ const recordBeside = Effect.fnUntraced(function* (file: string) {
   const filled = path.join(folder, 'filled.mov');
 
   yield* recordChanges(changes);
-  yield* fillFrames(changes, filled);
+
+  yield* Effect.catchTag(
+    fillFrames(changes, filled),
+    'StageUnrecorded',
+    Effect.fnUntraced(function* (failure) {
+      const { dir, name } = path.parse(file);
+      const kept = path.join(dir, `${name}.changes.mov`);
+      yield* fileSystem.rename(changes, kept);
+
+      return yield* StageUnrecorded.make({
+        cause: failure,
+        message: `${failure.message}. What was recorded is kept as ${kept}, with a frame only where the picture changed`,
+      });
+    }),
+  );
+
   yield* fileSystem.rename(filled, file);
 }, Effect.scoped);
 
@@ -132,6 +159,6 @@ export const recordStage = Effect.fn('recordStage')(function* (file: string) {
     });
   }
 
-  yield* runFfmpeg(['-version']);
+  yield* tryEncoder;
   yield* Effect.catchTag(recordBeside(file), 'PlatformError', unwritable);
 });

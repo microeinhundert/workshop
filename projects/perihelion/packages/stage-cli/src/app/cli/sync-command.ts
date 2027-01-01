@@ -34,7 +34,7 @@ const syncRecordCommand = Command.make(
   },
 ).pipe(
   Command.withDescription(
-    "Record the window of the running stage and its own sound on a Mac, 60 frames a second for some seven minutes, for measure: what the software does, without the loudspeakers and the screen. The terminal needs the system's permission to record the screen. It takes Xcode and ffmpeg",
+    "Record the window of the running stage and its own sound on a Mac, 60 frames a second for some seven minutes, for measure: what the software does, without the loudspeakers and the screen. The terminal needs the system's permission to record the screen. It takes macOS 15, Xcode 16 and an ffmpeg with libx264",
   ),
 );
 

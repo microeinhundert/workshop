@@ -74,14 +74,23 @@ namespace Perihelion
 	{
 		const bool bDoesSoundGoOn = bIsNextLaid && Sound.IsValid();
 		const double Start = bDoesSoundGoOn ? NextStart() : 0.0;
+		const TOptional<double> End = State.IsType<FHeard>() && Sounding.Clip && Track.Clip ? TrackStart() + Track.Clip->Seconds() : TOptional<double>();
 		TArray<FSoundCue> Laid = TrackCues();
 		Track = Next ? Next->Sound : FTrackSound();
 		Next.Reset();
 		bIsNextLaid = false;
 
-		if (!bDoesSoundGoOn)
+		if (!bDoesSoundGoOn && (Track.Clip || !End))
 		{
 			EndRun();
+			return;
+		}
+
+		if (!bDoesSoundGoOn)
+		{
+			// The light is over the track before its last is heard, and nothing comes that would be heard in its place.
+			Sounding = Track;
+			RingsUntil = End;
 			return;
 		}
 
@@ -158,14 +167,21 @@ namespace Perihelion
 			LayVoice(Moment);
 		}
 
-		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();
+		const TOptional<double> Rendered = Sound->Rendered();
 
-		if (const TOptional<double> Rendered = Sound->Rendered(); !Ending.IsEmpty() && Rendered && *Rendered >= TrackStart())
+		if (!Ending.IsEmpty() && Rendered && *Rendered >= TrackStart())
 		{
 			// What it takes is the next one's to have.
 			Ending.Empty();
 			LayAnew();
 		}
+
+		if (RingsUntil && Rendered && *Rendered >= *RingsUntil)
+		{
+			EndRun();
+		}
+
+		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();
 
 		if (bIsFollowed)
 		{
@@ -184,6 +200,7 @@ namespace Perihelion
 		}
 
 		Ending.Empty();
+		RingsUntil.Reset();
 		bIsNextLaid = false;
 		bIsWithOpening = false;
 		Origin = Opening::LengthSeconds;
@@ -192,6 +209,8 @@ namespace Perihelion
 	void FSoundConductor::StartRun(const FShowMoment& Moment)
 	{
 		const double Start = OnSoundClock(Moment);
+		// The light stands ahead of what is heard, so the sound runs up to it: nothing of either is skipped.
+		const double From = Start - Ahead;
 		// What the rest of a pause is too short for, or is not there yet, starts with the next track itself.
 		const bool bIsAnyToHear = Moment.IsPause() ? Sounding.Clip && Next && Next->Sound.Clip && NextStart() > Start : Sounding.Clip.IsValid();
 
@@ -199,12 +218,12 @@ namespace Perihelion
 		{
 			bIsWithOpening = true;
 			LayAnew();
-			Sound->Play(Start);
+			Sound->Play(From);
 		}
 		else if (bIsAnyToHear)
 		{
 			bIsNextLaid = Moment.IsPause();
-			Sound->PlayAlone(TrackCues(), Start);
+			Sound->PlayAlone(TrackCues(), From);
 		}
 		else
 		{

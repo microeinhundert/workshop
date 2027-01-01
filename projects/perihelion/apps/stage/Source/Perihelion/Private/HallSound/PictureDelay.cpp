@@ -27,7 +27,7 @@ namespace Perihelion
 
 		if (LastSettledAt)
 		{
-			Stands = Expect(Stands, Now - *LastSettledAt);
+			Stands = Expect(Stands, Now - *LastSettledAt, StoodBefore++);
 		}
 
 		LastSettledAt = Now;
@@ -44,11 +44,9 @@ namespace Perihelion
 		return Takes > 0.0 ? Takes + Stands / 2.0 : 0.0;
 	}
 
-	double FPictureDelay::Expect(const double Expected, const double Measured)
+	double FPictureDelay::Expect(const double Expected, const double Measured, const int32 Before)
 	{
-		const double Believed = FMath::Clamp(Measured, 0.0, LongestSeconds);
-
-		return Expected > 0.0 ? FMath::Lerp(Expected, Believed, Share) : Believed;
+		return FMath::Lerp(Expected, FMath::Clamp(Measured, 0.0, LongestSeconds), FMath::Max(Share, 1.0 / (Before + 1.0)));
 	}
 
 	void FPictureDelay::EndFrame()
@@ -70,7 +68,7 @@ namespace Perihelion
 	{
 		while (!Pictures.IsEmpty() && Pictures[0].Done->Poll())
 		{
-			Taken.store(Expect(Taken.load(std::memory_order_relaxed), FPlatformTime::Seconds() - Pictures[0].SettledAt), std::memory_order_relaxed);
+			Taken.store(Expect(Taken.load(std::memory_order_relaxed), FPlatformTime::Seconds() - Pictures[0].SettledAt, TakenBefore++), std::memory_order_relaxed);
 			Pictures.RemoveAt(0);
 		}
 	}

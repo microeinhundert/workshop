@@ -109,15 +109,25 @@ const riseAfter = ({ click, steps }: HeardHit, lag: number) => {
  * and three stand alone, so an offset of most of a beat is still told from one the other way.
  */
 const usualLag = (hits: readonly HeardHit[]) => {
-  const byLight = Order.mapInput(Order.Number, (lag: number) => {
+  /**
+   * How much the hits brighten the picture so many seconds after their clicks.
+   */
+  const lightAfter = (lag: number) => {
     return Number.sumAll(
       Array.map(hits, (hit) => {
         return riseAfter(hit, lag);
       }),
     );
-  });
+  };
 
-  return Array.max(LAGS, byLight);
+  const most = Array.max(Array.map(LAGS, lightAfter), Order.Number);
+
+  // A light counts for every offset within its reach, so its own is the middle of those that come to as much.
+  return median(
+    Array.filter(LAGS, (lag) => {
+      return lightAfter(lag) >= most - LEAST_RISE / 2;
+    }),
+  );
 };
 
 /**

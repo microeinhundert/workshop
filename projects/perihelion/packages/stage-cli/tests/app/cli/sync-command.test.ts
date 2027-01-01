@@ -18,23 +18,45 @@ import { argumentsOf, withWrittenFiles } from '#tests/helpers/written-files.ts';
 const HEAD_BYTES = 44;
 
 /**
+ * A Mac on which a program writes the file of a name that it was asked for.
+ */
+const writingOnMac = (name: string): EngineWrites => {
+  return (effect) => {
+    return withWrittenFiles(effect.pipe(onPlatform(MAC)), {
+      filesOf: (command) => {
+        return pipe(
+          argumentsOf(command),
+          Array.findFirst(String.endsWith(`/${name}`)),
+          Option.map((file) => {
+            return Tuple.make(pipe(file, String.slice(0, -(name.length + 1))), name);
+          }),
+          Option.toArray,
+        );
+      },
+      text: 'the new one',
+    });
+  };
+};
+
+/**
  * A Mac on which `ffmpeg` writes the recording it was asked to fill in.
  */
-const recordingOnMac: EngineWrites = (effect) => {
-  return withWrittenFiles(effect.pipe(onPlatform(MAC)), {
-    filesOf: (command) => {
-      return pipe(
-        argumentsOf(command),
-        Array.last,
-        Option.filter(String.endsWith('/filled.mov')),
-        Option.map((file) => {
-          return Tuple.make(pipe(file, String.slice(0, -'/filled.mov'.length)), 'filled.mov');
-        }),
-        Option.toArray,
-      );
-    },
-    text: 'the new one',
-  });
+const recordingOnMac = writingOnMac('filled.mov');
+
+/**
+ * A Mac on which the recorder writes the recording as the system gives it.
+ */
+const recordingChanges = writingOnMac('changes.mov');
+
+/**
+ * Every program passes but the one that fills in the frames of a recording.
+ */
+const failingToFill = (line: string) => {
+  if (String.endsWith(line, '/filled.mov')) {
+    return failing('No space left on device\n');
+  }
+
+  return passingTools();
 };
 
 // A test console per case, so each reads only what its own run printed.
@@ -117,7 +139,7 @@ layer(NodeServices.layer, {
 
       assertSuccess(result, undefined);
       assert.lengthOf(lines, 3);
-      assert.strictEqual(lines[0], 'ffmpeg -version');
+      assert.match(lines[0] ?? '', /^ffmpeg .* -c:v libx264 -f null -$/u);
       assert.match(lines[1] ?? '', /^xcrun swift .*\/tooling\/sync\/RecordStage\.swift .*\/changes\.mov 400$/u);
       assert.match(lines[2] ?? '', /^ffmpeg .* -i .*\/changes\.mov -vf fps=60:round=up .*\/filled\.mov$/u);
       assert.deepStrictEqual(printed, [`recorded ${folder}/mac.mov`]);
@@ -169,6 +191,30 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('sync record keeps what it recorded beside the recording, and names it, where the frames cannot be filled in', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const folder = yield* temporaryDirectory({
+        'mac.mov': 'an older one',
+      });
+
+      const { result } = yield* runStage(['sync', 'record', `${folder}/mac.mov`], recordingChanges, failingToFill);
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const text = yield* fileSystem.readFileString(`${folder}/mac.mov`);
+      const kept = yield* fileSystem.readFileString(`${folder}/mac.changes.mov`);
+      const beside = yield* fileSystem.readDirectory(folder);
+
+      assert.strictEqual(failure._tag, 'StageUnrecorded');
+      assert.include(failure.message, 'No space left on device');
+      assert.include(failure.message, `${folder}/mac.changes.mov`);
+      assert.strictEqual(text, 'an older one');
+      assert.strictEqual(kept, 'the new one');
+      assert.sameMembers(beside, ['mac.mov', 'mac.changes.mov']);
+    });
+  });
+
   it.effect('sync record fails before it records where the folder of the recording is not there', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
@@ -176,7 +222,7 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'StageUnrecorded');
-      assert.deepStrictEqual(lines, ['ffmpeg -version']);
+      assert.lengthOf(lines, 1);
     });
   });
 });

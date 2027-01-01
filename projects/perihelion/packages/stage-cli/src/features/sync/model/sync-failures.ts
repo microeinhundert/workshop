@@ -89,6 +89,7 @@ export class StageUnrecorded extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('StageUnrecorded', {
+  cause: ServerOnlyCause,
   message: Schema.String,
 }) {
   /**

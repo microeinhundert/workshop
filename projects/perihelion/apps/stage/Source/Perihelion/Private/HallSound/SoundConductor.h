@@ -93,7 +93,8 @@ namespace Perihelion
 
 		/**
 		 * Has the light go ahead of what is heard by what a picture takes until it is seen, seconds (`FPictureDelay`),
-		 * so that both reach the viewer together. 0 until it is said, as where no picture is waited for.
+		 * so that both reach the viewer together. 0 until it is said, as where no picture is waited for. A run
+		 * starts as much before the moment the light stands at, and the light waits until the sound has come so far.
 		 */
 		void GoAhead(double Seconds);
 
@@ -217,6 +218,12 @@ namespace Perihelion
 		 * The track before, whose last samples may not be rendered yet as the light goes over; none once they are.
 		 */
 		TArray<FSoundCue> Ending;
+
+		/**
+		 * When the run that plays ends, on the sound's clock, seconds: with a
+		 * track the light has gone over from into one of no sound. None else.
+		 */
+		TOptional<double> RingsUntil;
 
 		/**
 		 * Whether the run that plays came out of the opening, whose cues lie in it.

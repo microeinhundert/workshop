@@ -22,8 +22,8 @@ namespace Perihelion
 		static constexpr double LongestSeconds = 0.5;
 
 		/**
-		 * How much of what a picture took goes into what the next is expected to, a share of
-		 * it: a second or two of pictures count, so the light does not follow a single slow one.
+		 * How much of what a picture took goes into what the next is expected to, a share of it, once there
+		 * are enough: a second or two of pictures count, so the light does not follow a single slow one.
 		 */
 		static constexpr double Share = 0.05;
 
@@ -44,10 +44,11 @@ namespace Perihelion
 		double Seconds() const;
 
 		/**
-		 * What is expected after one more measured value, seconds: the first as it is,
-		 * and from each later one its share. What is too long to be believed counts as the longest.
+		 * What is expected after one more measured value, seconds, where some were measured before:
+		 * the mean of the first ones, which a slow one as the stage starts is soon lost in, and
+		 * from each later one its share. What is too long to be believed counts as the longest.
 		 */
-		static double Expect(double Expected, double Measured);
+		static double Expect(double Expected, double Measured, int32 Before);
 
 	private:
 		/**
@@ -92,6 +93,11 @@ namespace Perihelion
 		std::atomic<double> Taken = 0.0;
 
 		/**
+		 * How many pictures are done. The rendering thread's.
+		 */
+		int32 TakenBefore = 0;
+
+		/**
 		 * When the desk settled the last picture, seconds; none before the first. The game thread's.
 		 */
 		TOptional<double> LastSettledAt;
@@ -100,5 +106,10 @@ namespace Perihelion
 		 * How long a picture stands until the next, seconds. The game thread's.
 		 */
 		double Stands = 0.0;
+
+		/**
+		 * How many pictures have stood. The game thread's.
+		 */
+		int32 StoodBefore = 0;
 	};
 }

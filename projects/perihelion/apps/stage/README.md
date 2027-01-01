@@ -12,7 +12,7 @@ You need Unreal Engine 5.9 and the tools of your system. Each command checks wha
 - **Xcode 15.2 to 27.9**. Select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. Accept its license with `sudo xcodebuild -license accept`.
 - **Xcode's Metal toolchain**. From Xcode 26 on, it is a separate download: `xcodebuild -downloadComponent metalToolchain`.
 - **Homebrew's LLVM**, only for `unreal:lint`: `brew install llvm`. The major version of its clang-tidy must be equal to that of the pinned clang-format (`@wasm-fmt/clang-format` in the [`package.json`](../../packages/stage-cli/package.json) of the command line).
-- **ffmpeg**, only for `sync:measure` and `sync:record`: `brew install ffmpeg`.
+- **ffmpeg**, only for `sync:measure` and `sync:record`: `brew install ffmpeg`. `sync:record` also needs macOS 15 and Xcode 16, or later versions.
 
 **On Linux** with an x86-64 processor:
 

@@ -263,6 +263,21 @@ double LightAt(const int32 Frame) const
 }
 
 /**
+ * The furthest that the light moved on from one frame to the next, seconds.
+ */
+double LargestStride() const
+{
+	double Largest = 0.0;
+
+	for (int32 Index = 1; Index < Lights.Num(); ++Index)
+	{
+		Largest = FMath::Max(Largest, Lights[Index].Moment - Lights[Index - 1].Moment);
+	}
+
+	return Largest;
+}
+
+/**
  * Checks every tick that is heard from a frame of sound on: that it falls on a
  * beat, by the light, within a frame of the picture. Gives how many there were.
  */
@@ -450,6 +465,55 @@ void FSoundConductorSpec::Define()
 			}
 
 			TestEqual(TEXT("The beats heard"), Heard, 8);
+		});
+
+		It(TEXT("skips nothing of light or sound where the light goes ahead: as a track starts, holds, goes on and is sent elsewhere"), [this]() {
+			constexpr double Ahead = 0.3;
+			Conductor->GoAhead(Ahead);
+			PlayTo(TickingTrack(60.0));
+			GoTo(0.0);
+			const int32 Started = Rendered->Rendered();
+			Lights.Reset();
+			Run(2.0);
+			SetPlaying(false);
+			Run(0.5);
+			SetPlaying(true);
+			Run(2.0);
+			TestTrue(TEXT("The light runs on without a leap"), LargestStride() <= 2.0 * FRenderedSound::FrameSeconds);
+
+			int32 Beat = 0;
+
+			for (TOptional<int32> Tick = Rendered->FirstLouder(TickLevel, Started); Tick; Tick = Rendered->FirstLouder(TickLevel, *Tick + HalfBeatFrames))
+			{
+				const double Shown = LightAt(*Tick) - Opening::LengthSeconds - Ahead;
+				TestEqual(FString::Printf(TEXT("Beat %d is the next one heard, by the light, seconds"), Beat), Shown, Beat * BeatSeconds, 2.0 * FRenderedSound::FrameSeconds);
+				++Beat;
+			}
+
+			TestTrue(TEXT("Beats are heard on both sides of the hold"), Beat >= 7);
+
+			GoTo(20.0);
+			Lights.Reset();
+			Run(2.0);
+			TestEqual(TEXT("Where the light goes on from, seconds"), Lights[0].Moment - Opening::LengthSeconds, 20.0, FRenderedSound::FrameSeconds);
+			TestTrue(TEXT("It runs on without a leap from there"), LargestStride() <= 2.0 * FRenderedSound::FrameSeconds);
+		});
+
+		It(TEXT("plays a track to its end though the light is over it already and no sound comes next, and lets go of it then"), [this]() {
+			Conductor->GoAhead(0.3);
+			constexpr double Seconds = 4.0;
+			TSharedPtr<const FSoundClip> Track = TrackWithOneTick(Seconds, Seconds - 0.1);
+			const TWeakPtr<const FSoundClip> Held = Track;
+			PlayTo(Track.ToSharedRef());
+			Track.Reset();
+			NextPlaysFor = 20.0;
+			Desk->FollowWith(FFollowing{.Part = FShowPart{.Score = Score::BuiltIn(), .ForSeconds = 20.0, .EntersAt = 0.0}});
+			GoTo(2.0);
+			const int32 Sent = Rendered->Rendered();
+			Run(3.0);
+			TestEqual(TEXT("How often the desk went over"), Desk->Turns(), 1U);
+			TestTrue(TEXT("The tick at its end is heard"), Rendered->FirstLouder(TickLevel, Sent).IsSet());
+			TestFalse(TEXT("It is held after that"), Held.IsValid());
 		});
 
 		It(TEXT("answers the name once in each run, played to or jumped to, where none is announced"), [this]() {
