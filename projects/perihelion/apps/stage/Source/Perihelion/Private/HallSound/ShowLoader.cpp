@@ -98,6 +98,26 @@ namespace Perihelion
 		return false;
 	}
 
+	bool FShowLoader::SkipOpening()
+	{
+		if (!Jumping || !Jumping->Start)
+		{
+			return false;
+		}
+
+		Jumping->Start->bHasOpening = false;
+
+		return true;
+	}
+
+	TOptional<FTrackJump> FShowLoader::DropJump()
+	{
+		TOptional<FTrackJump> Dropped = MoveTemp(Jumping);
+		Jumping.Reset();
+
+		return Dropped;
+	}
+
 	bool FShowLoader::IsJumping() const
 	{
 		return Jumping.IsSet();
@@ -245,6 +265,9 @@ namespace Perihelion
 		Arrange(List);
 		Entries = MoveTemp(List);
 		Place = InPlace;
+		// What was made ready for the list before is the next of this one only where it is the same.
+		const int32 After = NextPlace();
+		ComingPlace = After != INDEX_NONE && IsComing(Entries[After].Asked) ? After : INDEX_NONE;
 		Present->Load(LoadOf(Entries[Place].Asked), SampleRate);
 	}
 
@@ -363,6 +386,11 @@ namespace Perihelion
 		return FTrackLanding{.Track = *PresentTrack, .bDoesFollow = bDoesFollow, .Jump = MoveTemp(Jump)};
 	}
 
+	bool FShowLoader::IsComing(const FPerihelionShowTrack& Asked) const
+	{
+		return ComingAsked && ComingAsked->Track == Asked.Track && ComingAsked->Score == Asked.Score && (!Asked.Score || ComingAsked->Music == Asked.Music);
+	}
+
 	void FShowLoader::Prepare(const int32 InPlace)
 	{
 		ComingPlace = InPlace;
@@ -377,7 +405,7 @@ namespace Perihelion
 
 		const FPerihelionShowTrack& Asked = Entries[InPlace].Asked;
 		const bool bIsSameTrack = ComingAsked && ComingAsked->Track == Asked.Track;
-		const bool bIsSame = bIsSameTrack && ComingAsked->Score == Asked.Score && (!Asked.Score || ComingAsked->Music == Asked.Music);
+		const bool bIsSame = IsComing(Asked);
 
 		if (!bIsSame)
 		{

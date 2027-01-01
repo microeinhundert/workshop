@@ -508,6 +508,9 @@ void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)
 void APerihelionStage::LoadTrack(const FPerihelionTrackLoad& Command)
 {
 	Tracks->Load(Command, Sound ? Sound->Rate() : TOptional<int32>());
+	// The track that plays may be the whole show by now, and a
+	// pause after it the end, which the next command is to meet.
+	TellNext(Desk->Now().IsOver());
 }
 
 void APerihelionStage::LoadShow(const FPerihelionShowLoad& Command)
@@ -823,18 +826,32 @@ void APerihelionStage::SetView(const FPerihelionViewCommand& Command)
 
 void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 {
+	if (Tracks->SkipOpening())
+	{
+		return;
+	}
+
 	const TOptional<int32> After = Tracks->PlaceAfter();
+	// The show is to go from where it is, but to play or hold as it was told last.
+	const TOptional<FTrackJump> Dropped = Tracks->DropJump();
 
 	if (!After || Desk->HasActAfter())
 	{
 		Desk->NextAct();
+
+		if (Dropped && !Dropped->bWaitsForWarning)
+		{
+			Desk->SetTransport({.bIsPlaying = Dropped->Transport.bIsPlaying, .Rate = Dropped->Transport.Rate});
+		}
+
 		return;
 	}
 
 	// A track that follows another begins with its sound, and the first of the show with its score.
 	const double First = *After > 0 ? Tracks->StartsAt(*After) : 0.0;
-	const bool bWaitsForWarning = Desk->Now().IsOver() || Desk->WaitsToPlay();
-	Tracks->Jump({.TrackIndex = *After, .Seconds = First + FDesk::NextActEntrySeconds, .bIsPlaying = bWaitsForWarning || Desk->State().bIsPlaying}, bWaitsForWarning);
+	const bool bWaitsForWarning = Dropped ? Dropped->bWaitsForWarning : Desk->Now().IsOver() || Desk->WaitsToPlay();
+	const bool bPlays = Dropped ? Dropped->Transport.bIsPlaying : bWaitsForWarning || Desk->State().bIsPlaying;
+	Tracks->Jump({.TrackIndex = *After, .Seconds = First + FDesk::NextActEntrySeconds, .bIsPlaying = bPlays, .Rate = Dropped ? Dropped->Transport.Rate : TOptional<double>()}, bWaitsForWarning);
 }
 
 FPerihelionStageState APerihelionStage::GetState() const

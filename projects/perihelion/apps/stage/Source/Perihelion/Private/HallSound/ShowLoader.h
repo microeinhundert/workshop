@@ -138,6 +138,16 @@ namespace Perihelion
 		bool Jump(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
 
 		/**
+		 * Has a new start that waits for its track begin without its opening. Whether one waits.
+		 */
+		bool SkipOpening();
+
+		/**
+		 * Lets go of the jump that waits, for a command that goes elsewhere but plays or holds as that one said.
+		 */
+		TOptional<FTrackJump> DropJump();
+
+		/**
 		 * Whether a jump, or a new start, waits for its track.
 		 */
 		bool IsJumping() const;
@@ -331,6 +341,11 @@ namespace Perihelion
 		 * The track that was jumped to, once it is there.
 		 */
 		TOptional<FTrackLanding> TakeJump(bool bIsOver, bool bIsPause);
+
+		/**
+		 * Whether the track that comes, or has come, is one that was asked for, under the same score.
+		 */
+		bool IsComing(const FPerihelionShowTrack& Asked) const;
 
 		/**
 		 * Makes the track at a place ready as the one that comes, or none.

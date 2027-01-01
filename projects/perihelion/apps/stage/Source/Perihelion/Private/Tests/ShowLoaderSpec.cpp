@@ -390,6 +390,25 @@ void FShowLoaderSpec::Define()
 		TestTrue(TEXT("It starts again, as no track that follows"), Landing && Landing->Jump && !Landing->Jump->bStays && !Landing->bDoesFollow);
 	});
 
+	It(TEXT("gives no track of the list before as the next of a new one, not for a frame"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		Loader->Turn();
+		Settled();
+		const int32 Before = Launcher->Ended();
+		const TArray<int32> Tracks{1, 2, 1, 4};
+		Loader->Load(ListOf(Tracks), Rate);
+		// The new list is measured by then, so it comes in before the jump into the old one lands.
+		FStandInLauncher::Work([this, Before]() {
+			return Launcher->Ended() >= Before + 3;
+		});
+		Loader->Jump({.TrackIndex = 2, .bIsPlaying = false});
+		Loader->Take(false);
+		const TOptional<FNextTrack> Next = Loader->Next();
+		TestEqual(TEXT("The new list is in"), Loader->State().Tracks.Num(), 4);
+		TestTrue(TEXT("What comes is the new list's, or not there yet"), Next && (!Next->Track || FMath::IsNearlyEqual(Next->Track->SoundSeconds, 0.5, 1e-6)));
+	});
+
 	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {
 		ServeFour();
 		FPerihelionShowLoad List = ListOf({1, 2});
