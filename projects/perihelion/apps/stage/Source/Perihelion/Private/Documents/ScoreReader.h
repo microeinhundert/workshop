@@ -10,11 +10,13 @@
 #include "Clips/PaletteChange.h"
 #include "Clips/PixelTubePart.h"
 #include "Clips/RigClip.h"
+#include "Clips/ScreenClip.h"
 #include "Clips/StrobePart.h"
 #include "Clips/TrussPart.h"
 #include "Score/Music.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/Refusal.h"
+#include "Stage/ScreenDrawings.h"
 
 namespace Perihelion
 {
@@ -62,6 +64,16 @@ namespace Perihelion
 		 * Those that play rails or flown battens.
 		 */
 		TArray<TRigLane<FTrussPart>> Trusses;
+
+		/**
+		 * Those that play the Screens.
+		 */
+		TArray<FScreenLane> Screens;
+
+		/**
+		 * The drawings it brings, which the pictures on those show by their names.
+		 */
+		FScreenDrawings Drawings;
 	};
 }
 

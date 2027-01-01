@@ -2,6 +2,7 @@
 
 #include "ShowFrame.h"
 
+#include "Screens/PlayedUse.h"
 #include "Screens/ScreenDrawing.h"
 
 /**
@@ -14,6 +15,17 @@ namespace Perihelion::ScreenUses
 	 * What the uses of a frame put on the LED faces, in the frame's order: a panel's front, then its back.
 	 */
 	TArray<FScreenUseDrawing> DrawingsOf(const FShowFrame& Frame);
+
+	/**
+	 * The picture of a use that a source shows, on no face yet.
+	 */
+	FScreenUseDrawing PictureOf(FPlayedUse Played);
+
+	/**
+	 * How a face, by its place in `ScreenAtlas::Faces()` and its window onto the
+	 * canvas, shows a use's picture; none where the use does not have its panel.
+	 */
+	TOptional<ScreenText::FStageFaceMap> MapOf(const FScreenUse& Use, int32 Face, const ScreenText::FStageFaceMap& Window);
 
 	/**
 	 * How coarse an LED face shows a picture.

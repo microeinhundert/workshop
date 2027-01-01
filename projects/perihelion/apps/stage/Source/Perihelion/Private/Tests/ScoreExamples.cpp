@@ -134,6 +134,13 @@ namespace Perihelion::ScoreExamples
 		};
 
 		/**
+		 * The entry of a picture on every LED panel that draws six a
+		 * texel: two layers of moving noise with three echoes each.
+		 */
+		constexpr const TCHAR* DearPicture = TEXT(
+			R"({"Surfaces":"All","Layers":[{"Name":"Back","Generator":"Plasma","Beats":{"Beats":8},"Effects":[{"Kind":"Echo","Count":{"Values":[3]}}]},{"Name":"Front","Generator":"Smoke","Blend":{"Blend":"Add"},"Level":{"Phaser":{"Beats":4,"Steps":[{"Value":0.2},{"Value":1}]}},"Effects":[{"Kind":"Echo","Count":{"Values":[3]}}]}]})");
+
+		/**
 		 * All of them.
 		 */
 		constexpr FOtherLane OtherLanes[] = {
@@ -150,6 +157,10 @@ namespace Perihelion::ScoreExamples
 				{TEXT(R"({"Line":{"Line":3},"Parameters":{"Level":{"Level":1}}},{"From":{"From":3},"To":{"To":9},"Parameters":{"Color":{"Color":{"R":1,"G":0,"B":0}}}})"), TEXT(R"({"From":{"From":1},"To":{"To":5},"Parameters":{"Level":{"Level":0.3}}})")}},
 			{TEXT(R"("Kind":"Rails")"), {TEXT(R"({"Index":2,"Parameters":{"Height":{"Height":9},"Tilt":{"Tilt":6}}},{"Index":5,"Parameters":{"Height":{"Height":8}}})"), TEXT(R"({"Index":2,"Parameters":{"Height":{"Height":6}}})")}},
 			{TEXT(R"("Kind":"Flown")"), {TEXT(R"({"Index":1,"Parameters":{"Height":{"Height":12}}})"), TEXT(R"({"Index":1,"Parameters":{"Height":{"Height":18},"Travel":{"Travel":0.5}}})")}},
+			// Six pictures each: the two Lanes reach the budget of 24
+			// on every panel where both go from one Clip to the next.
+			{TEXT(R"("Kind":"Screens","Surfaces":"All")"), {DearPicture, DearPicture}},
+			{TEXT(R"("Kind":"Screens","Surfaces":"All")"), {DearPicture, DearPicture}},
 		};
 
 		/**
@@ -219,6 +230,21 @@ namespace Perihelion::ScoreExamples
 		Set(Score, TEXT("Looks"), TEXT("[") + FString::Join(Looks, TEXT(",")) + TEXT("]"));
 
 		return Load(Json(Pair + TEXT(".music.json")), Score);
+	}
+
+	FString ClipOf(const TCHAR* const Id, const double Start, const double Length, const double FadeIn, const double FadeOut, const FString& Content)
+	{
+		return FString::Printf(TEXT(R"({"Id":"%s","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":%f,"FadeOutBeats":%f,%s})"), Id, Start, Length, FadeIn, FadeOut, *Content);
+	}
+
+	FString LaneOf(const FString& Kind, const TCHAR* const Id, const TArray<FString>& Clips)
+	{
+		return FString::Printf(TEXT(R"({"Kind":%s,"Id":"%s","Clips":[%s]})"), *Kind, Id, *FString::Join(Clips, TEXT(",")));
+	}
+
+	FShowFrame FrameAtBeat(const FLoadedScore& Score, const double Beat)
+	{
+		return Score.RigFrom(Score.StateAt(Score.Music().SecondsAt(Beat)));
 	}
 
 	TPair<TSharedRef<FJsonObject>, TSharedRef<FJsonObject>> Longest()
@@ -294,11 +320,12 @@ namespace Perihelion::ScoreExamples
 
 		for (const auto& [Kind, Entries] : OtherLanes)
 		{
+			const TCHAR* const Crossing = FStringView(Kind).Contains(TEXT("Screens")) ? TEXT("\"Crossing\":\"Wipe\",") : TEXT("");
 			TArray<FString> Clips;
 
 			for (int32 Clip = 0; Clip < ClipsALane; ++Clip)
 			{
-				Clips.Add(FString::Printf(TEXT(R"({"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":4,"FadeOutBeats":4,"Entries":[%s]})"), Lane, Clip, Clip * ClipBeats, ClipBeats, Entries[Clip % 2]));
+				Clips.Add(FString::Printf(TEXT(R"({"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":4,"FadeOutBeats":0,%s"Entries":[%s]})"), Lane, Clip, Clip * ClipBeats, ClipBeats, Crossing, Entries[Clip % 2]));
 			}
 
 			Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), FString::Printf(TEXT(R"({%s,"Id":"lane-%d","Clips":[%s]})"), Kind, Lane, *FString::Join(Clips, TEXT(","))));

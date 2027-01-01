@@ -6,6 +6,7 @@
 #include "Dom/JsonObject.h"
 
 #include "Score/LoadedScore.h"
+#include "Stage/CommandFields.h"
 
 /**
  * The example documents of the format (`packages/score/examples`), read from there and from no copy, and what a Spec
@@ -60,9 +61,41 @@ namespace Perihelion::ScoreExamples
 	TSharedRef<const FLoadedScore> LoadLanes(const TArray<FString>& Lanes, const TArray<FString>& Looks = {}, const FString& Pair = TEXT("short"));
 
 	/**
-	 * A Score of 15 minutes with 2,800 Clips, and the music for it, whose tempo changes. Every group of heads plays
+	 * A Clip as a document has it: what it is from a beat on for some beats, with its fades.
+	 */
+	FString ClipOf(const TCHAR* Id, double Start, double Length, double FadeIn, double FadeOut, const FString& Content);
+
+	/**
+	 * A Lane of a kind with some Clips, one after the other.
+	 */
+	FString LaneOf(const FString& Kind, const TCHAR* Id, const TArray<FString>& Clips);
+
+	/**
+	 * What a Score shows at a beat of its own.
+	 */
+	FShowFrame FrameAtBeat(const FLoadedScore& Score, double Beat);
+
+	/**
+	 * The entries of a Clip, a list as text, as the desk would take them.
+	 */
+	template <typename EntryType> TArray<EntryType> EntriesOf(const FString& Entries)
+	{
+		const TSharedRef<FJsonObject> Held = Parsed(TEXT("{\"Entries\":") + Entries + TEXT("}"));
+		TArray<EntryType> Read;
+
+		for (const TSharedPtr<FJsonValue>& Entry : Held->GetArrayField(TEXT("Entries")))
+		{
+			Read.Add(CommandFields::Read<EntryType>(*Entry->AsObject()));
+		}
+
+		return Read;
+	}
+
+	/**
+	 * A Score of 15 minutes with 3,000 Clips, and the music for it, whose tempo changes. Every group of heads plays
 	 * over washes, with phasers, swings, reactions to a music full of Onsets and entries for single heads, and the
-	 * lasers, the Strobes, the Pixel lines, the rails and the flown battens play all the while beside them.
+	 * lasers, the Strobes, the Pixel lines, the rails and the flown battens play all the while beside them. Two
+	 * Lanes of the Screens cross from Clip to Clip at once, with as many pictures on every panel as one may have.
 	 */
 	TPair<TSharedRef<FJsonObject>, TSharedRef<FJsonObject>> Longest();
 }

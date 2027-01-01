@@ -189,7 +189,7 @@ void FLoadedScoreSpec::Define()
 				TestTrue(FString::Printf(TEXT("Rail %d rests"), Rail), Frame.Rails[Rail] == RigLayout::RestState({ECarrierKind::Rail, Rail}));
 			}
 
-			TestTrue(TEXT("No picture"), Score->PicturesFrom(Frame.Show.Screens, Frame.Show.Clock).IsEmpty());
+			TestTrue(TEXT("No picture where no Clip has one"), Score->PicturesFrom(Frame.Show.Screens, Frame.Show.Clock).IsEmpty());
 			TestFalse(TEXT("No flame"), Frame.Show.Effects.Flames.bIsRunning);
 		}
 	});
@@ -483,7 +483,7 @@ void FLoadedScoreSpec::Define()
 		TestEqual(TEXT("At half the rate"), Desk->State().Tempo, 0.5 * Tempo, 1e-9);
 	});
 
-	It(TEXT("takes a step of the desk under 3 ms with 15 minutes and 2,800 Clips in Lanes of every kind"), [this]() {
+	It(TEXT("takes a step of the desk under 3 ms with 15 minutes and 3,000 Clips in Lanes of every kind"), [this]() {
 		const auto [Music, Json] = ScoreExamples::Longest();
 		const TArray<uint8> MusicBytes = ScoreExamples::BytesOf(Music);
 		const TArray<uint8> ScoreBytes = ScoreExamples::BytesOf(Json);

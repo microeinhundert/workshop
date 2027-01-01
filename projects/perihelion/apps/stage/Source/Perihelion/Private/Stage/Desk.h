@@ -616,9 +616,14 @@ namespace Perihelion
 
 		/**
 		 * The light of the screens at each step of the last run-up (`PreRoll`): a command to a frozen stage runs up to
-		 * the same moment again, and mostly leaves the pictures as they are.
+		 * the same moment again, a changed Score to one close by, and mostly either leaves the pictures as they are.
 		 */
 		TArray<FMeasuredPicture> RunUpPictures;
+
+		/**
+		 * The step of the show the first of those is of.
+		 */
+		int32 RunUpFirst = 0;
 
 		/**
 		 * Every light that can flash the room, behind the limit on flicker.

@@ -122,6 +122,66 @@ void FScoreReaderSpec::Define()
 		TestBreaks(TEXT("Drawings[0].Svg"), TEXT("\"<svg\""), TEXT("Drawings[0].Svg"), TEXT(""));
 	});
 
+	It(TEXT("refuses pictures of several Clips that are too many together on a panel, those of a Look and of a crossing with them"), [this]() {
+		using ScoreExamples::ClipOf;
+		using ScoreExamples::LaneOf;
+
+		/**
+		 * The entries of one picture for some panels: four layers, each drawn so many times a texel by its echoes.
+		 */
+		const auto Drawing = [](const TCHAR* const Surfaces, const int32 Echoes) {
+			TArray<FString> Layers;
+
+			for (const TCHAR* const Name : {TEXT("Back"), TEXT("Middle"), TEXT("Front"), TEXT("Top")})
+			{
+				Layers.Add(FString::Printf(TEXT(R"({"Name":"%s","Generator":"Gradient","Effects":[{"Kind":"Echo","Count":{"Values":[%d]}}]})"), Name, Echoes));
+			}
+
+			return FString::Printf(TEXT(R"([{"Surfaces":"%s","Layers":[%s]}])"), Surfaces, *FString::Join(Layers, TEXT(",")));
+		};
+
+		/**
+		 * Why the short example with these Lanes alone and a Look of
+		 * 16 pictures on the wall is refused; empty where it is taken.
+		 */
+		const auto RefusalOf = [&Drawing](const TArray<FString>& Lanes) {
+			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+			ScoreExamples::Set(Json, TEXT("ByHand"), FString());
+			ScoreExamples::Set(Json, TEXT("Lanes"), TEXT("[") + FString::Join(Lanes, TEXT(",")) + TEXT("]"));
+			ScoreExamples::Set(Json, TEXT("Looks"), FString::Printf(TEXT(R"([{"Name":"Dear","bIsChangedByHand":false,"Screens":%s}])"), *Drawing(TEXT("Wall"), 4)));
+			const auto Read = Reading(Json);
+
+			return Read.HasError() ? Read.GetError().Field.Get(FString()) + TEXT(": ") + Read.GetError().Message : FString();
+		};
+
+		/**
+		 * A Clip of 16 pictures for some panels.
+		 */
+		const auto Dear = [&Drawing](const TCHAR* const Id, const TCHAR* const Surfaces, const double Start, const double FadeIn) {
+			return ClipOf(Id, Start, 8.0, FadeIn, 0.0, FString(TEXT("\"Crossing\":\"Cross\",\"Entries\":")) + Drawing(Surfaces, 4));
+		};
+		const FString All = TEXT(R"("Screens","Surfaces":"All")");
+		const FString Wall = TEXT(R"("Screens","Surfaces":"Wall")");
+		const FString Wings = TEXT(R"("Screens","Surfaces":"Wings")");
+
+		TestEqual(TEXT("One is taken"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 4.0)})}), FString());
+		TestEqual(TEXT("Two on other panels"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 4.0)}), LaneOf(Wings, TEXT("two"), {Dear(TEXT("b"), TEXT("Wings"), 0.0, 4.0)})}), FString());
+		TestEqual(TEXT("Two one after the other"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 4.0)}), LaneOf(Wall, TEXT("two"), {Dear(TEXT("b"), TEXT("Wall"), 8.0, 4.0)})}), FString());
+		TestEqual(TEXT("One that covers the other whole"), RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 0.0)}), LaneOf(Wall, TEXT("two"), {Dear(TEXT("b"), TEXT("Wall"), 0.0, 0.0)})}), FString());
+
+		const FString Together = RefusalOf({LaneOf(All, TEXT("one"), {Dear(TEXT("a"), TEXT("All"), 0.0, 0.0)}), LaneOf(Wall, TEXT("two"), {Dear(TEXT("b"), TEXT("Wall"), 6.0, 4.0)})});
+		TestTrue(Together, Together.StartsWith(TEXT("Lanes[1].Clips[0]: ")) && Together.Contains(TEXT("draws 32 pictures a texel together with Lanes[0].Clips[0] on a panel from beat 6 on")) && Together.Contains(TEXT("24 at most")) &&
+							   Together.Contains(TEXT("(picture-budget)")));
+		const FString Crossing = RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 0.0), Dear(TEXT("b"), TEXT("Wall"), 8.0, 4.0)})});
+		TestTrue(Crossing, Crossing.StartsWith(TEXT("Lanes[0].Clips[1]: ")) && Crossing.Contains(TEXT("(picture-budget)")));
+		const FString Look =
+			RefusalOf({LaneOf(Wall, TEXT("one"), {Dear(TEXT("a"), TEXT("Wall"), 0.0, 0.0)}), LaneOf(TEXT("\"Strobes\""), TEXT("none"), {}), LaneOf(TEXT("\"Looks\""), TEXT("looks"), {ClipOf(TEXT("b"), 4.0, 8.0, 2.0, 0.0, TEXT("\"Look\":\"Dear\""))})});
+		TestTrue(Look, Look.StartsWith(TEXT("Lanes[2].Clips[0]: ")) && Look.Contains(TEXT("(picture-budget)")));
+		// One Clip that is too dear in itself is refused as a command is.
+		const FString Alone = RefusalOf({LaneOf(Wall, TEXT("one"), {ClipOf(TEXT("a"), 0.0, 8.0, 0.0, 0.0, FString(TEXT("\"Crossing\":\"Cut\",\"Entries\":")) + Drawing(TEXT("Wall"), 8))})});
+		TestTrue(Alone, Alone.StartsWith(TEXT("Lanes[0].Clips[0].Entries[0]")) && Alone.Contains(TEXT("24")));
+	});
+
 	It(TEXT("refuses a Score over the music of another Track"), [this]() {
 		const auto Read = Reading(ScoreExamples::Json(TEXT("short.score.json")), FString::ChrN(64, TEXT('a')));
 		TestTrue(TEXT("Refused for its Track"), Read.HasError() && Read.GetError().Field == FString(TEXT("Track")) && Read.GetError().Message.Contains(TEXT("(same-track)")));
@@ -151,6 +211,7 @@ void FScoreReaderSpec::Define()
 			Add(Score.Strobes);
 			Add(Score.PixelTubes);
 			Add(Score.Trusses);
+			Add(Score.Screens);
 
 			return Sets;
 		};
@@ -185,17 +246,20 @@ void FScoreReaderSpec::Define()
 
 		It(TEXT("takes over every Clip that is written as it was, and makes the changed one ready"), [this, TakenOver]() {
 			// Three Clips of heads, two of lasers, one each of Strobes, Pixel lines,
-			// rails and flown battens, and two of a Look that sets heads and rails.
-			TestEqual(TEXT("With nothing changed"), TakenOver(TEXT("Lanes[0].Clips[0].StartBeat"), TEXT("0")), 13);
-			TestEqual(TEXT("With one Clip changed"), TakenOver(TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.7")), 12);
-			TestEqual(TEXT("With a Clip of the rails changed"), TakenOver(TEXT("Lanes[2].Clips[0].Entries[0].Parameters.Height.Height"), TEXT("8")), 12);
-			TestEqual(TEXT("With one Clip taken away"), TakenOver(TEXT("Lanes[0].Clips[1]"), TEXT("")), 12);
-			TestEqual(TEXT("With an Act changed"), TakenOver(TEXT("Acts[0].Energy"), TEXT("0.3")), 13);
+			// rails and flown battens, two of the Screens, and two of a Look that sets heads, rails and Screens.
+			TestEqual(TEXT("With nothing changed"), TakenOver(TEXT("Lanes[0].Clips[0].StartBeat"), TEXT("0")), 17);
+			TestEqual(TEXT("With one Clip changed"), TakenOver(TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.7")), 16);
+			TestEqual(TEXT("With a Clip of the rails changed"), TakenOver(TEXT("Lanes[2].Clips[0].Entries[0].Parameters.Height.Height"), TEXT("8")), 16);
+			TestEqual(TEXT("With a Clip of the Screens changed"), TakenOver(TEXT("Lanes[8].Clips[1].Entries[0].Layers[1].Level"), TEXT("{\"Values\":[0.4]}")), 16);
+			TestEqual(TEXT("With one Clip taken away"), TakenOver(TEXT("Lanes[0].Clips[1]"), TEXT("")), 16);
+			TestEqual(TEXT("With an Act changed"), TakenOver(TEXT("Acts[0].Energy"), TEXT("0.3")), 17);
 		});
 
-		It(TEXT("makes every Clip ready again where a colour preset or a stored position has changed"), [this, TakenOver]() {
+		It(TEXT("makes every Clip ready again where a preset, a stored position or a drawing has changed"), [this, TakenOver]() {
 			TestEqual(TEXT("A colour"), TakenOver(TEXT("ColourPresets[0].Color.R"), TEXT("0.123")), 0);
 			TestEqual(TEXT("A position"), TakenOver(TEXT("Positions[0].Entries[0].Parameters.Pan"), TEXT("{\"Values\":[12]}")), 0);
+			TestEqual(TEXT("A screen preset"), TakenOver(TEXT("ScreenPresets[0].Layers[0].Level"), TEXT("{\"Values\":[0.4]}")), 0);
+			TestEqual(TEXT("A drawing"), TakenOver(TEXT("Drawings[0].Svg"), TEXT("\"<svg viewBox=\\\"0 0 2 2\\\"><path d=\\\"M0 0h1v1h-1z\\\"/></svg>\"")), 0);
 		});
 
 		It(TEXT("is refused for a Clip that is right in itself and wrong where it stands now"), [this]() {

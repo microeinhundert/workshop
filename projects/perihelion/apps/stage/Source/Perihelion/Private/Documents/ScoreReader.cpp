@@ -2,6 +2,7 @@
 
 #include <atomic>
 
+#include "Algo/Accumulate.h"
 #include "Algo/AllOf.h"
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
@@ -10,6 +11,7 @@
 #include "PerihelionFixture.h"
 #include "PerihelionLaser.h"
 #include "PerihelionPixelLine.h"
+#include "PerihelionScreenCrossingKind.h"
 #include "PerihelionScreenDrawings.h"
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUse.h"
@@ -17,6 +19,8 @@
 #include "PerihelionTruss.h"
 
 #include "Clips/PreparedRig.h"
+#include "Clips/ScreenLanes.h"
+#include "Clips/ScreenLanesBudget.h"
 #include "Documents/DocumentShapes.h"
 #include "Documents/JsonLists.h"
 #include "Documents/KnownClips.h"
@@ -26,6 +30,8 @@
 #include "Stage/CommandFields.h"
 #include "Stage/CommandRules.h"
 #include "Stage/DrawingQueue.h"
+#include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackCost.h"
 #include "Stage/StoredPresets.h"
 
 namespace Perihelion::ScoreReader
@@ -382,9 +388,26 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
+		 * The pictures of some entries, made ready.
+		 */
+		TSharedRef<const FPreparedScreens> ScreensOf(const TConstArrayView<TSharedPtr<FJsonValue>> Entries, const FBrought& Brought)
+		{
+			TArray<FPreparedPicture> Pictures;
+
+			for (FPerihelionScreenUse& Use : EntriesIn<FPerihelionScreenUse>(Entries))
+			{
+				const TArray<FPerihelionScreenLayer> Stack = Brought.Screens.StackOf(Use);
+				const int32 Cost = Algo::Accumulate(ScreenStackCost::PicturesOf(Stack, Use, Brought.Drawings), 0);
+				Pictures.Add({.Laid = FLaidPicture(MoveTemp(Use), Stack), .Cost = Cost});
+			}
+
+			return MakeShared<const FPreparedScreens>(MoveTemp(Pictures));
+		}
+
+		/**
 		 * What a Clip or a Look sets on the rig, made ready, where it is told which entries that has for a part of it.
 		 */
-		FPreparedRig RigOf(const TFunctionRef<TConstArrayView<TSharedPtr<FJsonValue>>(const TCHAR* Part)>& EntriesFor, const TMap<FString, TSharedRef<const FPreparedHeads>>& Positions)
+		FPreparedRig RigOf(const TFunctionRef<TConstArrayView<TSharedPtr<FJsonValue>>(const TCHAR* Part)>& EntriesFor, const TMap<FString, TSharedRef<const FPreparedHeads>>& Positions, const FBrought& Brought)
 		{
 			FPreparedRig Rig;
 
@@ -415,13 +438,18 @@ namespace Perihelion::ScoreReader
 				Rig.Trusses = MakeShared<const FPreparedTrusses>(EntriesIn<FPerihelionTruss>(Rails), EntriesIn<FPerihelionTruss>(Flown));
 			}
 
+			if (const auto Screens = EntriesFor(TEXT("Screens")); !Screens.IsEmpty())
+			{
+				Rig.Screens = ScreensOf(Screens, Brought);
+			}
+
 			return Rig;
 		}
 
 		/**
 		 * What a Score brings under names for its rig.
 		 */
-		FReadyNames ReadyIn(const FJsonObject& Score)
+		FReadyNames ReadyIn(const FJsonObject& Score, const FBrought& Brought)
 		{
 			FReadyNames Ready;
 
@@ -435,7 +463,7 @@ namespace Perihelion::ScoreReader
 				const FJsonObject& Look = *Each->AsObject();
 				Ready.Looks.Add(Look.GetStringField(TEXT("Name")), RigOf([&Look](const TCHAR* const Part) {
 					return JsonLists::In(Look, Part);
-				}, Ready.Positions));
+				}, Ready.Positions, Brought));
 			}
 
 			return Ready;
@@ -520,7 +548,7 @@ namespace Perihelion::ScoreReader
 		/**
 		 * The Clips of a Score that nothing is wrong with, made ready.
 		 */
-		FKeptClips ClipsIn(const FJsonObject& Score, const FReadyNames& Ready, const TSet<const FJsonObject*>& KnownRight, const FKeptClips& Kept)
+		FKeptClips ClipsIn(const FJsonObject& Score, const FReadyNames& Ready, const FBrought& Brought, const TSet<const FJsonObject*>& KnownRight, const FKeptClips& Kept)
 		{
 			FKeptClips Clips;
 
@@ -546,7 +574,7 @@ namespace Perihelion::ScoreReader
 					const auto EntriesFor = [&Kind, Object](const TCHAR* const Part) {
 						return Kind == Part ? JsonLists::In(*Object, TEXT("Entries")) : TConstArrayView<TSharedPtr<FJsonValue>>();
 					};
-					Clips.Add(Object, {.Lane = Played, .Rig = Kind == TEXT("Looks") ? Ready.Looks[Object->GetStringField(TEXT("Look"))] : RigOf(EntriesFor, Ready.Positions)});
+					Clips.Add(Object, {.Lane = Played, .Rig = Kind == TEXT("Looks") ? Ready.Looks[Object->GetStringField(TEXT("Look"))] : RigOf(EntriesFor, Ready.Positions, Brought)});
 				}
 			}
 
@@ -575,6 +603,26 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
+		 * Whether a Lane plays the Screens, whose Clips set this on the rig.
+		 */
+		bool DoesPlayScreens(const TConstArrayView<const FPreparedRig*> Rigs)
+		{
+			return Algo::AnyOf(Rigs, [](const FPreparedRig* const Rig) {
+				return Rig->Screens.IsValid();
+			});
+		}
+
+		/**
+		 * How the pictures of a Clip come in (**look-crossing**).
+		 */
+		EScreenCrossing CrossingOf(const FJsonObject& Clip)
+		{
+			FString Kind;
+
+			return Clip.TryGetStringField(TEXT("Crossing"), Kind) ? static_cast<EScreenCrossing>(StaticEnum<EPerihelionScreenCrossingKind>()->GetValueByNameString(Kind)) : EScreenCrossing::Cross;
+		}
+
+		/**
 		 * Takes the Lanes of a Score, whose Clips are made ready.
 		 */
 		void TakeLanes(const FJsonObject& Score, const FKeptClips& Ready, FScoreDocument& Played)
@@ -596,7 +644,60 @@ namespace Perihelion::ScoreReader
 				AddLane(Timings, Rigs, &FPreparedRig::Strobes, Played.Strobes);
 				AddLane(Timings, Rigs, &FPreparedRig::PixelTubes, Played.PixelTubes);
 				AddLane(Timings, Rigs, &FPreparedRig::Trusses, Played.Trusses);
+
+				if (!DoesPlayScreens(Rigs))
+				{
+					continue;
+				}
+
+				FScreenLane& Screens = Played.Screens.AddDefaulted_GetRef();
+				const TConstArrayView<TSharedPtr<FJsonValue>> Clips = JsonLists::In(*Lane->AsObject(), TEXT("Clips"));
+
+				for (int32 Clip = 0; Clip < Clips.Num(); ++Clip)
+				{
+					Screens.Add({.Timing = Timings[Clip], .Crossing = CrossingOf(*Clips[Clip]->AsObject()), .Sets = Rigs[Clip]->Screens});
+				}
 			}
+		}
+
+		/**
+		 * Why the pictures of several Clips are too many together on a panel, of a Score whose Clips are each right.
+		 */
+		TOptional<FRefusal> RefusalOfPictures(const FJsonObject& Score, const FKeptClips& Ready, const TConstArrayView<FScreenLane> Screens)
+		{
+			const TOptional<ScreenLanesBudget::FExcess> Excess = ScreenLanesBudget::ExcessIn(FScreenLanes(Screens));
+
+			if (!Excess)
+			{
+				return {};
+			}
+
+			TArray<FString> Lanes;
+			const TConstArrayView<TSharedPtr<FJsonValue>> Given = JsonLists::In(Score, TEXT("Lanes"));
+
+			for (int32 Lane = 0; Lane < Given.Num(); ++Lane)
+			{
+				if (Algo::AnyOf(JsonLists::In(*Given[Lane]->AsObject(), TEXT("Clips")), [&Ready](const TSharedPtr<FJsonValue>& Clip) {
+					return Ready[Clip->AsObject().Get()].Rig.Screens.IsValid();
+				}))
+				{
+					Lanes.Add(FString::Printf(TEXT("Lanes[%d]"), Lane));
+				}
+			}
+
+			TArray<FString> Together;
+
+			for (const FShownPicture& Picture : Excess->Pictures)
+			{
+				Together.AddUnique(FString::Printf(TEXT("%s.Clips[%d]"), *Lanes[Picture.Lane], Picture.Clip));
+			}
+
+			const FString Above = Together.Pop();
+
+			return OpenedDocument::Breaking(TEXT("picture-budget"), Above,
+				FString::Printf(TEXT(" draws %d pictures a texel together with %s on a panel from beat %g on; what shows on a panel at once draws %d at most. "
+									 "Have one end before the other starts, give it other panels, or take a layer or an effect out of one"),
+					Excess->Cost, *FString::Join(Together, TEXT(" and ")), Excess->Beat, ScreenLimits::MostPictures));
 		}
 
 		/**
@@ -668,10 +769,11 @@ namespace Perihelion::ScoreReader
 		/**
 		 * What the stage plays of a Score that nothing is wrong with.
 		 */
-		FScoreDocument PlayedIn(const FJsonObject& Score, const FColorPresets& Colors, const FKeptClips& Clips)
+		FScoreDocument PlayedIn(const FJsonObject& Score, const FBrought& Brought, const FKeptClips& Clips)
 		{
 			FScoreDocument Played;
-			Played.Colors = Colors;
+			Played.Colors = Brought.Colors;
+			Played.Drawings = Brought.Drawings;
 			TakeLanes(Score, Clips, Played);
 			const TArray<double> Flames = FlameBeats(Score);
 			int32 Beat = 0;
@@ -789,10 +891,18 @@ namespace Perihelion::ScoreReader
 			return MakeError(MoveTemp(*Refusal));
 		}
 
-		Next->Ready = bNamesTheSame ? Kept->Ready : ReadyIn(Score);
-		Next->Clips = ClipsIn(Score, Next->Ready, KnownRight, Kept ? Kept->Clips : FKeptClips());
+		Next->Ready = bNamesTheSame ? Kept->Ready : ReadyIn(Score, Brought);
+		Next->Clips = ClipsIn(Score, Next->Ready, Brought, KnownRight, Kept ? Kept->Clips : FKeptClips());
+		FScoreDocument Played = PlayedIn(Score, Brought, Next->Clips);
+		Refusal = RefusalOfPictures(Score, Next->Clips, Played.Screens);
+
+		if (Refusal)
+		{
+			return MakeError(MoveTemp(*Refusal));
+		}
+
 		Kept = Next;
 
-		return MakeValue(PlayedIn(Score, Brought.Colors, Next->Clips));
+		return MakeValue(MoveTemp(Played));
 	}
 }

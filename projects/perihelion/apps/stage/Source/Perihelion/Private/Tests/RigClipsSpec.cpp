@@ -9,9 +9,9 @@
 #include "RigLayout.h"
 #include "Score/KeyLight.h"
 #include "Score/LoadedScore.h"
-#include "Stage/CommandFields.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
+#include "Tests/MostWithin.h"
 #include "Tests/ScoreExamples.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -19,51 +19,15 @@
 namespace
 {
 	using namespace Perihelion;
+	using ScoreExamples::ClipOf;
+	using ScoreExamples::EntriesOf;
+	using ScoreExamples::FrameAtBeat;
+	using ScoreExamples::LaneOf;
 
 	/**
 	 * As close as two values are the same.
 	 */
 	constexpr double Close = 1e-6;
-
-	/**
-	 * A Clip as a document has it: what it is from a beat on for some beats, with its fades.
-	 */
-	FString ClipOf(const TCHAR* const Id, const double Start, const double Length, const double FadeIn, const double FadeOut, const FString& Content)
-	{
-		return FString::Printf(TEXT(R"({"Id":"%s","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":%f,"FadeOutBeats":%f,%s})"), Id, Start, Length, FadeIn, FadeOut, *Content);
-	}
-
-	/**
-	 * A Lane of a kind with some Clips, one after the other.
-	 */
-	FString LaneOf(const FString& Kind, const TCHAR* const Id, const TArray<FString>& Clips)
-	{
-		return FString::Printf(TEXT(R"({"Kind":%s,"Id":"%s","Clips":[%s]})"), *Kind, Id, *FString::Join(Clips, TEXT(",")));
-	}
-
-	/**
-	 * What a Score shows at a beat of its own.
-	 */
-	FShowFrame FrameAtBeat(const FLoadedScore& Score, const double Beat)
-	{
-		return Score.RigFrom(Score.StateAt(Score.Music().SecondsAt(Beat)));
-	}
-
-	/**
-	 * The entries of a Clip as the desk would take them.
-	 */
-	template <typename EntryType> TArray<EntryType> EntriesOf(const FString& Entries)
-	{
-		const TSharedRef<FJsonObject> Parsed = ScoreExamples::Parsed(TEXT("{\"Entries\":") + Entries + TEXT("}"));
-		TArray<EntryType> Read;
-
-		for (const TSharedPtr<FJsonValue>& Entry : Parsed->GetArrayField(TEXT("Entries")))
-		{
-			Read.Add(CommandFields::Read<EntryType>(*Entry->AsObject()));
-		}
-
-		return Read;
-	}
 
 	/**
 	 * What one entry sets, in a Lane that may hold it.
@@ -239,28 +203,6 @@ namespace
 		}
 
 		return Flashes;
-	}
-
-	/**
-	 * The most of some moments that lie within a time, seconds, two that
-	 * are so far apart to a tenth of a millisecond, as the limit reads them, not among them.
-	 */
-	int32 MostWithin(const TConstArrayView<double> Moments, const double Seconds)
-	{
-		constexpr double SameMoment = 1e-4;
-		int32 Most = 0;
-
-		for (int32 Last = 0, First = 0; Last < Moments.Num(); ++Last)
-		{
-			while (Moments[Last] - Moments[First] >= Seconds - SameMoment)
-			{
-				++First;
-			}
-
-			Most = FMath::Max(Most, Last - First + 1);
-		}
-
-		return Most;
 	}
 
 	/**

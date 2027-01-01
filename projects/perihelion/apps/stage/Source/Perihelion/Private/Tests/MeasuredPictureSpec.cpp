@@ -6,6 +6,7 @@
 #include "Stage/MeasuredPicture.h"
 #include "Stage/Programmer.h"
 #include "Stage/ShowSteps.h"
+#include "Tests/ScoreExamples.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -66,6 +67,26 @@ void FMeasuredPictureSpec::Define()
 			TestTrue(TEXT("The first frame's light again"), Measured.Of(Rings) == First);
 			TestTrue(TEXT("The other's again"), Measured.Of(Other) == Between);
 		}
+	});
+
+	It(TEXT("keeps the light from one loaded Score to the next only where both show the same"), [this]() {
+		/**
+		 * A frame of a Score whose one Clip shows a still gradient of this red on every panel.
+		 */
+		const auto FrameIn = [](const double Red) {
+			const FString Clip = ScoreExamples::ClipOf(TEXT("only"), 0.0, 32.0, 0.0, 0.0, FString::Printf(TEXT(R"("Crossing":"Cut","Entries":[{"Layers":[{"Name":"Only","Generator":"Gradient","Beats":{"Beats":0},"Palette":[{"R":%f,"G":0.2,"B":0}]}]}])"), Red));
+
+			return ScoreExamples::FrameAtBeat(*ScoreExamples::LoadLanes({ScoreExamples::LaneOf(TEXT("\"Screens\",\"Surfaces\":\"All\""), TEXT("only"), {Clip})}), 8.0);
+		};
+
+		FMeasuredPicture Measured;
+		const FPanelsLight First = Measured.Of(FrameIn(1.0));
+		TestTrue(TEXT("It has light"), First.Mean().R > 0.0f);
+		TestTrue(TEXT("The same in another Score"), Measured.Of(FrameIn(1.0)) == First);
+
+		const FShowFrame Changed = FrameIn(0.5);
+		const FPanelsLight Then = Measured.Of(Changed);
+		TestTrue(TEXT("Another picture's own"), Then != First && Then == FMeasuredPicture().Of(Changed));
 	});
 
 	It(TEXT("lights a frame nothing is held in as the score does"), [this]() {

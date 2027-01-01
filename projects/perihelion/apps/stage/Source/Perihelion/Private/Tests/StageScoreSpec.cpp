@@ -2,6 +2,7 @@
 
 #include <atomic>
 
+#include "Algo/BinarySearch.h"
 #include "Engine/World.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
@@ -29,6 +30,12 @@ private:
  * The longest a change may take to be seen, milliseconds.
  */
 static constexpr double MostToSeen = 100.0;
+
+/**
+ * The same for a picture at the limit of the budget on every panel, while it shows: the
+ * run-up measures its light at each step, which the lights and the limit on flicker follow.
+ */
+static constexpr double MostToSeenOfDearest = 150.0;
 
 /**
  * The port a test serves files on: each its own, since the system holds one back for a while after its use.
@@ -61,11 +68,11 @@ TUniquePtr<Perihelion::FRenderedSound> Rendered;
 APerihelionStage* Stage = nullptr;
 
 /**
- * The ID of a version of the Score, by its number, 0 to 9.
+ * The ID of a version of the Score, by its number, 0 to 99.
  */
 static FString IdOf(const int32 Version)
 {
-	return FString::ChrN(64, static_cast<TCHAR>(TEXT('0') + Version));
+	return FString::ChrN(62, TEXT('0')) + FString::Printf(TEXT("%02d"), Version);
 }
 
 /**
@@ -269,13 +276,27 @@ void FStageScoreSpec::Define()
 		TestEqual(TEXT("The show went on with it, seconds"), Stage->GetState().Seconds - Stood, static_cast<double>(Rendered->Rendered() - Before) / FRenderedSound::SampleRate, 0.05);
 	});
 
-	It(TEXT("shows a changed Clip within 100 ms of the command with 15 minutes and 2,800 Clips, playing and standing"), [this]() {
+	It(TEXT("shows a changed Clip within 100 ms of the command with 15 minutes and 3,000 Clips, playing and standing"), [this]() {
 		const auto [Measured, Score] = ScoreExamples::Longest();
 		ServeShow(Measured, Score, 2.0);
 
-		for (int32 Version = 1; Version < 10; ++Version)
+		constexpr int32 Tries = 4;
+
+		for (int32 Version = 1; Version <= 2 * Tries; ++Version)
 		{
 			ScoreExamples::Set(Score, TEXT("Lanes[3].Clips[40].Entries[0].Parameters.Zoom.Values[0]"), FString::Printf(TEXT("%d"), 25 + Version));
+			Serve(Version, Score);
+		}
+
+		// The music is at beat 865 after 430 seconds.
+		const int32 Topmost = Score->GetArrayField(TEXT("Lanes")).Num() - 1;
+		const int32 Shown = Algo::UpperBoundBy(Score->GetArrayField(TEXT("Lanes"))[Topmost]->AsObject()->GetArrayField(TEXT("Clips")), 865.0, [](const TSharedPtr<FJsonValue>& Clip) {
+			return Clip->AsObject()->GetNumberField(TEXT("StartBeat"));
+		}) - 1;
+
+		for (int32 Version = 2 * Tries + 1; Version <= 3 * Tries; ++Version)
+		{
+			ScoreExamples::Set(Score, FString::Printf(TEXT("Lanes[%d].Clips[%d].Entries[0].Layers[0].Level"), Topmost, Shown), FString::Printf(TEXT(R"({"Values":[%f]})"), 0.5 + Version / 100.0));
 			Serve(Version, Score);
 		}
 
@@ -289,23 +310,23 @@ void FStageScoreSpec::Define()
 
 		int32 Version = 1;
 
-		for (const bool bIsPlaying : {true, false})
+		for (const auto& [When, Most] :
+			{TPair<const TCHAR*, double>(TEXT("While the show plays, a Clip of heads"), MostToSeen), {TEXT("While it stands, a Clip of heads"), MostToSeen}, {TEXT("While it stands, the dearest picture of all, which shows,"), MostToSeenOfDearest}})
 		{
-			Stage->SetTransport({.Seconds = 430.0, .bIsPlaying = bIsPlaying});
+			Stage->SetTransport({.Seconds = 430.0, .bIsPlaying = Version == 1});
 			double Soonest = MAX_dbl;
 			double Longest = 0.0;
 
 			// A machine that is busy with other parts of the tests can only make a change look slower for a while.
-			for (int32 Try = 0; Try < 4; ++Try)
+			for (int32 Try = 0; Try < Tries; ++Try)
 			{
 				const double Took = SeenAfter(Version++);
 				Soonest = FMath::Min(Soonest, Took);
 				Longest = FMath::Max(Longest, Took);
 			}
 
-			const TCHAR* const When = bIsPlaying ? TEXT("plays") : TEXT("stands");
-			AddInfo(FString::Printf(TEXT("While the show %s, a changed Clip is seen %.0f to %.0f ms after the command; the first Score took %.0f ms"), When, Soonest, Longest, First));
-			TestTrue(FString::Printf(TEXT("While the show %s, seen after %.0f ms"), When, Soonest), Soonest < MostToSeen);
+			AddInfo(FString::Printf(TEXT("%s is seen %.0f to %.0f ms after it changed; the first Score took %.0f ms"), When, Soonest, Longest, First));
+			TestTrue(FString::Printf(TEXT("%s is seen after %.0f ms"), When, Soonest), Soonest < Most);
 		}
 	});
 

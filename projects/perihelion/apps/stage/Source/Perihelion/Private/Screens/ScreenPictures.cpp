@@ -344,6 +344,11 @@ namespace Perihelion::ScreenPictures
 
 	TOptional<FStageFaceMap> MapOf(const FScreenUseDrawing& Picture, const int32 Face, const FStageFaceMap& Window)
 	{
+		if (Picture.Laid)
+		{
+			return ScreenUses::MapOf(*Picture.Laid, Face, Window);
+		}
+
 		const int32 Panel = ScreenPanels::PanelOf(Face);
 		const int32 Place = Picture.Panels.IsEmpty() ? Panel : Picture.Panels.IndexOfByKey(Panel);
 

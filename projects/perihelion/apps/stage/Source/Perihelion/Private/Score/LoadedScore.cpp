@@ -4,12 +4,14 @@
 #include "Score.h"
 #include "Score/Envelope.h"
 #include "Score/KeyLight.h"
+#include "Screens/ScreenUses.h"
 
 namespace Perihelion
 {
 	FLoadedScore::FLoadedScore(TSharedRef<const FMeasuredMusic> Measured, FScoreDocument Document)
 		: Played(Measured->Tempos(), MoveTemp(Document.Acts), Measured->ShowSeconds()), SoundStart(-Measured->TrackSecondsAt(0.0)), ClipMusic(MakeShared<const FClipMusic>(MoveTemp(Measured), MoveTemp(Document.Colors), MoveTemp(Document.Palettes))),
-		  Heads(ClipMusic, Document.Heads), Lasers(ClipMusic, Document.Lasers), Strobes(ClipMusic, Document.Strobes), PixelTubes(ClipMusic, Document.PixelTubes), Trusses(ClipMusic, Document.Trusses)
+		  Heads(ClipMusic, Document.Heads), Lasers(ClipMusic, Document.Lasers), Strobes(ClipMusic, Document.Strobes), PixelTubes(ClipMusic, Document.PixelTubes), Trusses(ClipMusic, Document.Trusses), Screens(Document.Screens),
+		  Drawings(MoveTemp(Document.Drawings))
 	{
 	}
 
@@ -91,8 +93,20 @@ namespace Perihelion
 		}
 	}
 
-	TArray<FScreenUseDrawing> FLoadedScore::PicturesFrom(const FScreenState& /*Screens*/, const FShowClock& /*Clock*/) const
+	TArray<FScreenUseDrawing> FLoadedScore::PicturesFrom(const FScreenState& /*State*/, const FShowClock& Clock) const
 	{
-		return {};
+		TArray<FScreenUseDrawing> Pictures;
+
+		for (FPlayedUse& Use : Screens.UsesAt(Clock.Beat, *ClipMusic, Drawings))
+		{
+			Pictures.Add(ScreenUses::PictureOf(MoveTemp(Use)));
+		}
+
+		return Pictures;
+	}
+
+	TOptional<TArray<FPlayedUse>> FLoadedScore::UsesAt(const FShowClock& Clock) const
+	{
+		return Screens.UsesAt(Clock.Beat, *ClipMusic, Drawings);
 	}
 }

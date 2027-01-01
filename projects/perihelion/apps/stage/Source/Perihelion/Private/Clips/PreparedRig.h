@@ -5,6 +5,7 @@
 #include "Clips/PreparedHeads.h"
 #include "Clips/PreparedLasers.h"
 #include "Clips/PreparedPixelTubes.h"
+#include "Clips/PreparedScreens.h"
 #include "Clips/PreparedStrobes.h"
 #include "Clips/PreparedTrusses.h"
 
@@ -39,5 +40,10 @@ namespace Perihelion
 		 * The rails and the flown battens.
 		 */
 		TSharedPtr<const FPreparedTrusses> Trusses;
+
+		/**
+		 * The Screens.
+		 */
+		TSharedPtr<const FPreparedScreens> Screens;
 	};
 }

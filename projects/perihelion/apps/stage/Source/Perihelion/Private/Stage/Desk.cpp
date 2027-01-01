@@ -956,7 +956,19 @@ namespace Perihelion
 		// Each moment's frame hangs on no other, so they are made side by side before the run takes them in turn.
 		TArray<FShowFrame> Run;
 		Run.SetNum(Last - First + 1);
+		TArray<FMeasuredPicture> Known = MoveTemp(RunUpPictures);
+		RunUpPictures.Reset();
 		RunUpPictures.SetNum(Run.Num());
+
+		for (int32 Step = 0; Step < Run.Num(); ++Step)
+		{
+			if (const int32 Before = First + Step - RunUpFirst; Known.IsValidIndex(Before))
+			{
+				RunUpPictures[Step] = MoveTemp(Known[Before]);
+			}
+		}
+
+		RunUpFirst = First;
 		const TArray<FHoistMechanics> Hung = HoistsUpTo(Moment, First, Last);
 		Programmer.RunUpTo(BeatNow());
 		ParallelFor(Run.Num(), [this, &Run, &Hung, &Moment, First](const int32 Step) {

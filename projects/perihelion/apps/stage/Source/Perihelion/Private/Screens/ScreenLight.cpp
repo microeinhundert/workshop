@@ -173,7 +173,7 @@ namespace Perihelion::ScreenLight
 		 */
 		float3 PictureAt(const FScreenUseDrawing& Use, const FStageFaceMap& Face, const float2& Within)
 		{
-			const FLinearColor Color = ColorAt(Use.Layers, Face, FVector2D(Within.x, Within.y));
+			const FLinearColor Color = ColorAt(Use.Layers, Face, FVector2D(Within.x, Within.y)) * Use.Level;
 
 			return float3(Color.R, Color.G, Color.B);
 		}

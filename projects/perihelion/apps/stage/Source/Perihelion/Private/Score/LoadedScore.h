@@ -7,12 +7,14 @@
 #include "Clips/LaserPart.h"
 #include "Clips/PixelTubePart.h"
 #include "Clips/RigLanes.h"
+#include "Clips/ScreenLanes.h"
 #include "Clips/StrobePart.h"
 #include "Clips/TrussPart.h"
 #include "Documents/ScoreReader.h"
 #include "Score/MeasuredMusic.h"
 #include "Score/Music.h"
 #include "Score/ScoreSource.h"
+#include "Stage/ScreenDrawings.h"
 
 namespace Perihelion
 {
@@ -50,9 +52,14 @@ namespace Perihelion
 		void Light(FShowFrame& Frame, TConstArrayView<TOptional<int32>> WaitingGobos) const override;
 
 		/**
-		 * No pictures: the screens are black.
+		 * What its Clips show on the screens at the beat of a clock, over black.
 		 */
 		TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const override;
+
+		/**
+		 * The same as uses, which is all that they are.
+		 */
+		TOptional<TArray<FPlayedUse>> UsesAt(const FShowClock& Clock) const override;
 
 		/**
 		 * Where its Clips send the trusses at the beat of the frame's clock.
@@ -105,5 +112,15 @@ namespace Perihelion
 		 * Those that play trusses.
 		 */
 		TRigLanes<FTrussPart> Trusses;
+
+		/**
+		 * Those that play the Screens.
+		 */
+		FScreenLanes Screens;
+
+		/**
+		 * The drawings that these show.
+		 */
+		FScreenDrawings Drawings;
 	};
 }

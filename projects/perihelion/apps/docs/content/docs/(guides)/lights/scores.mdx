@@ -11,7 +11,7 @@ A Score needs three files that belong together:
 - **The music** of the Track, `music.json`: when each beat falls, and where the kicks, snares and hats are.
 - **The Score**, a JSON file that names the Track by its ID.
 
-The Stage plays the Clips of a Score on the heads, the lasers, the strobes, the pixel lines and the trusses. It reads and checks the Lanes of the screens and effects too, and leaves those parts of the Stage dark and at rest.
+The Stage plays the Clips of a Score on the heads, the lasers, the strobes, the pixel lines, the trusses and the screens. It reads and checks the Lanes of the effects too, and fires none of them.
 
 ## Start with an example
 
@@ -68,7 +68,7 @@ Loading starts nothing. [Start the Show](/docs/lights/opening#start-the-show-wit
 Save the changed Score in the folder. It gets a new ID, which is printed after about a second. Send that ID with the same Track and the same music:
 
 - The sound goes on without a gap, and the Show stays at its moment, whether it plays or stands still.
-- The lights change within a tenth of a second of your request, even with 2,000 Clips.
+- The lights change within a tenth of a second of your request, even with 3,000 Clips. If you change a picture on the screens that is as elaborate as the Stage allows, while it shows, it takes a moment longer.
 - If you send another change before the last one is ready, the Stage shows the newest it has whole.
 
 A corrected `music.json` works the same way: send its new ID with the Track and the Score.
