@@ -2,6 +2,7 @@ import { Argument, Command } from 'effect/cli';
 
 import { measureSync } from '#src/features/sync/lib/measure-sync.ts';
 import { recordSync } from '#src/features/sync/lib/record-sync.ts';
+import { reportPictures } from '#src/features/sync/lib/report-pictures.ts';
 import { writeClickTrack } from '#src/features/sync/lib/write-click-track.ts';
 
 /**
@@ -58,9 +59,28 @@ const syncMeasureCommand = Command.make(
 );
 
 /**
+ * `sync pictures`: how late the picture of each hit was done, by the stage's own log.
+ */
+const syncPicturesCommand = Command.make(
+  'pictures',
+  {
+    log: Argument.File('log', {
+      mustExist: true,
+    }).pipe(Argument.withDescription("The engine's log of a run of game --log-pictures, which played the built-in Show over the click track")),
+  },
+  ({ log }) => {
+    return reportPictures(log);
+  },
+).pipe(
+  Command.withDescription(
+    'Print, as JSON in milliseconds, how long after its sound the picture with each strobe hit was done, before it where negative, with the time that picture took, and the pictures a second: what the stage does, without a recording. It does not see how bright the picture is, nor when the screen shows it',
+  ),
+);
+
+/**
  * `sync`: how far the stage's light and sound lie apart as a person gets them.
  */
 export const syncCommand = Command.make('sync').pipe(
   Command.withDescription("Measure how far the stage's light and sound lie apart in a recording of its loudspeakers and its screen"),
-  Command.withSubcommands([syncTrackCommand, syncRecordCommand, syncMeasureCommand]),
+  Command.withSubcommands([syncTrackCommand, syncRecordCommand, syncMeasureCommand, syncPicturesCommand]),
 );

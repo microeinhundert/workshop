@@ -8,10 +8,11 @@ import { StageEnvironment } from '#src/features/playback/model/stage-environment
 import { sentryFreeEnvironment } from '#src/shared/api/sentry-free-environment.ts';
 
 /**
- * The switches of a packaged Stage: a window of its own, its Remote Control
- * servers, and no trace server, which would listen beyond this machine.
+ * The switches of a packaged Stage: a window of its own, its Remote Control servers, and no trace
+ * server, which would listen beyond this machine. `-gpulockstep` has Metal keep one picture on
+ * its way in place of three, so that a strobe hit comes with its beat; Vulkan does not read it.
  */
-const STAGE_SWITCHES = ['-windowed', '-RCWebControlEnable', '-notraceserver'];
+const STAGE_SWITCHES = ['-windowed', '-RCWebControlEnable', '-notraceserver', '-gpulockstep'];
 
 /**
  * A Stage this program has started.

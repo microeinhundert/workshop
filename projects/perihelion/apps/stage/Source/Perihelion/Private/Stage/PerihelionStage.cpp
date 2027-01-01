@@ -27,6 +27,7 @@
 #include "HallSound/ShowLoader.h"
 #include "HallSound/SoundConductor.h"
 #include "HallSound/TrackSound.h"
+#include "HallSound/UnheardOutput.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "Light/FrameLight.h"
@@ -299,6 +300,7 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 	Tracks->Unload();
 	Conductor.Reset();
 	PictureDelay.Reset();
+	Unheard.Reset();
 
 	if (Sound)
 	{
@@ -330,9 +332,20 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 		Conductor->GoAhead(PictureDelay->Seconds());
 	}
 
+	if (Unheard)
+	{
+		Unheard->RenderUntil(FPlatformTime::Seconds());
+	}
+
 	const uint32 TurnsBefore = Desk->Turns();
 	Desk->Advance(Conductor ? Conductor->Follow(*Desk, DeltaSeconds) : DeltaSeconds);
 	FollowTurn(TurnsBefore);
+
+	if (PictureDelay && FPictureDelay::IsLogged())
+	{
+		PictureDelay->LogShown(Desk->Now(), Sound->Heard());
+	}
+
 	LetNameLand();
 	ShowFrame();
 	PlaceCamera();
@@ -479,7 +492,7 @@ void APerihelionStage::StartOpening(const double From, const FStringView Artist,
 
 void APerihelionStage::OpenSound()
 {
-	const FAudioDevice* const Device = GetWorld()->GetAudioDeviceRaw();
+	FAudioDevice* const Device = GetWorld()->GetAudioDeviceRaw();
 
 	if (!Device || (!IsWatched(*GetWorld()) && !Device->IsNonRealtime()))
 	{
@@ -492,8 +505,10 @@ void APerihelionStage::OpenSound()
 	Sound->Open();
 	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), FileFetch::Port(), OpeningCues::Answer());
 
-	// A sound that is rendered and not heard, as a capture's, belongs to the picture of its own frame.
-	if (!Device->IsNonRealtime())
+	Unheard = FUnheardOutput::Of(*Device);
+
+	// A sound that a check or a capture reads belongs to the picture of its own frame.
+	if (!Device->IsNonRealtime() || Unheard)
 	{
 		PictureDelay = FPictureDelay::Measure();
 	}
