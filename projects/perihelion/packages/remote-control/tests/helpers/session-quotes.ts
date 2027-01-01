@@ -28,7 +28,7 @@ export const readJson = (text: string) => {
  * nobody has programmed yet, `openingState`, that of one that plays the Opening, and `statePush`, the push a subscriber
  * received at once. That stage had no masks yet, which none of the three would show.
  *
- * From "A session with the end of a Show" (a stage of version 14,
+ * From a session the document quotes no longer (a stage of version 14,
  * 31 December 2026) is `endState`, that of a Show that is over.
  *
  * The rest is from "A session with the screens, the spreads and the phasers" (a stage of version 10, 27 December 2026):

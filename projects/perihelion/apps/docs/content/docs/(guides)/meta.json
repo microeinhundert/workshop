@@ -13,6 +13,7 @@
     "lights/opening",
     "lights/tracks",
     "lights/scores",
+    "lights/track-lists",
     "---Program the lights---",
     "lights/heads",
     "lights/beams",

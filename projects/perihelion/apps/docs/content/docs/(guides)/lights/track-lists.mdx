@@ -1,0 +1,106 @@
+---
+title: Play several tracks in a row
+description: Give the Stage a list of Tracks with pauses between them, change the list while it plays, and jump from one Track to another.
+---
+
+A Show can play to up to 100 [Tracks](/docs/lights/tracks), one after the other, for up to 90 minutes with the pauses. Each Track can have [its own Score](/docs/lights/scores).
+
+The Stage needs the files of every Track, so [start it with the folder they lie in](/docs/lights/tracks#serve-the-file). The IDs on this page are those of the examples that [`unreal:examples` writes](/docs/lights/scores#start-with-an-example).
+
+## Load the list
+
+This plays a Track with its Score, stays dark for 4 seconds and plays a second Track to the lights of the built-in Show:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/load-show.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="play-two-tracks.ts"'>../../../../examples/client/play-two-tracks.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- load-show --track '{"track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","pauseSeconds":4}' --track '{"track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930"}'
+```
+
+</Tab>
+</Tabs>
+
+The answer comes at once. The Stage then reads how long every Track is, while what plays goes on. `Show` in [the state](/docs/remote-control/state) tells you how far it is:
+
+- **`bIsLoading`** is `true` until the list is taken and its first Track is ready.
+- **`Tracks`** is the list the Show plays to, each Track with the second it starts at and its length.
+- **`Failure`** says why the list was not taken. One Track that cannot be read is enough for that, and the list from before stays.
+
+Loading starts nothing. [Start the Show](/docs/lights/opening#start-the-show-with-a-name) for the first Track from its beginning. The Opening plays before the first Track only.
+
+## What happens between two Tracks
+
+- **Without a pause** the next Track starts exactly where the one before it ends. They do not fade into each other.
+- **With `PauseSeconds`** the lights and the sound go out for that long. The haze, the smoke and the confetti that are in the air stay, and the crowd waits. `Phase` in the state is `Pause`.
+- **What the Programmer holds** [stays held](/docs/lights/playback-and-programmer) from Track to Track. In a pause it is dark too.
+- **After the last Track** [the Show is over](/docs/lights/transport-and-views#when-the-show-is-over). A pause you gave the last Track is not played.
+
+The Stage gets the next Track ready while the present one plays. If its file is gone by then, the Show leaves it out and goes on with the one after it. The `Failure` of that Track in `Tracks` says why.
+
+## Jump to another Track
+
+`TrackIndex` names the Track, counted from 0, and `Seconds` the moment in it. This plays the second Track from its eighth second:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/jump-to-a-track.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="jump-to-a-track.ts"'>../../../../examples/client/jump-to-a-track.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-transport --track-index 1 --time 8 --playing
+```
+
+</Tab>
+</Tabs>
+
+Leave `Seconds` out for the start of the Track, and `TrackIndex` for a moment of the one that plays. If the Track is not ready, what plays goes on until it is, and `JumpingToIndex` in the state names it.
+
+[`NextAct`](/docs/lights/transport-and-views#skip-to-the-next-act) goes from the last Act of a Track into the next Track.
+
+## Follow where the Show stands
+
+The state has the moment twice:
+
+- **In the Track:** `Seconds` and `LengthSeconds`, with `TrackIndex` in `Show` for which Track it is.
+- **In the whole Show:** `ShowSeconds` and `ShowLengthSeconds`, pauses included.
+
+`NextIndex` is the Track that comes next, and `bIsNextReady` says whether it is ready.
+
+## Change the list while it plays
+
+Send the whole list again, with what you changed:
+
+- **If the Track that plays is in the new list,** it plays on without a break, and what comes after it is the new list's.
+- **If it is not,** the Show changes to the first Track of the new list once that is ready.
+
+[`LoadTrack`](/docs/lights/tracks#load-it) puts one Track in place of the list, and [`UnloadTrack`](/docs/lights/tracks#go-back-to-the-built-in-show) goes back to the built-in Show.
+
+## If it does not work
+
+- **`Tracks[1] cannot be played: …`:** the second Track of your list is at fault, since the count starts at 0. What follows is [the reason a single Track would give](/docs/lights/tracks#if-it-does-not-work).
+- **`The Show is … s long with its pauses, and may be 5400 s at most`:** the list is longer than 90 minutes. **Fix:** take a Track out or shorten the pauses.
+- **`and the Show is played to … Tracks, counted from 0`:** the answer to a jump past the end of the list. **Fix:** the last Track's `TrackIndex` is one less than their number.
+
+## Related
+
+- [Play a Score of your own](/docs/lights/scores)
+- [LoadShow](/docs/reference/load-show) and [SetTransport](/docs/reference/set-transport) in the API reference
