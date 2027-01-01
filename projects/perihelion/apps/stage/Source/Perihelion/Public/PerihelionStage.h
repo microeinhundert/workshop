@@ -52,6 +52,7 @@ namespace Perihelion
 	class FDrawingQueue;
 	class FFlashWarningHost;
 	class FOpeningNames;
+	class FPictureDelay;
 	class FShowLoader;
 	class FSoundConductor;
 	class FStateSubscriptions;
@@ -552,6 +553,12 @@ private:
 	 * What keeps the sound and the desk together, for as long as there is one.
 	 */
 	TSharedPtr<Perihelion::FSoundConductor> Conductor;
+
+	/**
+	 * How long a picture takes until it is seen, by which the light goes ahead of
+	 * the sound; none where there is no sound, or none that is heard.
+	 */
+	TSharedPtr<Perihelion::FPictureDelay> PictureDelay;
 
 	/**
 	 * The tracks the show is played to; every stage has its own list from its construction.

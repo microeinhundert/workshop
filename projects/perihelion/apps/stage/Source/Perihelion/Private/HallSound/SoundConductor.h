@@ -92,6 +92,12 @@ namespace Perihelion
 		void Turn();
 
 		/**
+		 * Has the light go ahead of what is heard by what a picture takes until it is seen, seconds (`FPictureDelay`),
+		 * so that both reach the viewer together. 0 until it is said, as where no picture is waited for.
+		 */
+		void GoAhead(double Seconds);
+
+		/**
 		 * Has the sound follow what the desk does, and answers how far the desk
 		 * is to move on in a frame that lasted some seconds of the world's.
 		 */
@@ -176,6 +182,11 @@ namespace Perihelion
 		 * What plays it. The stage owns both.
 		 */
 		TWeakObjectPtr<UPerihelionHallSoundComponent> Sound;
+
+		/**
+		 * How far the light goes ahead of what is heard, seconds.
+		 */
+		double Ahead = 0.0;
 
 		/**
 		 * How often the desk had jumped when the sound last followed it.

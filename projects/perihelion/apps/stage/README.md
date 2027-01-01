@@ -81,7 +81,7 @@ The Automation tests show that the light follows the moment that the engine beli
 
 1. Write the click track: `npm run sync:track -- <folder>`.
 2. Start the stage: `npm run unreal:game -- --serve <folder> --warned`. It prints the ID of the Track. Without `--warned`, the flashes are soft until a person answers the flash warning.
-3. Load the Track: `npm run unreal:remote -- load-track --track <ID>`.
+3. Load the Track: `npm run unreal:remote -- load-track --track <ID>`. The Show plays to it as soon as it is there. Then hold it, so that the recording begins in silence: `npm run unreal:remote -- set-transport`.
 4. Start a recording:
    - **What the software does**, on a Mac: `npm run sync:record -- <recording>.mov`. It records the window and the sound of the stage for 400 seconds. The system must permit your terminal to record the screen.
    - **What a person gets**, with the loudspeakers and the screen: film the stage. Use 60 pictures a second or more, and do not move the camera.
@@ -89,7 +89,7 @@ The Automation tests show that the light follows the moment that the engine beli
 6. After six minutes, stop the film. Measure each recording: `npm run sync:measure -- <recording>`.
 
 - **The bar**: at the start and after five minutes, light and sound are at most 40 ms apart. The offset changes by at most 10 ms between the two.
-- **The pictures of the stage.** A hit is seen in the next picture that the stage draws. If the stage draws ten pictures a second, a hit is up to 100 ms late for this reason alone.
+- **The pictures of the stage.** The stage measures how long its pictures take to the screen, and its light goes ahead of the sound by that time. A hit is seen in the next picture that the stage draws. If the stage draws ten pictures a second, a single hit is up to 50 ms early or late for this reason alone.
 - **A film** can show the light up to one of its frames too early, because a camera names a frame by a moment of its exposure.
 
 ### The crowd's portrait

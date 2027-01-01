@@ -433,6 +433,25 @@ void FSoundConductorSpec::Define()
 			TestTrue(TEXT("Beats are heard from a moment of it"), TestTogether(TEXT("From 12.3 s"), Jumped + 2 * FRenderedSound::BlockFrames) >= 5);
 		});
 
+		It(TEXT("has the light go ahead of the sound by what a picture takes until it is seen"), [this]() {
+			constexpr double Ahead = 0.2;
+			Conductor->GoAhead(Ahead);
+			Start(0.0);
+			Run(4.0);
+			TOptional<int32> Tick = Rendered->FirstLouder(TickLevel, 0);
+			int32 Heard = 0;
+
+			while (Tick)
+			{
+				const double Beats = (LightAt(*Tick) - Ahead) / BeatSeconds;
+				TestEqual(TEXT("A beat, by the light less what it is ahead, seconds"), Beats * BeatSeconds, FMath::RoundToDouble(Beats) * BeatSeconds, FRenderedSound::FrameSeconds);
+				++Heard;
+				Tick = Rendered->FirstLouder(TickLevel, *Tick + HalfBeatFrames);
+			}
+
+			TestEqual(TEXT("The beats heard"), Heard, 8);
+		});
+
 		It(TEXT("answers the name once in each run, played to or jumped to, where none is announced"), [this]() {
 			Conductor = MakeUnique<FSoundConductor>(*Pa, TArray<FSoundCue>(), TOptional<int32>(), MakeTick());
 

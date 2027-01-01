@@ -1,0 +1,104 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "RHIFwd.h"
+#include "RHIResources.h"
+
+#include <atomic>
+
+namespace Perihelion
+{
+	/**
+	 * How long a picture takes from the moment the desk settles what it shows until it is seen, measured as the stage
+	 * runs. Where the graphics processor is what the stage waits for, some pictures are always on their way, which
+	 * took 280 ms on an M2 Max at 1280 by 720: far more than any sound does, so the light has to go ahead by it.
+	 */
+	class FPictureDelay : public TSharedFromThis<FPictureDelay>
+	{
+	public:
+		/**
+		 * The longest picture that is believed, seconds: one that took longer was held up by something else.
+		 */
+		static constexpr double LongestSeconds = 0.5;
+
+		/**
+		 * How much of what a picture took goes into what the next is expected to, a share of
+		 * it: a second or two of pictures count, so the light does not follow a single slow one.
+		 */
+		static constexpr double Share = 0.05;
+
+		/**
+		 * Starts to measure, for as long as what it gives is kept.
+		 */
+		static TSharedRef<FPictureDelay> Measure();
+
+		/**
+		 * Says that the desk settles the next picture now. On the game thread, once a frame.
+		 */
+		void Settle();
+
+		/**
+		 * How long the next picture is expected to take until it is seen, seconds, and half of how long it then stands,
+		 * since what falls between two pictures is seen with the later one. 0 until the first is done.
+		 */
+		double Seconds() const;
+
+		/**
+		 * What is expected after one more measured value, seconds: the first as it is,
+		 * and from each later one its share. What is too long to be believed counts as the longest.
+		 */
+		static double Expect(double Expected, double Measured);
+
+	private:
+		/**
+		 * A picture on its way.
+		 */
+		struct FPicture
+		{
+			/**
+			 * What the graphics processor passes once it is done with it.
+			 */
+			FGPUFenceRHIRef Done;
+
+			/**
+			 * When the desk settled it, seconds of the machine's clock.
+			 */
+			double SettledAt = 0.0;
+		};
+
+		/**
+		 * Marks the end of the frame that was settled last for the graphics processor. On the rendering thread.
+		 */
+		void EndFrame();
+
+		/**
+		 * Takes the time of the pictures that are done. On the rendering thread.
+		 */
+		void TakeDone();
+
+		/**
+		 * The pictures on their way, the oldest first. The rendering thread's.
+		 */
+		TArray<FPicture> Pictures;
+
+		/**
+		 * When the desk settled the frame that is rendered, seconds; none once it is marked. The rendering thread's.
+		 */
+		TOptional<double> SettledAt;
+
+		/**
+		 * How long a picture takes, seconds; 0 until one is done. Written by the rendering thread.
+		 */
+		std::atomic<double> Taken = 0.0;
+
+		/**
+		 * When the desk settled the last picture, seconds; none before the first. The game thread's.
+		 */
+		TOptional<double> LastSettledAt;
+
+		/**
+		 * How long a picture stands until the next, seconds. The game thread's.
+		 */
+		double Stands = 0.0;
+	};
+}

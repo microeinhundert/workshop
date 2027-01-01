@@ -92,6 +92,11 @@ namespace Perihelion
 		Ending = MoveTemp(Laid);
 	}
 
+	void FSoundConductor::GoAhead(const double Seconds)
+	{
+		Ahead = Seconds;
+	}
+
 	double FSoundConductor::Follow(const FDesk& Desk, const double WorldSeconds)
 	{
 		if (!Sound.IsValid())
@@ -348,8 +353,16 @@ namespace Perihelion
 
 		State.Emplace<FHeard>(FHeard{.Moment = *Moment, .Waited = Waited});
 
+		const double Shown = *Moment + Ahead;
+
+		if (bIsFirst)
+		{
+			const double Millis = Ahead * 1000.0;
+			UE_LOGFMT(LogPerihelionStage, Display, "The light goes {Ahead} ms ahead of the sound, which a picture takes until it is seen.", Millis);
+		}
+
 		// The light stood still until now, so there is no movement of its own to keep smooth.
-		return bIsFirst ? FMath::Max(*Moment - Light, 0.0) : StepToward(*Moment, Light, WorldSeconds);
+		return bIsFirst ? FMath::Max(Shown - Light, 0.0) : StepToward(Shown, Light, WorldSeconds);
 	}
 
 	double FSoundConductor::StepToward(const double Heard, const double Light, const double WorldSeconds)
