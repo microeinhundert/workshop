@@ -309,6 +309,18 @@ void FStageShowSpec::Define()
 		}
 	});
 
+	It(TEXT("holds where it is as it was told by a jump to a track that is gone before it came"), [this]() {
+		LoadThree();
+		Stage->StartShow({.bHasOpening = false});
+		Run(1.0);
+		Stage->SetTransport({.TrackIndex = 2, .bIsPlaying = false});
+		Stage->LoadTrack({.Track = IdOf(0)});
+		Settle();
+		Run(0.5);
+		TestFalse(TEXT("It plays"), Stage->GetState().bIsPlaying);
+		TestStands(TEXT("held"), 0, 1.0, 1.0);
+	});
+
 	It(TEXT("plays the first track of a new list from its start where the show stands past its end"), [this]() {
 		LoadThree();
 		Serve(3, FStandInLauncher::Tone(Pitches[0], 1.0));

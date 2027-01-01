@@ -556,6 +556,11 @@ void APerihelionStage::LetTracksLand()
 		Land(*Landing);
 	}
 
+	if (const TOptional<FPerihelionTransport> Left = Tracks->TakeLeft())
+	{
+		SetTransport(*Left);
+	}
+
 	// A show that is over stays so, though its list may have grown.
 	TellNext(Desk->Now().IsOver());
 }

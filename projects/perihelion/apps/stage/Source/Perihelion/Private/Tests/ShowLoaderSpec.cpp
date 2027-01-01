@@ -298,18 +298,42 @@ void FShowLoaderSpec::Define()
 		TestStands(TEXT("in the shorter list"), 0, INDEX_NONE);
 	});
 
-	It(TEXT("takes a jump that waits along into a new list: to its track, or else to the start of the one that plays there"), [this]() {
+	It(TEXT("takes a jump that waits along into a new list, to its track or to the start of the first"), [this]() {
 		ServeFour();
 
-		// The track jumped to is the old list's third. The first
-		// new list holds the track that plays, the others do not.
-		for (const TArray<int32>& Tracks : TArray<TArray<int32>>{{1, 3}, {4, 3}, {4, 2}})
+		/**
+		 * A list that comes while a jump to the old one's third waits, and the place it lands at.
+		 */
+		struct FCase
+		{
+			/**
+			 * The tracks of the old list.
+			 */
+			TArray<int32> Old;
+
+			/**
+			 * The tracks of the new one.
+			 */
+			TArray<int32> New;
+
+			/**
+			 * The place in the new one.
+			 */
+			int32 Lands = 0;
+
+			/**
+			 * Whether the new one has the track.
+			 */
+			bool bHasIt = true;
+		};
+
+		for (const FCase& Case : TArray<FCase>{{{1, 2, 3}, {1, 3}, 1}, {{1, 2, 3}, {4, 3}, 1}, {{1, 2, 3}, {4, 2}, 0, false}, {{1, 2, 1, 3}, {1, 2, 1, 4}, 2}})
 		{
 			Loader->Unload();
-			Load(ListOf({1, 2, 3}));
-			Loader->Load(ListOf(Tracks), Rate);
+			Load(ListOf(Case.Old));
+			Loader->Load(ListOf(Case.New), Rate);
 
-			if (Tracks[0] == 4)
+			if (Case.New[0] == 4)
 			{
 				Until([this]() {
 					return !Loader->TrackState().Fetching.IsEmpty();
@@ -320,16 +344,33 @@ void FShowLoaderSpec::Define()
 			const TOptional<FTrackLanding> Landing = Until([this]() {
 				return !Loader->State().bIsLoading && !Loader->IsJumping();
 			});
-			const bool bHoldsIt = Tracks[1] == 3;
 
 			if (TestTrue(TEXT("It lands"), Landing && Landing->Jump))
 			{
-				TestEqual(TEXT("The place"), Loader->State().TrackIndex.Get(INDEX_NONE), bHoldsIt ? 1 : 0);
-				TestTrue(TEXT("The moment"), Landing->Jump->Transport.Seconds == (bHoldsIt ? TOptional<double>(0.3) : TOptional<double>()));
+				TestEqual(TEXT("The place"), Loader->State().TrackIndex.Get(INDEX_NONE), Case.Lands);
+				TestTrue(TEXT("The moment"), Landing->Jump->Transport.Seconds == (Case.bHasIt ? TOptional<double>(0.3) : TOptional<double>()));
 				TestFalse(TEXT("It plays"), Landing->Jump->Transport.bIsPlaying);
 				TestEqual(TEXT("The rate"), Landing->Jump->Transport.Rate.Get(1.0), 0.5);
 			}
 		}
+	});
+
+	It(TEXT("leaves the track that plays where it is as a new list lacks the one a jump waits for, and says what is left of the jump"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		Loader->Jump({.TrackIndex = 2, .Seconds = 0.3, .bIsPlaying = false, .Rate = 0.5});
+		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(1)}, Rate);
+		TestFalse(TEXT("Nothing lands"), Settled().IsSet());
+		const TOptional<FPerihelionTransport> Left = Loader->TakeLeft();
+
+		if (TestTrue(TEXT("Something is left"), Left.IsSet()))
+		{
+			TestFalse(TEXT("It plays"), Left->bIsPlaying);
+			TestEqual(TEXT("The rate"), Left->Rate.Get(1.0), 0.5);
+			TestTrue(TEXT("It goes nowhere"), !Left->Seconds && !Left->TrackIndex);
+		}
+
+		TestFalse(TEXT("It is told once"), Loader->TakeLeft().IsSet());
 	});
 
 	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {

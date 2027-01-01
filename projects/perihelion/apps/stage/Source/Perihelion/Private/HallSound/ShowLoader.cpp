@@ -61,6 +61,7 @@ namespace Perihelion
 		Check.Reset();
 		Replacement.Reset();
 		Jumping.Reset();
+		Left.Reset();
 		Failure.Empty();
 		Prepare(INDEX_NONE);
 		PresentTrack.Reset();
@@ -181,22 +182,24 @@ namespace Perihelion
 		Adopt(MoveTemp(List), Done.bStartsOver || (Jumping && Jumping->Start));
 	}
 
-	void FShowLoader::Adopt(TArray<FEntry>&& List, const bool bStartsOver)
+	int32 FShowLoader::NearestOf(const TConstArrayView<FEntry> List, const FString& Track, const int32 InPlace)
 	{
 		int32 Found = INDEX_NONE;
 
-		if (PresentTrack)
+		for (int32 Each = 0; Each < List.Num(); ++Each)
 		{
-			const FString& Playing = TrackState().Loaded;
-
-			for (int32 Each = 0; Each < (bStartsOver ? 1 : List.Num()); ++Each)
+			if (List[Each].Asked.Track == Track && (Found == INDEX_NONE || FMath::Abs(Each - InPlace) < FMath::Abs(Found - InPlace)))
 			{
-				if (List[Each].Asked.Track == Playing && (Found == INDEX_NONE || FMath::Abs(Each - Place) < FMath::Abs(Found - Place)))
-				{
-					Found = Each;
-				}
+				Found = Each;
 			}
 		}
+
+		return Found;
+	}
+
+	void FShowLoader::Adopt(TArray<FEntry>&& List, const bool bStartsOver)
+	{
+		const int32 Found = PresentTrack ? NearestOf(MakeArrayView(List).Left(bStartsOver ? 1 : List.Num()), TrackState().Loaded, Place) : INDEX_NONE;
 
 		if (Found != INDEX_NONE)
 		{
@@ -210,36 +213,46 @@ namespace Perihelion
 		AwaitFirst(0);
 	}
 
-	void FShowLoader::TakeJumpAlong(const TArray<FEntry>& List, const int32 InPlace)
+	bool FShowLoader::TakeJumpAlong(const TArray<FEntry>& List)
 	{
-		if (!Jumping)
-		{
-			return;
-		}
-
 		// A new start is the first track's in any list.
-		if (Jumping->Start)
+		if (!Jumping || Jumping->Start)
 		{
-			Jumping->Place = 0;
-			return;
+			if (Jumping)
+			{
+				Jumping->Place = 0;
+			}
+
+			return true;
 		}
 
-		const FString Track = Entries[Jumping->Place].Asked.Track;
-		Jumping->Place = List.IndexOfByPredicate([&Track](const FEntry& Entry) {
-			return Entry.Asked.Track == Track;
-		});
+		Jumping->Place = NearestOf(List, Entries[Jumping->Place].Asked.Track, Jumping->Place);
 
-		// Its moment was one of a track that is gone, but whether and how fast the show plays was said for any.
-		if (Jumping->Place == INDEX_NONE)
-		{
-			Jumping->Place = InPlace;
-			Jumping->Transport.Seconds.Reset();
-		}
+		return Jumping->Place != INDEX_NONE;
+	}
+
+	TOptional<FPerihelionTransport> FShowLoader::TakeLeft()
+	{
+		TOptional<FPerihelionTransport> Taken = MoveTemp(Left);
+		Left.Reset();
+
+		return Taken;
 	}
 
 	void FShowLoader::TakeInPlace(TArray<FEntry>&& List, const int32 InPlace)
 	{
-		TakeJumpAlong(List, InPlace);
+		// The track plays on where it is, and only what the jump said of playing is left of it. What was to
+		// wait for the flash warning is not said: the desk waits for it by itself, or the show is over.
+		if (!TakeJumpAlong(List))
+		{
+			if (!Jumping->bWaitsForWarning)
+			{
+				Left = FPerihelionTransport{.bIsPlaying = Jumping->Transport.bIsPlaying, .Rate = Jumping->Transport.Rate};
+			}
+
+			Jumping.Reset();
+		}
+
 		Replacement.Reset();
 		List[InPlace].Measure = {.SoundSeconds = PresentTrack->SoundSeconds, .StartsAt = PresentTrack->Sound.StartsAt};
 		Arrange(List);
@@ -278,7 +291,13 @@ namespace Perihelion
 
 			if (Replacement)
 			{
-				TakeJumpAlong(Replacement->Entries, Replacement->Place);
+				// Its moment was one of a track that is gone, but whether and how fast the show plays holds for any.
+				if (!TakeJumpAlong(Replacement->Entries))
+				{
+					Jumping->Place = Replacement->Place;
+					Jumping->Transport.Seconds.Reset();
+				}
+
 				Entries = MoveTemp(Replacement->Entries);
 				Place = Replacement->Place;
 				bDoesFollow = false;
