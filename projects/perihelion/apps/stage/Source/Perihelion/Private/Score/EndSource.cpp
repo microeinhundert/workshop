@@ -1,7 +1,7 @@
 #include "Score/EndSource.h"
 
 #include "EffectDevices.h"
-#include "Score.h"
+#include "Score/EffectCues.h"
 #include "Stage/ShowSteps.h"
 
 namespace Perihelion
@@ -44,7 +44,7 @@ namespace Perihelion
 
 			RunOn(Effects.Devices.Confetti.Shot, Seconds);
 
-			Effects.FlameLevel = Effects.Flames.bIsRunning ? Score::FlameLevelAt(Effects.Flames.Elapsed) : 0.0;
+			Effects.FlameLevel = Effects.Flames.bIsRunning ? EffectCues::FlameLevelOf(Effects) : 0.0;
 			Effects.JetMask = Effects.Jets.bIsRunning ? Effects.JetMask : 0;
 
 			return Effects;

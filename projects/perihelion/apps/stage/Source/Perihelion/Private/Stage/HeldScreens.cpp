@@ -1,12 +1,9 @@
 #include "Stage/HeldScreens.h"
 
-#include "Algo/AllOf.h"
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
 
 #include "Score/Music.h"
-#include "Stage/RigOrder.h"
-#include "Stage/Selections.h"
 
 namespace Perihelion
 {
@@ -59,14 +56,6 @@ namespace Perihelion
 		double WaitFrom(const FMusic& Music, const double Beat, const EPerihelionScreenCrossingStart Start)
 		{
 			return FMath::Max(FMath::Min(StartFrom(Music, Beat - SameBeat, Start), Music.EndBeat()) - Beat, 0.0);
-		}
-
-		/**
-		 * Whether a layer and its mask have the drawings they are to show.
-		 */
-		bool HasDrawings(const FScreenLayer& Layer)
-		{
-			return (Layer.Generator != EScreenGenerator::Drawing || Layer.Drawing.IsValid()) && Algo::AllOf(Layer.Mask, &HasDrawings);
 		}
 	}
 
@@ -155,13 +144,6 @@ namespace Perihelion
 		return FMath::Min(CrossedBefore + FMath::Max(Gone, 0.0) / Asked.Crossing.Beats, 1.0);
 	}
 
-	bool FHeldScreens::FPicture::Covers(const int32 Panel) const
-	{
-		return Algo::AnyOf(Panels, [Panel](const FScreenUsePanel& Own) {
-			return Own.Panel == Panel;
-		});
-	}
-
 	void FHeldScreens::Hold(const FPerihelionScreens& Command, const FScreenPresets& Presets, const double Beat)
 	{
 		for (const FPerihelionScreenUse& Use : Command.Uses)
@@ -181,13 +163,7 @@ namespace Perihelion
 			return;
 		}
 
-		FPicture Picture{.Asked = Use, .Layers = LayersOf(Presets.StackOf(Use), Use), .CountedFrom = Beat, .Wait = WaitFrom(Source->Music(), Beat, Use.Crossing.Start)};
-
-		for (const FSelectedPlace& Pick : Selections::Of(RigOrder::PanelsOf(Use.Surfaces), Use.Selection))
-		{
-			Picture.Panels.Add({.Panel = Pick.Id, .Place = Picture.LaidOn.Num(), .Behind = Pick.Place.DelayOver({0.0, Use.PhaseAcross})});
-			Picture.LaidOn.Add(Pick.Id);
-		}
+		FPicture Picture(FLaidPicture(Use, Presets.StackOf(Use)), Beat, WaitFrom(Source->Music(), Beat, Use.Crossing.Start));
 
 		if (Picture.Panels.IsEmpty())
 		{
@@ -239,7 +215,7 @@ namespace Perihelion
 		{
 			if (Stored == FStringView(Picture.Asked.Preset))
 			{
-				TArray<FHeldScreenLayer> Layers = LayersOf(Stored.Layers, Picture.Asked);
+				TArray<FHeldScreenLayer> Layers = FLaidPicture::LayersOf(Stored.Layers, Picture.Asked);
 
 				for (FHeldScreenLayer& Layer : Layers)
 				{
@@ -354,27 +330,10 @@ namespace Perihelion
 				continue;
 			}
 
-			const FPicture& Picture = *Showing.Picture;
-			FScreenUse& Use = Uses.Add_GetRef({
-				.Panels = MoveTemp(Showing.Panels),
-				.LaidOn = Picture.LaidOn,
-				.Frame = static_cast<EScreenFrame>(Picture.Asked.Frame),
-				.Fit = static_cast<EScreenFit>(Picture.Asked.Fit),
-				.bIsBackFlipped = Picture.Asked.bIsBackFlipped,
-				.Crossing = static_cast<EScreenCrossing>(Picture.Asked.Crossing.Kind),
-				.Crossed = Showing.Crossed,
-			});
-
-			for (const FHeldScreenLayer& Layer : Picture.Layers)
-			{
-				FScreenLayer Shown = Layer.At(Moment, ScreenColors, Drawings);
-
-				// The rules take no layer without a drawing the desk holds, and the desk keeps one while it is named.
-				if (ensure(HasDrawings(Shown)))
-				{
-					Use.Layers.Add(MoveTemp(Shown));
-				}
-			}
+			FScreenUse& Use = Uses.Add_GetRef(Showing.Picture->At(Moment, ScreenColors, Drawings));
+			Use.Panels = MoveTemp(Showing.Panels);
+			Use.Crossing = static_cast<EScreenCrossing>(Showing.Picture->Asked.Crossing.Kind);
+			Use.Crossed = Showing.Crossed;
 		}
 
 		return Uses;
@@ -409,17 +368,5 @@ namespace Perihelion
 		}
 
 		return Showings;
-	}
-
-	TArray<FHeldScreenLayer> FHeldScreens::LayersOf(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use)
-	{
-		TArray<FHeldScreenLayer> Layers;
-
-		for (const FPerihelionScreenLayer& Layer : Stack)
-		{
-			Layers.Emplace(Layer, Use.Overrides);
-		}
-
-		return Layers;
 	}
 }

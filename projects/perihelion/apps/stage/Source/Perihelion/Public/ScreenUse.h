@@ -6,7 +6,7 @@
 namespace Perihelion
 {
 	/**
-	 * One picture the programmer has on some of the LED panels at one moment.
+	 * One picture the programmer or a Clip has on some of the LED panels at one moment.
 	 */
 	struct FScreenUse
 	{

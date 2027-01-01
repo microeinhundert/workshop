@@ -38,9 +38,10 @@ namespace Perihelion::ScoreRules
 		constexpr const TCHAR* LightChannels[] = {TEXT("Dimmer"), TEXT("Intensity"), TEXT("Level"), TEXT("Plates")};
 
 		/**
-		 * The kinds of Lanes a Score has one of at most.
+		 * The kinds of Lanes that fire an effect, in the order of `EEffect`. A Score has one of each at most.
 		 */
-		constexpr const TCHAR* EffectLanes[] = {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeBed"), TEXT("SmokeColumns"), TEXT("Confetti")};
+		constexpr const TCHAR* EffectLanes[] = {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed"), TEXT("Confetti")};
+		static_assert(UE_ARRAY_COUNT(EffectLanes) == static_cast<int32>(EEffect::Count));
 
 		/**
 		 * The lists of a Look whose light a reaction scales; its trusses have none.
@@ -695,9 +696,6 @@ namespace Perihelion::ScoreRules
 
 			return RefusalAmong(Score, FString(), TEXT("Lanes"), [&](const FJsonObject& Lane, const FString& Path) {
 				const FString Kind = Lane.GetStringField(TEXT("Kind"));
-				const bool bIsEffect = Algo::AnyOf(EffectLanes, [&Kind](const TCHAR* const Effect) {
-					return IsWord(Kind, Effect);
-				});
 				bool bIsPlayed = false;
 
 				if (TOptional<FRefusal> Refusal = RefusalOfId(Lane, Path, TEXT("one-lane-id"), LaneIds))
@@ -705,7 +703,7 @@ namespace Perihelion::ScoreRules
 					return Refusal;
 				}
 
-				if (bIsEffect)
+				if (EffectOf(Lane))
 				{
 					Effects.Add(Kind, &bIsPlayed);
 				}
@@ -919,6 +917,21 @@ namespace Perihelion::ScoreRules
 		return FString::JoinBy(TArray<const TCHAR*>{TEXT("Kind"), TEXT("Group"), TEXT("Surfaces"), TEXT("Bank"), TEXT("Gap")}, TEXT(" "), [&Lane](const TCHAR* const Field) {
 			return WordIn(Lane, Field);
 		});
+	}
+
+	TOptional<EEffect> EffectOf(const FJsonObject& Lane)
+	{
+		const FString Kind = Lane.GetStringField(TEXT("Kind"));
+
+		for (int32 Effect = 0; Effect < static_cast<int32>(EEffect::Count); ++Effect)
+		{
+			if (IsWord(Kind, EffectLanes[Effect]))
+			{
+				return static_cast<EEffect>(Effect);
+			}
+		}
+
+		return {};
 	}
 
 	TOptional<FRefusal> RefusalOf(const FJsonObject& Score, const TSet<const FJsonObject*>& KnownRight)

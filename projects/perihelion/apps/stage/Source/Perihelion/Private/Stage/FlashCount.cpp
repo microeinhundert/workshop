@@ -12,6 +12,11 @@ namespace Perihelion
 		constexpr double SameMoment = 1e-4;
 
 		/**
+		 * How close two sums of the same lights are the same light.
+		 */
+		constexpr double SameLight = 1e-6;
+
+		/**
 		 * The span the most flashes of `FlashLimits::MostInFiveSeconds` are counted over.
 		 */
 		constexpr double FiveSeconds = 5.0;
@@ -32,19 +37,27 @@ namespace Perihelion
 
 	void FFlashCount::Take(const FMoment& Moment)
 	{
-		const bool bJumps = Moment.Light - Last >= Swing;
-
-		if (Peak)
+		if (Recent.IsEmpty() || Moment.Light <= Recent.Last().Light + SameLight)
 		{
-			// A light that has brightened to stay is in its flash until it falls, so
-			// one that jumps higher from there flashes from the jump on: what follows
-			// is counted from it. The second step of one jump belongs to the first.
-			if (bJumps && !bJumped)
-			{
-				Begun.Last() = Moment.Beginning;
-			}
+			Foot = Moment.Light;
+			Risen.Reset();
+		}
+		else if (!Risen && Moment.Light - Foot >= Swing)
+		{
+			Risen = Moment;
+		}
 
-			Peak = FMath::Max(*Peak, Moment.Light);
+		if (Peak && Moment.Light > *Peak + SameLight)
+		{
+			Peak = Moment.Light;
+			const bool bIsOneRise = Risen && Moment.Seconds - Risen->Seconds <= FlashLimits::LeastSeconds;
+
+			// A light that has brightened to stay is in its flash until it falls. So where it brightens once
+			// more before that, by another light or after a dip, what follows is counted from there on.
+			if (const TOptional<double> Rose = bIsOneRise ? Risen->Beginning : LastRose(Moment))
+			{
+				Begun.Last() = FMath::Max(Begun.Last(), *Rose);
+			}
 		}
 		else if (Begins(Moment))
 		{
@@ -53,41 +66,45 @@ namespace Perihelion
 			Peak = Moment.Light;
 		}
 
-		bJumped = bJumps;
-		Last = Moment.Light;
-
 		if (Peak && Moment.Light <= *Peak - Swing)
 		{
 			Peak.Reset();
 			Recent.Reset();
 		}
 
-		if (!Peak)
+		while (!Recent.IsEmpty() && Moment.Seconds - Recent[0].Seconds > FlashLimits::LeastSeconds)
 		{
-			while (!Recent.IsEmpty() && Moment.Seconds - Recent[0].Seconds > FlashLimits::LeastSeconds)
-			{
-				Recent.RemoveAt(0, EAllowShrinking::No);
-			}
-
-			Recent.Add({.Seconds = Moment.Seconds, .Light = Moment.Light});
+			Recent.RemoveAt(0, EAllowShrinking::No);
 		}
+
+		Recent.Add(Moment);
 	}
 
 	bool FFlashCount::Begins(const FMoment& Moment) const
 	{
-		if (Peak || Recent.IsEmpty())
-		{
-			return false;
-		}
+		return !Peak && LastRose(Moment).IsSet();
+	}
 
+	TOptional<double> FFlashCount::LastRose(const FMoment& Moment) const
+	{
 		// A step longer than a rise counts is still measured from the one before it.
-		double Lowest = Recent.Last().Light;
+		const int32 From = Recent.FindLastByPredicate([this, &Moment](const FMoment& Earlier) {
+			return Moment.Light - Earlier.Light >= Swing && (&Earlier == &Recent.Last() || Moment.Seconds - Earlier.Seconds <= FlashLimits::LeastSeconds);
+		});
 
-		for (const FEarlier& Earlier : Recent)
+		if (From == INDEX_NONE)
 		{
-			Lowest = Moment.Seconds - Earlier.Seconds <= FlashLimits::LeastSeconds ? FMath::Min(Lowest, Earlier.Light) : Lowest;
+			return {};
 		}
 
-		return Moment.Light - Lowest >= Swing;
+		for (int32 Index = From + 1; Index < Recent.Num(); ++Index)
+		{
+			if (Recent[Index].Light - Recent[From].Light >= Swing)
+			{
+				return Recent[Index].Beginning;
+			}
+		}
+
+		return Moment.Beginning;
 	}
 }

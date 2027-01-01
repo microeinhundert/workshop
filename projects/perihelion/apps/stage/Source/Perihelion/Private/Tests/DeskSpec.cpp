@@ -626,7 +626,9 @@ void FDeskSpec::Define()
 			Desk.SetTransport(Playing);
 			double Brightest = 0.0;
 
-			while (Desk.Seconds() < 45.3)
+			// The flames of the drop are a flash, softened or not,
+			// and the limit lets the next one pass 334 ms after it.
+			while (Desk.Seconds() < 45.5)
 			{
 				Desk.Advance(1.0 / 60.0);
 				Brightest = FMath::Max(Brightest, MiddleStrobe(Desk));
@@ -1527,7 +1529,7 @@ void FDeskSpec::DefineRigAndView()
 	using namespace Perihelion;
 
 	Describe(TEXT("trusses"), [this]() {
-		It(TEXT("flies a programmed rail and hangs its heads from it as held"), [this]() {
+		It(TEXT("flies a programmed rail and has its heads aim from where it hangs"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionTruss Rail;
@@ -1543,9 +1545,18 @@ void FDeskSpec::DefineRigAndView()
 			TestEqual(TEXT("Height"), Frame.Rails[3].Height, 12.0, Millisecond);
 			TestEqual(TEXT("Tilt"), Frame.Rails[3].Tilt, 10.0, Millisecond);
 			TestEqual(TEXT("Neighbour"), Frame.Rails[2].Height, Playback.Rails[2].Height, Millisecond);
-			TestTrue(TEXT("Head hangs from the rail as held"), IsSame(Frame.Fixtures[Head], Score::FixtureAt(Frame.Show, RigLayout::Fixtures()[Head], Frame.Rails[3])));
-			TestFalse(TEXT("Head moved"), IsSame(Frame.Fixtures[Head], Playback.Fixtures[Head]));
+			TestTrue(TEXT("Head aims from where the rail still is"), IsSame(Frame.Fixtures[Head], Playback.Fixtures[Head]));
 			TestTrue(TEXT("Trusses source"), Desk.State().TrussesSource == EPerihelionControlSource::Programmer);
+
+			// Half a minute, longer than any way takes the rail from there.
+			for (int32 Each = 0; Each < 300; ++Each)
+			{
+				Desk.Advance(0.1);
+			}
+
+			const FShowFrame There = Desk.Targets();
+			TestTrue(TEXT("Head aims from the rail as held"), IsSame(There.Fixtures[Head], Score::FixtureAt(There.Show, RigLayout::Fixtures()[Head], There.Rails[3])));
+			TestFalse(TEXT("Head moved"), IsSame(There.Fixtures[Head], Playback.Fixtures[Head]));
 		});
 
 		It(TEXT("moves the last flown batten and skips an entry past it"), [this]() {

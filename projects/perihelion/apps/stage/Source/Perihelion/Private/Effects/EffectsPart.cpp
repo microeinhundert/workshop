@@ -394,9 +394,9 @@ void UPerihelionEffectsPart::ShowFlame(const int32 Unit)
 	const FFlameUnitState& State = ShownDevices.FlameUnits[Unit];
 	const bool bIsShown = EffectSettings::AreShown();
 	const EffectDevices::FFlameBurn Burn = EffectDevices::FlameAt(State);
-	const double Height = State.bIsBigFlame ? EffectDevices::FlameUnit.BigFlameHeightMetres : EffectDevices::FlameUnit.HeightMetres;
+	const double Height = EffectDevices::FlameHeightOf(State);
 	const float Valve = static_cast<float>(FMath::Max(State.Shot.DurationSeconds, EffectDevices::FlameUnit.MinimumBurnSeconds));
-	const bool bIsDrawn = bIsShown && State.bIsArmed && EffectDevices::IsShowing(State.Shot, EffectDevices::FlameVisibleSeconds(State.Shot));
+	const bool bIsDrawn = bIsShown && State.bIsArmed && Height > 0.0 && EffectDevices::IsShowing(State.Shot, EffectDevices::FlameVisibleSeconds(State.Shot));
 	Draw(*FlameUnits[Unit], DrawnFlames[Unit], bIsDrawn, State.Shot, Valve, EffectDevices::SystemParameters::FlameSpeed, static_cast<float>(EffectDevices::FlameSpeedFor(Height)), nullptr, -1.0f);
 
 	UPointLightComponent& Light = *FlameLights[Unit];

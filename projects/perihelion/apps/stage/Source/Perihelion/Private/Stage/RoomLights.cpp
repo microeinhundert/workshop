@@ -2,6 +2,7 @@
 
 #include "Algo/AnyOf.h"
 
+#include "EffectDevices.h"
 #include "FixtureOptics.h"
 #include "PanelsLight.h"
 #include "PixelLines.h"
@@ -91,6 +92,72 @@ namespace Perihelion
 
 			return Crests / PixelLines::TubeCount() >= FFlashCount::Swing;
 		}
+
+		/**
+		 * The most light the ten flame units throw together, a share of the strobe field's
+		 * (`projects/perihelion/docs/design-sheet/programme.md`).
+		 */
+		constexpr double FlameShare = 1.0 / 3.0;
+
+		/**
+		 * The youngest flame that shows, its shimmer included; null where none does. All ten units fire together.
+		 */
+		const FFlameUnitState* YoungestFlame(const FEffectDevicesState& Devices)
+		{
+			const FFlameUnitState* Youngest = nullptr;
+
+			for (const FFlameUnitState& Unit : Devices.FlameUnits)
+			{
+				const bool bIsShowing = Unit.bIsArmed && Unit.Level > 0.0 && EffectDevices::IsShowing(Unit.Shot, EffectDevices::FlameVisibleSeconds(Unit.Shot));
+
+				if (bIsShowing && (Youngest == nullptr || Unit.Shot.SinceFiredSeconds < Youngest->Shot.SinceFiredSeconds))
+				{
+					Youngest = &Unit;
+				}
+			}
+
+			return Youngest;
+		}
+
+		/**
+		 * The light of a flame some seconds on, a share of its full.
+		 */
+		double FlameLightAfter(FFlameUnitState Unit, const double Seconds)
+		{
+			Unit.Shot.SinceFiredSeconds += Seconds;
+
+			return EffectDevices::FlameLightAt(Unit);
+		}
+
+		/**
+		 * How long a flame that rises for some seconds takes until the flames alone
+		 * light the room by a flash's worth, seconds; all of its rise where they never do.
+		 */
+		double SecondsToFlash(const FFlameUnitState& Unit, const double RisesFor)
+		{
+			constexpr int32 Halvings = 12;
+			double Before = 0.0;
+			double After = RisesFor;
+
+			for (int32 Halving = 0; Halving < Halvings; ++Halving)
+			{
+				const double Middle = 0.5 * (Before + After);
+				(FlameShare * FlameLightAfter(Unit, Middle) < FFlashCount::Swing ? Before : After) = Middle;
+			}
+
+			return After;
+		}
+
+		/**
+		 * Whether a burst of the flames is another than one that burnt at a moment before: it is younger.
+		 */
+		bool IsAnotherBurst(const double Since, const TOptional<double>& Before)
+		{
+			// More than the clocks' sums of steps round by.
+			constexpr double SameAge = 1e-3;
+
+			return !Before || Since < *Before - SameAge;
+		}
 	}
 
 	void FRoomLights::Ask(const FShowFrame& Frame, const FDeviceSeconds DeviceSeconds, const double Span, FAsked& Asked)
@@ -133,6 +200,23 @@ namespace Perihelion
 			Take(FirstLine + Line, Level, (Level > 0.0 ? Level / Brightest : 1.0) / PixelLineCount, 1.0, {});
 		}
 
+		const FFlameUnitState* const Flame = YoungestFlame(Frame.Show.Effects.Devices);
+		const bool bIsAnother = Flame != nullptr && IsAnotherBurst(Flame->Shot.SinceFiredSeconds, Asked.FlamesSince);
+		Asked.FlamesBeganAt = bIsAnother ? DeviceSeconds - Flame->Shot.SinceFiredSeconds : Asked.FlamesBeganAt;
+		Asked.FlamesSince = Flame != nullptr ? Flame->Shot.SinceFiredSeconds : TOptional<double>();
+		// A burst that is left out stays so until its shimmer is over too, so it has its beginning for as long.
+		Take(FlamesLight, Flame != nullptr ? FlameShare * EffectDevices::FlameLightAt(*Flame) : 0.0, FlameShare, 1.0, Flame != nullptr ? Asked.FlamesBeganAt : TOptional<FDeviceSeconds>());
+
+		if (Flame != nullptr)
+		{
+			// All of a burst is asked for as it begins, so that one that may not come is never seen. From then on it
+			// is asked how far it rises by the next step, since the frames until then show that (`ShowFlames`): one
+			// that began within a flash goes out where that ends before the flames are up.
+			const double RisesFor = EffectDevices::FlameRisesFor(*Flame);
+			const double Ahead = bIsAnother ? RisesFor : FMath::Min(Span, RisesFor);
+			Asked.Sources[FlamesLight].Swell = {.Light = FlameShare * FlameLightAfter(*Flame, Ahead), .Seconds = bIsAnother ? SecondsToFlash(*Flame, RisesFor) : Ahead};
+		}
+
 		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
 		{
 			Take(FirstGroup + Group, ShareOfGroup(Frame, Group), 1.0, 1.0, {});
@@ -169,10 +253,30 @@ namespace Perihelion
 		}
 	}
 
+	void FRoomLights::ShowFlames(FShowFrame& Frame, const FShowFrame& Step) const
+	{
+		const bool bPass = Limit.Passed(FlamesLight) > 0.0;
+		const double SinceStep = Frame.DeviceSeconds - PlayedAt;
+		FEffectsState& Effects = Frame.Show.Effects;
+		Effects.FlameLevel = bPass ? Step.Show.Effects.FlameLevel : 0.0;
+		Effects.Devices.FlameUnits = Step.Show.Effects.Devices.FlameUnits;
+
+		for (FFlameUnitState& Unit : Effects.Devices.FlameUnits)
+		{
+			Unit.bIsArmed = Unit.bIsArmed && bPass;
+			Unit.Shot.SinceFiredSeconds += Unit.Shot.bHasFired ? SinceStep : 0.0;
+		}
+	}
+
 	void FRoomLights::FSoftened::Play(FAsked& Asked, const double WorldSeconds)
 	{
 		for (int32 Light = 0; Light < LightCount; ++Light)
 		{
+			if (Light == FlamesLight)
+			{
+				continue;
+			}
+
 			const bool bIsStrobe = Light >= FixtureCount && Light < FirstLine;
 			const double Full = Asked.Fulls[Light];
 			FFlickerLimit::FSource& Source = Asked.Sources[Light];
@@ -181,9 +285,12 @@ namespace Perihelion
 
 			if (bIsStrobe)
 			{
-				double& LampLevel = LampLevels[Light - FixtureCount];
-				LampLevel = Level > 0.0 ? Level : LampLevel;
-				Level = LampLevel;
+				// More than a level and its share of the full round by.
+				constexpr double Rounding = 1e-9;
+				FLamp& Lamp = Lamps[Light - FixtureCount];
+				Lamp.bIsKept = Level <= 0.0 || Level < Given * Full - Rounding;
+				Lamp.Level = Lamp.bIsKept ? Lamp.Level : Level;
+				Level = Lamp.Level;
 			}
 
 			Asked.Flashes[Light] = Level > 0.0 ? FMath::Min(Given / (Level / Full), 1.0) : 1.0;
@@ -208,18 +315,18 @@ namespace Perihelion
 
 	void FRoomLights::Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step)
 	{
+		PlayedAt = Step.DeviceSeconds;
 		Ask(Asked, Step.DeviceSeconds, AheadStep, Last);
-
-		for (int32 Index = 0; Index < StrobeCount; ++Index)
-		{
-			// A glow outlasts the cue that lit it, in that cue's colour.
-			const bool bIsAsked = Last.Levels[FixtureCount + Index] > 0.0;
-			Strobes[Index] = Softened && !bIsAsked ? Strobes[Index] : Asked.Strobes[Index];
-		}
 
 		if (Softened)
 		{
 			Softened->Play(Last, Step.WorldSeconds);
+		}
+
+		for (int32 Index = 0; Index < StrobeCount; ++Index)
+		{
+			// A glow outlasts the cue that lit it, in that cue's colour.
+			Strobes[Index] = Softened && Softened->Lamps[Index].bIsKept ? Strobes[Index] : Asked.Strobes[Index];
 		}
 
 		Limit.Play(Step, Last.Sources);
@@ -294,6 +401,7 @@ namespace Perihelion
 		}
 
 		ShowPictures(Passed, Frame);
+		ShowFlames(Frame, Step);
 	}
 
 	bool FRoomLights::HasChanged() const
@@ -336,7 +444,7 @@ namespace Perihelion
 		FFlickerLimit Ahead = Limit;
 		const int32 HeldBefore = Ahead.HeldBack();
 		TOptional<FSoftened> SoftenedAhead = Softened;
-		FAsked AskedAhead;
+		FAsked AskedAhead = Last;
 		const double DeviceStep = AheadStep;
 		const bool bCanPatternsFlash = CanPatternsFlash(Asked.PixelTubes);
 		Step.WorldSeconds = DeviceStep / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
@@ -372,6 +480,11 @@ namespace Perihelion
 			for (FPixelTubeState& Tube : Asked.PixelTubes)
 			{
 				Tube.SinceStart += DeviceStep;
+			}
+
+			for (FFlameUnitState& Unit : Asked.Show.Effects.Devices.FlameUnits)
+			{
+				Unit.Shot.SinceFiredSeconds += DeviceStep;
 			}
 
 			// Behind the clocks, so that a frame it plays anew has them as they are then.

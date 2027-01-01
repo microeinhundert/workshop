@@ -42,6 +42,12 @@ namespace Perihelion
 		bool Run(TConstArrayView<FFixtureState> Targets);
 
 		/**
+		 * Runs every head one step toward its target in each of some frames. No head hangs
+		 * on another, so they run side by side, and end as `Run` after `Run` leaves them.
+		 */
+		void RunThrough(TConstArrayView<FShowFrame> Frames);
+
+		/**
 		 * Writes over each target where its head is a part of a step, 0 to `StepSeconds`, after the last one, without
 		 * running it: the state the stage draws, each strobing head's strobe clock with it.
 		 */
@@ -213,6 +219,11 @@ namespace Perihelion
 		 * never where the head is, so heads that reach a cue by different ways end it alike.
 		 */
 		static FMotorTargets MotorTargetsOf(const FFixtureState& Target, const FFixturePersonality& Personality);
+
+		/**
+		 * Runs one head a step toward its target; whether it is still moving, short of it or strobing afterwards.
+		 */
+		static bool RunHead(FHead& Head, const FFixtureState& Target);
 
 		/**
 		 * Runs one head's light parts toward its target for a span; whether one is still moving or short of its target

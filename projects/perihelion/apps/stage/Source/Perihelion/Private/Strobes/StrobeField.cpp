@@ -140,6 +140,11 @@ namespace Perihelion::StrobeField
 		return FVector(0.0, -FMath::Cos(Tilt), FMath::Sin(Tilt));
 	}
 
+	double DelayBeatsOf(const FStrobeState& State, const int32 Strobe)
+	{
+		return DelayAt(RowOf(Strobe), StrobeRowCount, State.SpreadAlong) + DelayAt(ColumnOf(Strobe), StrobeColumnCount, State.SpreadAcross);
+	}
+
 	FFlash FlashIn(const FStrobeState& State, const int32 Strobe, const double Span)
 	{
 		if (State.Mode == EStrobeMode::Steady)
@@ -170,7 +175,7 @@ namespace Perihelion::StrobeField
 			return {.Light = SinceBegan >= 0.0 && SinceBegan < State.FlashSeconds + State.TailSeconds ? LightAfter(State, SinceBegan, 0.0) : 0.0, .BeganAt = Began};
 		}
 
-		const double Since = State.SinceStart - (DelayAt(RowOf(Strobe), StrobeRowCount, State.SpreadAlong) + DelayAt(ColumnOf(Strobe), StrobeColumnCount, State.SpreadAcross)) * State.BeatSeconds;
+		const double Since = State.SinceStart - DelayBeatsOf(State, Strobe) * State.BeatSeconds;
 
 		if (Since < 0.0)
 		{

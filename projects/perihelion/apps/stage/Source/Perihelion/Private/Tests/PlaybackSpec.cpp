@@ -301,6 +301,11 @@ namespace
 	}
 
 	/**
+	 * Longer than a rail takes to any height these Specs ask of it, 4 m at half a metre a second at most, seconds.
+	 */
+	constexpr double TravelSeconds = 12.0;
+
+	/**
 	 * Has a desk play on for a while, seconds, sixty frames to each.
 	 */
 	void PlayOn(FDesk& Desk, const double Seconds)
@@ -379,6 +384,8 @@ void FPlaybackSpec::Define()
 
 	It(TEXT("shows another score's rig, act and pictures"), [this]() {
 		const TUniquePtr<FDesk> Desk = DeskAt(5.5);
+		// The rails set out as the act began, and are still on their way.
+		PlayOn(*Desk, TravelSeconds);
 		const FShowFrame Frame = Desk->Frame();
 
 		TestEqual(TEXT("The heads' light"), Desk->Targets().Fixtures[0].Dimmer, 0.5, 1e-9);
@@ -426,6 +433,7 @@ void FPlaybackSpec::Define()
 		Rail.Index = 3;
 		Rail.Parameters.Height = 9.0;
 		Desk->SetTrusses(Trusses);
+		PlayOn(*Desk, TravelSeconds);
 
 		TestEqual(TEXT("The held light"), Desk->Targets().Fixtures[Head].Dimmer, 0.9, 1e-9);
 		TestEqual(TEXT("The head on the held rail aims from there"), Desk->Targets().Fixtures[Head].Tilt, 9.0, 1e-9);
@@ -478,8 +486,8 @@ void FPlaybackSpec::Define()
 				Desk.SetTransport({.Seconds = (Steps - 44) / 44.0});
 				PlayOn(Desk, 0.5);
 				TestEqual(TEXT("Half a second before its end the last act plays"), Desk.State().Act, 1);
-				PlayOn(Desk, 1.5);
-				TestEqual(TEXT("A second into the next round, s"), Desk.Seconds(), 1.0, 1e-9);
+				PlayOn(Desk, 0.5 + TravelSeconds);
+				TestEqual(TEXT("In the next round, once the rails hang as it begins, s"), Desk.Seconds(), TravelSeconds, 1e-9);
 
 				FDesk Jumped(Long);
 				Jumped.SetTransport({.Seconds = Desk.Seconds()});

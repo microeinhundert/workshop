@@ -464,6 +464,36 @@ void FSoftenedFlashesSpec::Define()
 			}
 		});
 
+		It(TEXT("that turns a strobing field down sees the glow sink to the weaker flashes, and not to the dark between two of them"), [this]() {
+			FPerihelionStrobes Weaker = Strobing(EPerihelionStrobeMode::Flash, 3.0);
+			// A strobe's light is the square of its intensity.
+			Weaker.Strobes[0].Parameters.Intensity = FMath::Sqrt(0.03);
+
+			// At several moments between two of the strong flashes,
+			// so that the hold ends at as many between two weak ones.
+			for (const double Seconds : {3.0, 3.1, 3.2, 3.3})
+			{
+				FDesk Desk;
+				Desk.SetFlashes(Softened());
+				Desk.SetTransport(At(QuietSeconds, false));
+				Desk.SetStrobes(Strobing(EPerihelionStrobeMode::Flash, 3.0));
+				MostOver(Desk, Seconds, BrightestStrobe);
+				Desk.SetStrobes(Weaker);
+				double Least = 1.0;
+				double Last = 0.0;
+
+				for (int32 Step = 0; Step < 240; ++Step)
+				{
+					Desk.Advance(Frame);
+					Last = BrightestStrobe(Desk.Frame());
+					Least = FMath::Min(Least, Last);
+				}
+
+				TestEqual(FString::Printf(TEXT("Turned down after %g s, it sinks to"), Seconds), Last, 0.03, Close);
+				TestEqual(FString::Printf(TEXT("Turned down after %g s, and no lower on the way"), Seconds), Least, 0.03, Close);
+			}
+		});
+
 		It(TEXT("that strobes every head sees them stand open at the glow, whatever their shutters do"), [this]() {
 			for (const EPerihelionShutterMode Mode : {EPerihelionShutterMode::Strobe, EPerihelionShutterMode::RandomStrobe, EPerihelionShutterMode::PulseOpen, EPerihelionShutterMode::PulseClose})
 			{

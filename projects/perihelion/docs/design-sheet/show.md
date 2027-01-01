@@ -74,7 +74,7 @@ The stage plays its cues, colours and timing; the levels, the aims' paths and th
 | 84, 88, 90  | a chase from the stage to the back, over four, two and two beats, at .1, .15 and .25                      |
 | 92 to 93    | a sparkle, at most three strobes at once                                                                  |
 | 96, 97, 98  | three hits, the first with the columns' accent, the columns of smoke and the confetti, and a tail of .2 s |
-| 104 and 112 | a hit each with the columns' accents, at .8 and 1                                                         |
+| 104 and 112 | a hit each with the columns' accents, at .8 and 1, the second with the flames and a tail of .2 s          |
 | 116         | a chase from both sides to the middle over two beats, at .3                                               |
 | 120         | a hit with the last accent, at .6                                                                         |
 

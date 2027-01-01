@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Screens/PlayedUse.h"
 #include "Screens/ScreenDrawing.h"
 #include "ShowFrame.h"
 
@@ -69,6 +70,15 @@ namespace Perihelion
 		 * The pictures its screens show in a state at a moment of its clock, on no face yet, the lowest first.
 		 */
 		virtual TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const = 0;
+
+		/**
+		 * The uses those pictures are at a moment of its clock, for a source that shows nothing else: two that
+		 * show the same uses show the same pictures. None for a source whose pictures are no uses.
+		 */
+		virtual TOptional<TArray<FPlayedUse>> UsesAt(const FShowClock& /*Clock*/) const
+		{
+			return {};
+		}
 
 		/**
 		 * Hangs the trusses of a frame as its state has them.

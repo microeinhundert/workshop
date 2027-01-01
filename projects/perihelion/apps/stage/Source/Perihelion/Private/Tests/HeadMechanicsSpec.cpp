@@ -1,12 +1,15 @@
 #include "Misc/AutomationTest.h"
 
 #include "FixturePersonality.h"
+#include "Fixtures/RigMechanics.h"
 #include "HAL/PlatformTime.h"
 #include "Mechanics.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "Score/ScoreSteps.h"
 #include "SmoothedMotion.h"
 #include "Stage/Desk.h"
+#include "Stage/ShowSteps.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -571,6 +574,36 @@ void FHeadMechanicsSpec::Define()
 
 			TestEqual(TEXT("Revision while every head rests"), Desk.Revision(), Before);
 		});
+	});
+
+	It(TEXT("runs through many frames at once to where it comes one by one, to the bit"), [this]() {
+		constexpr int32 Steps = 200;
+		const int32 First = ShowSteps::Nearest(44.0);
+		TArray<FShowFrame> Asked;
+		Asked.SetNum(Steps);
+
+		for (int32 Step = 0; Step < Steps; ++Step)
+		{
+			Asked[Step] = Score::RigFrom(Score::StateAt(ShowSteps::MomentOf(First + Step)));
+		}
+
+		FRigMechanics OneByOne;
+		OneByOne.Settle(MakeArrayView(Asked[0].Fixtures.GetData(), FixtureCount), FDeviceSeconds(44.0));
+		FRigMechanics AtOnce = OneByOne;
+		AtOnce.RunThrough(Asked);
+
+		for (const FShowFrame& Frame : Asked)
+		{
+			OneByOne.Run(MakeArrayView(Frame.Fixtures.GetData(), FixtureCount));
+		}
+
+		FShowFrame ByOne = Asked.Last();
+		FShowFrame Together = Asked.Last();
+		OneByOne.Show(MakeArrayView(ByOne.Fixtures.GetData(), FixtureCount), 0.5 * FRigMechanics::StepSeconds);
+		AtOnce.Show(MakeArrayView(Together.Fixtures.GetData(), FixtureCount), 0.5 * FRigMechanics::StepSeconds);
+		TestTrue(TEXT("The heads"), Together.Fixtures == ByOne.Fixtures);
+		TestTrue(TEXT("Some are on their way"), Together.Fixtures != Asked.Last().Fixtures);
+		TestTrue(TEXT("Their clock"), AtOnce.ClockAt(0.0) - OneByOne.ClockAt(0.0) == 0.0);
 	});
 
 	It(TEXT("costs the game thread little for all of the rig's heads"), [this]() {

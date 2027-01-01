@@ -6,7 +6,7 @@
 #include "Score/ScoreSource.h"
 #include "ScreenUse.h"
 #include "Stage/DeskMoment.h"
-#include "Stage/HeldScreenLayer.h"
+#include "Stage/LaidPicture.h"
 #include "Stage/ScreenPresets.h"
 
 namespace Perihelion
@@ -99,27 +99,14 @@ namespace Perihelion
 		/**
 		 * One use held.
 		 */
-		struct FPicture
+		struct FPicture : FLaidPicture
 		{
 			/**
-			 * The use as it was asked for.
+			 * Counts the crossing of a picture from a beat of the show on.
 			 */
-			FPerihelionScreenUse Asked;
-
-			/**
-			 * Its layers with its overrides on them, the lowest first.
-			 */
-			TArray<FHeldScreenLayer> Layers;
-
-			/**
-			 * The panels it still has.
-			 */
-			TArray<FScreenUsePanel> Panels;
-
-			/**
-			 * The panels it was laid on, by their places in `ScreenPanels::All()`.
-			 */
-			TArray<int32> LaidOn;
+			FPicture(FLaidPicture&& Laid, const double Beat, const double InWait) : FLaidPicture(MoveTemp(Laid)), CountedFrom(Beat), Wait(InWait)
+			{
+			}
 
 			/**
 			 * The beat of the show its crossing is counted from: the one its command came at,
@@ -168,11 +155,6 @@ namespace Perihelion
 			 * How far it has come in at a beat of the music that plays, 0 to 1.
 			 */
 			double CrossedAt(const FMusic& Music, double Beat) const;
-
-			/**
-			 * Whether it has a panel.
-			 */
-			bool Covers(int32 Panel) const;
 		};
 
 		/**
@@ -205,11 +187,6 @@ namespace Perihelion
 		 * Holds one use.
 		 */
 		void Hold(const FPerihelionScreenUse& Use, const FScreenPresets& Presets, double Beat);
-
-		/**
-		 * The layers of a stack with a use's overrides on them.
-		 */
-		static TArray<FHeldScreenLayer> LayersOf(TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use);
 
 		/**
 		 * The score that plays under them.

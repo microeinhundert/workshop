@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/Optional.h"
+#include "Templates/Function.h"
 
 namespace Perihelion
 {
@@ -19,5 +21,22 @@ namespace Perihelion
 		 * the beats: every phaser then stands on one of its steps, whatever its beats and widths are.
 		 */
 		TOptional<int32> Steps;
+
+		/**
+		 * How many had done so at another beat of this clock; asked only where sounds step them on.
+		 */
+		TFunction<int32(double)> StepsAt;
+
+		/**
+		 * The same clock some beats earlier.
+		 */
+		FPhaserClock Before(const double Beats) const
+		{
+			FPhaserClock Earlier = *this;
+			Earlier.Beat -= Beats;
+			Earlier.Steps = Steps ? StepsAt(Earlier.Beat) : TOptional<int32>();
+
+			return Earlier;
+		}
 	};
 }

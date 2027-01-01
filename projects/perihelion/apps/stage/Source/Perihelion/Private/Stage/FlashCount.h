@@ -51,26 +51,16 @@ namespace Perihelion
 
 	private:
 		/**
-		 * The light in an earlier step.
-		 */
-		struct FEarlier
-		{
-			/**
-			 * The end of the step, seconds.
-			 */
-			double Seconds = 0.0;
-
-			/**
-			 * The light at it.
-			 */
-			double Light = 0.0;
-		};
-
-		/**
 		 * Whether a flash begins with a moment, too soon or not. The light as it is
 		 * first seen is what every rise is measured from, so none begins with it.
 		 */
 		bool Begins(const FMoment& Moment) const;
+
+		/**
+		 * When the last rise by a swing that leads up to a moment was complete, seconds;
+		 * none where the light has not risen by as much within the time that a rise counts.
+		 */
+		TOptional<double> LastRose(const FMoment& Moment) const;
 
 		/**
 		 * When the last flashes began, the latest last: as many as may fall into five seconds.
@@ -78,9 +68,9 @@ namespace Perihelion
 		TArray<double> Begun;
 
 		/**
-		 * The light since the last flash was over, as far back as a rise counts.
+		 * The last steps since the last flash was over, as far back as a rise counts.
 		 */
-		TArray<FEarlier> Recent;
+		TArray<FMoment> Recent;
 
 		/**
 		 * The most light of the flash it is in; none between two.
@@ -88,13 +78,14 @@ namespace Perihelion
 		TOptional<double> Peak;
 
 		/**
-		 * The light in the last step.
+		 * The light as it last stood or fell, which it has risen from since.
 		 */
-		double Last = 0.0;
+		double Foot = 0.0;
 
 		/**
-		 * Whether it rose by a flash's worth within the last step alone.
+		 * The step in which it had risen by a swing from there; none until it has. All of a rise
+		 * without a halt is one flash from that step on, where it takes no longer than a rise counts.
 		 */
-		bool bJumped = false;
+		TOptional<FMoment> Risen;
 	};
 }

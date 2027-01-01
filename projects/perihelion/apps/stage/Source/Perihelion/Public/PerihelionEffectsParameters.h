@@ -27,8 +27,8 @@ struct PERIHELION_API FPerihelionEffectsParameters
 	FPerihelionEffectCueParameters Sparks;
 
 	/**
-	 * The fireballs' brightness, 0 to 1, which lights the stage and dims the heads;
-	 * left out where the flames' start is programmed, it rises and falls with their burst.
+	 * How much of their full light the fireballs give, 0 to 1, and so how high they
+	 * burn; left out where the flames' start is programmed, they burn at their full.
 	 */
 	UPROPERTY()
 	TOptional<double> FlameLevel;

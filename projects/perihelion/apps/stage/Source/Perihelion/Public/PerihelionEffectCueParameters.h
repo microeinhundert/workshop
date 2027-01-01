@@ -26,7 +26,7 @@ struct PERIHELION_API FPerihelionEffectCueParameters
 	TOptional<double> StartSeconds;
 
 	/**
-	 * How long it runs, seconds, 0 or more, where playback's length does not suit.
+	 * How long it runs, seconds, 0 or more, where the length of the built-in show's does not suit.
 	 */
 	UPROPERTY()
 	TOptional<double> DurationSeconds;

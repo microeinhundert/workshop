@@ -1,0 +1,195 @@
+#pragma once
+
+#include <atomic>
+
+#include "Containers/StaticArray.h"
+#include "Templates/UniquePtr.h"
+
+#include "Clips/ClipMusic.h"
+#include "Clips/LaneTimes.h"
+#include "Clips/RigClip.h"
+
+namespace Perihelion
+{
+	/**
+	 * What the Clips of some Lanes show on one part of the rig at any beat, as
+	 * `projects/perihelion/packages/score/SPECIFICATION.md` says it, whose rules the words in bold name. What is
+	 * the part's own is in its type, which `FHeadPart` shows: how many units it has, what one shows at rest,
+	 * what its light is, and how a Clip is laid on it and blended. The answer to a beat depends on the beat
+	 * alone (**pure-moment**), so a jump needs no run-up, and several threads may ask at once.
+	 */
+	template <typename PartType> class TRigLanes
+	{
+	public:
+		/**
+		 * What a unit of the part shows.
+		 */
+		using FState = PartType::FState;
+
+		/**
+		 * The Lanes, the lowest first, over what their Clips play by.
+		 */
+		TRigLanes(TSharedRef<const FClipMusic> InMusic, TConstArrayView<TRigLane<PartType>> InLanes);
+
+		/**
+		 * Gives every unit, by its place in the rig, what it shows at a beat (**order**).
+		 */
+		void Show(double Beat, TArrayView<FState> States) const;
+
+	private:
+		/**
+		 * What a Clip sets on a unit.
+		 */
+		using FHeld = PartType::FHeld;
+
+		/**
+		 * A Lane.
+		 */
+		struct FLane
+		{
+			/**
+			 * When its Clips play.
+			 */
+			FLaneTimes Times;
+
+			/**
+			 * What each of them sets.
+			 */
+			TArray<TSharedPtr<const typename PartType::FPrepared>> Sets;
+
+			/**
+			 * The place of what is known of its first Clip on the first unit (`Facts`).
+			 */
+			int32 FirstFact = 0;
+
+			/**
+			 * What a Clip sets on a unit; null where it leaves it alone.
+			 */
+			const FHeld* Find(const int32 Clip, const int32 Id) const
+			{
+				return Sets[Clip] ? Sets[Clip]->Find(Id) : nullptr;
+			}
+		};
+
+		/**
+		 * A stretch of beats.
+		 */
+		struct FStretch
+		{
+			/**
+			 * The first beat of it.
+			 */
+			double Start = 0.0;
+
+			/**
+			 * The first beat after it.
+			 */
+			double End = 0.0;
+		};
+
+		/**
+		 * What of a Clip on a unit hangs on what is below it at one beat of its own, and so is the same whenever it is
+		 * asked: it is worked out as a beat first needs it, and remembered.
+		 */
+		enum class EFact : uint8
+		{
+			/**
+			 * Whether the unit has light as the Clip starts, from the Clip before or from below (**dark-below**).
+			 */
+			ComesFromLight,
+
+			/**
+			 * Whether the Clip before leaves the unit to go out as it was playing (**light-left-behind**).
+			 */
+			IsLeftBehind,
+
+			/**
+			 * Whether what is below has light as the Clip ends (**dark-below**).
+			 */
+			GoesToLight,
+		};
+
+		/**
+		 * What of a unit is asked for.
+		 */
+		enum class EAsked : uint8
+		{
+			/**
+			 * All of it.
+			 */
+			Everything,
+
+			/**
+			 * Its light, which fades the same whatever the facts are. So a fact, which hangs on
+			 * light alone, never asks for another: one beat would lead on through the whole Score.
+			 */
+			LightAlone,
+		};
+
+		class FMoment;
+		class FMoments;
+
+		/**
+		 * Notes on each unit of a Lane that the Lane has a Clip on it, and when one lights it.
+		 */
+		void NoteUnitsOf(int32 Lane);
+
+		/**
+		 * Puts stretches in the order of time, and makes those one that have no gap between them.
+		 */
+		static void Join(TArray<FStretch>& Stretches);
+
+		/**
+		 * What a unit shows at a beat by the Lanes before one.
+		 */
+		FState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments) const;
+
+		/**
+		 * Lays what a Lane shows on a unit over what is below it.
+		 */
+		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State) const;
+
+		/**
+		 * A fact of a Clip of a Lane on a unit.
+		 */
+		bool IsFact(EFact Fact, int32 Id, int32 Lane, int32 Clip, FMoments& Moments) const;
+
+		/**
+		 * Works out a fact.
+		 */
+		bool FindOut(EFact Fact, int32 Id, int32 Lane, int32 Clip, FMoments& Moments) const;
+
+		/**
+		 * The beat whose place a unit that no Clip lights waits in for the Clip
+		 * that does next; none while one lights it, and after the last (**mark**).
+		 */
+		TOptional<double> MarkOf(int32 Id, double Beat) const;
+
+		/**
+		 * What the Clips play by.
+		 */
+		TSharedRef<const FClipMusic> Music;
+
+		/**
+		 * The Lanes.
+		 */
+		TArray<FLane> Lanes;
+
+		/**
+		 * The Lanes that have a Clip on each unit, the lowest first.
+		 */
+		TStaticArray<TArray<int32>, PartType::Count> LanesOf;
+
+		/**
+		 * When some Clip lights each unit, in the order of time, with
+		 * a gap between any two; empty in a part that has no Marks.
+		 */
+		TStaticArray<TArray<FStretch>, PartType::Count> Lit;
+
+		/**
+		 * What is known of the facts of each Clip on each unit, a byte for all three: two bits for each, 0 as long
+		 * as it was not asked for. Threads that ask for one at once work out the same, so either may write it.
+		 */
+		TUniquePtr<std::atomic<uint8>[]> Facts;
+	};
+}

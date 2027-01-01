@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Fixtures/HoistMechanics.h"
 #include "Stage/Desk.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -196,6 +197,36 @@ void FHoistMechanicsSpec::Define()
 
 		Watch(Desk, 9.0);
 		TestEqual(TEXT("In after ten"), Desk.Frame().Show.BafflesDown, 1.0);
+	});
+
+	It(TEXT("runs through many steps at once to where it comes one by one, to the bit"), [this]() {
+		constexpr int32 Steps = 600;
+		TArray<Perihelion::FHoistMechanics::FHeights> FromLast;
+		FromLast.SetNum(Steps);
+
+		// Each hoist is sent elsewhere every few seconds, at times
+		// of its own, and some while they are still on their way.
+		for (int32 Step = 0; Step < Steps; ++Step)
+		{
+			for (int32 Line = 0; Line < Perihelion::FHoistMechanics::LineCount; ++Line)
+			{
+				FromLast[Steps - 1 - Step][Line] = 6.0 + (Step / (90 + Line) * 7 + Line) % 5;
+			}
+		}
+
+		for (Perihelion::FHoistMechanics& AtOnce : Perihelion::FHoistMechanics::Extremes())
+		{
+			Perihelion::FHoistMechanics OneByOne = AtOnce;
+			AtOnce.RunThrough(FromLast, FrameSeconds);
+
+			for (int32 Back = Steps - 1; Back >= 0; --Back)
+			{
+				OneByOne.Run(FromLast[Back], FrameSeconds);
+			}
+
+			TestTrue(TEXT("Where they hang"), AtOnce.HeightsAt(0.0) == OneByOne.HeightsAt(0.0));
+			TestTrue(TEXT("How they move"), AtOnce.HeightsAt(1.0) == OneByOne.HeightsAt(1.0));
+		}
 	});
 
 	It(TEXT("lands a jump, and a held moment's command under a capture, with the trusses where they are asked to hang"), [this]() {

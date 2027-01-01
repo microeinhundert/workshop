@@ -35,6 +35,16 @@ namespace Perihelion
 		bool IsHeld() const;
 
 		/**
+		 * Whether its level is held, whatever that is.
+		 */
+		bool HoldsLevel() const;
+
+		/**
+		 * Whether it gives light of its own: its level is held, and at more than a still 0.
+		 */
+		bool IsLighting() const;
+
+		/**
 		 * Writes the held channels at a moment over a state.
 		 */
 		void LayOver(const FDeskMoment& Moment, FLaserState& State) const;

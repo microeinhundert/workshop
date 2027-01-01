@@ -38,7 +38,7 @@ export const SHOW_CAPTURES = {
     source: FLOOR_WINGS,
   },
   'loaded-score': {
-    alt: 'The dark Stage from the floor: one row of blue beams falls through the haze from the truss behind the booth, green lines mark the steps of the deck, and a few phones glow in the crowd.',
+    alt: 'The dark Stage from the floor: pale blue rings and spokes turn on the LED wall and light the panels to its left, one row of blue beams falls through the haze from the truss behind the booth, green lines mark the steps of the deck, and a few phones glow in the crowd.',
     source: LOADED_SCORE,
   },
   'strobes-hit': {

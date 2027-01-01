@@ -28,7 +28,7 @@ All arithmetic is in doubles. Work out each moment from the start of the Show, a
 
 - **clip-span**: A Clip plays while `S <= b < E`.
 - **one-beat**: Two beats of a Lane less than 0.002 apart are one. If a Clip ends that close to the start of the next, it ends exactly there.
-- **clip-clock**: A Clip has its own clock, `c = b - S + OffsetBeats`. Each phaser, swing and cycle in it counts from `c = 0`. What has a speed in seconds runs on `seconds(b) - seconds(S - OffsetBeats)`. So a Clip that is moved plays the same. If one is cut at `b` outside its fades, nothing changes: the second half gets the offset `b - S + OffsetBeats`, the first keeps the fade in and the second the fade out. Two halves cannot share a fade, so a cut inside one changes it.
+- **clip-clock**: A Clip has its own clock, `c = b - S + OffsetBeats`. Each phaser, swing and cycle in it counts from `c = 0`. What has a speed in seconds runs on `seconds(b) - seconds(S - OffsetBeats)`. The flashes of a Strobe do so on the clock of the Clip that sets its `Mode`, and what runs along a Pixel line on that of the Clip that sets its `Source`. So a Clip that is moved plays the same. If one is cut at `b` outside its fades, nothing changes: the second half gets the offset `b - S + OffsetBeats`, the first keeps the fade in and the second the fade out. Two halves cannot share a fade, so a cut inside one changes it.
 - **clips-in-order**, **clip-in-show**, **fades-in-clip**, **one-clip-id**, **one-lane-id**, **clip-count**: What the Schema refuses in the place of Clips.
 
 ## What the Stage shows at a beat
@@ -57,7 +57,7 @@ All arithmetic is in doubles. Work out each moment from the start of the Show, a
 - **mirrored**: On a mirrored head, `bIsPanMirrored` negates `Pan`, base and swing. `bIsTiltMirrored` negates a projector's `Tilt`, but only the swing of a head's.
 - **colour**: A head's `Color` sets its three flags, and a flag beside it in the entry wins. With `h` the brightest channel, a flag is `min((1 - channel / h) / 0.98, 1)`: `Cyan` from red, `Magenta` from green, `Yellow` from blue. Black gives 0 for all. Phasers and spreads blend colours in linear RGB, before this.
 - **names**: A preset or a drawing is the one that the Score brings, never one stored on the Desk. `Key` and `Accent` are the palette of the Act at `b`. A Clip that plays on past its end keeps the palette from just before its end. Capitals do not matter.
-- **known-names**, **palette-names**, **one-name-once**, **lane-group**, **head-in-group**, **one-lane-per-effect**, **one-confetti-shot**, **laser-lane**, **picture-budget**, **clip-crossing**, **cut-has-no-fade**, **clip-resync**: What the Schema refuses in Lanes, entries and presets.
+- **known-names**, **palette-names**, **one-name-once**, **lane-group**, **head-in-group**, **one-lane-per-effect**, **one-confetti-shot**, **laser-lane**, **picture-budget**, **clip-crossing**, **cut-has-no-fade**, **clip-resync**: What the Schema refuses in Lanes, entries and presets. By `picture-budget` the Stage also refuses Clips whose pictures are too many together on one panel.
 
 ### Stored positions
 
@@ -98,13 +98,15 @@ A reaction scales the light of a Clip by `r`: `Dimmer` for heads, `Level` for la
 - **light-left-behind**: If the Clip before lights a lamp and the Clip does not, and the lamp has no light at the end of the fade in, only the light fades. Until then all else is as `from`. So a lamp that the next Look does not have goes out as it was playing. This rule goes before **steps-in-a-fade** and **dark-below**.
 - **dark-below**: If `from` has no light at `S`, only the light fades in. All else is at once what the Clip gives over what is below. If what is below has no light at `E`, only the light fades out.
 - **mark**: While no Clip lights a head, its `Pan` and `Tilt` are those at the start of the next Clip that does. A Clip that plays on past its end still counts. After the last such Clip they are what the Lanes give.
-- **truss-target**: The pose of a truss is where its hoists go to, in their own time.
+- **truss-target**: The pose of a truss is where its hoists go to, in their own time. `Height` and `Tilt` move it. `Travel` moves nothing: it is what the heads of the built-in Score aim by.
 
 ## Screens and effects
 
 - **picture-order**: On a panel, a later entry covers an earlier one, and a Clip covers what is below. `r` scales a picture over black.
 - **picture-crossing**: A picture comes in by its `Crossing`, whose progress is `(b - S) / FadeInBeats`, or 1 without a fade in, over `from`. It goes out as a fade, in linear light. On a panel that only the Clip before covers, that Clip's picture goes out as a fade over `FadeInBeats`.
-- **effect-span**: The devices of an effect run from `S` to `E`.
+- **effect-span**: The devices of an effect fire at `S` and stop at `E`. What they let out by then burns, flies and hangs on in its own time. The confetti cannons empty at `S`, however long the Clip lasts.
+- **effect-level**: The fireballs rise with the burst and die after `E`. A `FlameLevel` is the share of their full light they give in between; without one it is 1.
+- **jets-apart**: A jet that a Clip leaves out of its `JetMask` stays as the last Clip left it that had it.
 - **key-light**: Two of the Flown heads carry the performer's Key light. A Clip counts them in its places but does not change them.
 
 ## What a player keeps and leaves
