@@ -333,6 +333,12 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	const uint32 TurnsBefore = Desk->Turns();
 	Desk->Advance(Conductor ? Conductor->Follow(*Desk, DeltaSeconds) : DeltaSeconds);
 	FollowTurn(TurnsBefore);
+
+	if (PictureDelay && FPictureDelay::IsLogged())
+	{
+		PictureDelay->LogShown(Desk->Now(), Sound->Heard());
+	}
+
 	LetNameLand();
 	ShowFrame();
 	PlaceCamera();
@@ -492,8 +498,9 @@ void APerihelionStage::OpenSound()
 	Sound->Open();
 	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), FileFetch::Port(), OpeningCues::Answer());
 
-	// A sound that is rendered and not heard, as a capture's, belongs to the picture of its own frame.
-	if (!Device->IsNonRealtime())
+	// A sound that is rendered and not heard, as a capture's, belongs to the picture of its own frame. A run that
+	// logs its pictures is to show what a heard one does, in silence too.
+	if (!Device->IsNonRealtime() || FPictureDelay::IsLogged())
 	{
 		PictureDelay = FPictureDelay::Measure();
 	}

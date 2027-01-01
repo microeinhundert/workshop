@@ -556,7 +556,7 @@ private:
 
 	/**
 	 * How long a picture takes until it is seen, by which the light goes ahead of
-	 * the sound; none where there is no sound, or none that is heard.
+	 * the sound; none where there is no sound, or none that is heard and the pictures are not logged.
 	 */
 	TSharedPtr<Perihelion::FPictureDelay> PictureDelay;
 

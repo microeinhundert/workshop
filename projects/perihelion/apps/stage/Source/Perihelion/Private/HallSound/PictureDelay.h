@@ -8,6 +8,8 @@
 
 namespace Perihelion
 {
+	struct FShowMoment;
+
 	/**
 	 * How long a picture takes from the moment the desk settles what it shows until it is seen, measured as the stage
 	 * runs. Where the graphics processor is what the stage waits for, some pictures are always on their way, which
@@ -33,9 +35,21 @@ namespace Perihelion
 		static TSharedRef<FPictureDelay> Measure();
 
 		/**
+		 * Whether each picture is written to the log, for `stage sync pictures` to read: with
+		 * `-LogCmds="LogPerihelionPictures Verbose"`, and not without.
+		 */
+		static bool IsLogged();
+
+		/**
 		 * Says that the desk settles the next picture now. On the game thread, once a frame.
 		 */
 		void Settle();
+
+		/**
+		 * Writes to the log which moment the picture that was settled last shows, and which one is heard as it is,
+		 * seconds of the opening's clock; none where nothing is heard. On the game thread, once the desk has moved on.
+		 */
+		void LogShown(const FShowMoment& Shown, TOptional<double> Heard) const;
 
 		/**
 		 * How long the next picture is expected to take until it is seen, seconds, and half of how long it then stands,
@@ -65,6 +79,11 @@ namespace Perihelion
 			 * When the desk settled it, seconds of the machine's clock.
 			 */
 			double SettledAt = 0.0;
+
+			/**
+			 * The engine's number of the frame, by which the log's lines of a picture find each other.
+			 */
+			uint64 Frame = 0;
 		};
 
 		/**
@@ -83,9 +102,10 @@ namespace Perihelion
 		TArray<FPicture> Pictures;
 
 		/**
-		 * When the desk settled the frame that is rendered, seconds; none once it is marked. The rendering thread's.
+		 * The picture that is rendered, which nothing marks the end
+		 * of yet; none once it is marked. The rendering thread's.
 		 */
-		TOptional<double> SettledAt;
+		TOptional<FPicture> Rendered;
 
 		/**
 		 * How long a picture takes, seconds; 0 until one is done. Written by the rendering thread.

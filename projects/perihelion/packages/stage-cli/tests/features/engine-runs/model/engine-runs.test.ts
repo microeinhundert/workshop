@@ -157,7 +157,9 @@ describe('Engine runs', () => {
 
   it('gameRun runs the game in a window of the resolution, with the Remote Control servers started', () => {
     const { args } = gameRun(STAND_IN_ENGINE, STAGE, {
+      isSilent: false,
       isWarned: false,
+      logsPictures: false,
       resolution: QHD,
       variables: {},
     });

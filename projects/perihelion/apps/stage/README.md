@@ -92,6 +92,14 @@ The Automation tests show that the light follows the moment that the engine beli
 - **The pictures of the stage.** The stage measures how long its pictures take to the screen, and its light goes ahead of the sound by that time. A hit is seen in the next picture that the stage draws. If the stage draws ten pictures a second, a single hit is up to 50 ms early or late for this reason alone.
 - **A film** can show the light up to one of its frames too early, because a camera names a frame by a moment of its exposure.
 
+To see why one hit is late, have the stage log its pictures. This needs no recording and plays nothing aloud:
+
+1. Start the stage: `npm run unreal:game -- --serve <folder> --warned --silent --log-pictures`.
+2. Load the Track, and play the Show over the strobe hits. The first one is at 45 seconds.
+3. Close the stage, and read its log: `npm run sync:pictures -- <log>`. On a Mac the log is `~/Library/Logs/Perihelion/Perihelion.log`. On Linux it is `Saved/Logs/Perihelion.log`.
+
+The result says when the graphics processor completed the picture of each hit. It does not say how bright that picture is, or when the screen shows it.
+
 ### The crowd's portrait
 
 Use a portrait to judge how the people of the crowd look. It shows twelve of them far behind the hall, where no light of the show reaches. The camera is 6 m in front of them. Thus you compare a changed head with the old one at the same distance and in the same light. The help texts of `Perihelion.Crowd.Lineup`, `LineupTurn` and `LineupMotion` explain their numbers:

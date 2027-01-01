@@ -1,14 +1,10 @@
 import { Array, Function, Number, Option, Order, pipe, Result, Schema } from 'effect';
 
 import { BEAT_RATE, TRACK_BEATS } from '#src/features/sync/model/click-track.ts';
-import { FIRST_HIT_BEAT, HIT_BEATS, hitOffsets, type RecordedFrame } from '#src/features/sync/model/seen-hits.ts';
+import { milliseconds, printed } from '#src/features/sync/model/printed-figures.ts';
+import { FIRST_HIT_BEAT, HIT_BEATS, hitOffsets, type RecordedFrame, ROUND_BEATS } from '#src/features/sync/model/seen-hits.ts';
 import { ClicksUnheard, FramesTooFew, HitsUnseen } from '#src/features/sync/model/sync-failures.ts';
 import { median, percentile } from '#src/shared/model/percentile.ts';
-
-/**
- * The beats of the built-in Score, after which it begins again.
- */
-const ROUND_BEATS = 192;
 
 /**
  * The rounds of the Score within the click track, counted from 0.
@@ -44,11 +40,6 @@ const MOST_UNEVENNESS = 1.5;
  * The longest a frame may last for a light to be placed by it, seconds: a little more than a film's 24th.
  */
 const LONGEST_FRAME = 0.045;
-
-/**
- * The places of a millisecond a measurement is printed to.
- */
-const PLACES = 1;
 
 /**
  * The hits of one round of the Score: the second of the Track its first hit falls on, how many hits were measured, and
@@ -89,13 +80,6 @@ export const SyncReport = Schema.Struct({
  * How far light and sound lie apart in a recording ({@link SyncReport}).
  */
 type SyncReport = typeof SyncReport.Type;
-
-/**
- * Seconds as milliseconds, rounded for print.
- */
-const milliseconds = (seconds: number) => {
-  return Number.round(seconds * 1000, PLACES);
-};
 
 /**
  * The second of the Track a round's first hit falls on.
@@ -247,11 +231,11 @@ export const requireSyncReport = (clicks: readonly Option.Option<number>[], fram
 
     const first = Array.headNonEmpty(rounds);
     const last = Array.lastNonEmpty(rounds);
-    const change = Number.round(last.mean - first.mean, PLACES);
+    const change = printed(last.mean - first.mean);
 
     return {
       change,
-      changeUncertainty: Number.round(Math.hypot(first.uncertainty, last.uncertainty), PLACES),
+      changeUncertainty: printed(Math.hypot(first.uncertainty, last.uncertainty)),
       clicks: Array.getSomes(clicks).length,
       frame: milliseconds(frame),
       isWithinBar: Number.max(Math.abs(first.mean), Math.abs(last.mean)) <= MOST_OFFSET && Math.abs(change) <= MOST_CHANGE,

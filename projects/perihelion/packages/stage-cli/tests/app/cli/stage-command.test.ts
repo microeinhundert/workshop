@@ -139,6 +139,17 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('game plays its sound and logs no picture, but where it is asked to be silent or to log them', () => {
+    return Effect.gen(function* () {
+      const usual = yield* runStage(['game']);
+      const measured = yield* runStage(['game', '--silent', '--log-pictures']);
+
+      assert.notInclude(lastLine(usual.lines), '-NonRealtimeAudio');
+      assert.notInclude(lastLine(usual.lines), '-LogCmds');
+      assert.include(lastLine(measured.lines), '-RCWebControlEnable -NonRealtimeAudio -LogCmds=LogPerihelionPictures Verbose');
+    });
+  });
+
   it.effect('game runs at 1920x1080 where no resolution is asked', () => {
     return Effect.gen(function* () {
       const { lines } = yield* runStage(['game']);
