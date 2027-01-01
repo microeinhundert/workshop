@@ -74,6 +74,8 @@ export default defineConfig(
         ...HOUSE_COVERAGE,
         exclude: ['src/app/cli.ts'],
       },
+      // `ffmpeg` is looked for once, before the tests that need it are collected.
+      globalSetup: ['./tests/helpers/ffmpeg-probe.ts'],
     },
   }),
 );

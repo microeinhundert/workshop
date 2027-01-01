@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/perihelion-stage-cli",
   "private": true,
-  "description": "The command line of Perihelion's stage, `stage`, run in the folder of its Unreal project: it builds, generates, tests, opens and plays the stage, captures, films and compares its frames, measures its GPU times, drives it over Remote Control, and lays out and lints its C++, its shaders and its comments.",
+  "description": "The command line of Perihelion's stage, `stage`, run in the folder of its Unreal project: it builds, generates, tests, opens and plays the stage, captures, films and compares its frames, measures its GPU times and how far its light and sound lie apart, drives it over Remote Control, and lays out and lints its C++, its shaders and its comments.",
   "bin": {
     "stage": "src/app/cli.ts"
   },

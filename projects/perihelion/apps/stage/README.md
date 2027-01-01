@@ -12,13 +12,14 @@ You need Unreal Engine 5.9 and the tools of your system. Each command checks wha
 - **Xcode 15.2 to 27.9**. Select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. Accept its license with `sudo xcodebuild -license accept`.
 - **Xcode's Metal toolchain**. From Xcode 26 on, it is a separate download: `xcodebuild -downloadComponent metalToolchain`.
 - **Homebrew's LLVM**, only for `unreal:lint`: `brew install llvm`. The major version of its clang-tidy must be equal to that of the pinned clang-format (`@wasm-fmt/clang-format` in the [`package.json`](../../packages/stage-cli/package.json) of the command line).
+- **ffmpeg**, only for `sync:measure`: `brew install ffmpeg`.
 
 **On Linux** with an x86-64 processor:
 
 - **Unreal Engine 5.9**. Download Epic's build for Linux from [unrealengine.com](https://www.unrealengine.com/linux) and unpack it. Open its editor once: then the engine lists its folder in `~/.config/Epic/UnrealEngine/Install.ini`, where the commands find it. It brings its own compiler.
 - **A graphics card that traces rays in hardware**, and its Vulkan driver. The stage was tested with a Radeon RX 7900 and Mesa's RADV driver.
 - **clang-tidy**, only for `unreal:lint`: `uv tool install clang-tidy==<version>`. Take the version of the pinned clang-format, because their major versions must be equal.
-- **ffmpeg** with `libx264`, only for `unreal:film`: the package `ffmpeg` of your distribution.
+- **ffmpeg** with `libx264`, only for `film` and `sync:measure`: the package `ffmpeg` of your distribution.
 
 In a new checkout, run:
 
@@ -73,6 +74,21 @@ npm run compare:shafts -- Saved/Agent/shafts_open.png Saved/Agent/shafts_images.
 ```
 
 You cannot compare a closed iris. It leaves 2 % of the open shaft, which is less than the check needs.
+
+### The offset of sound and light
+
+The Automation tests show that the light follows the moment that the engine believes is heard. Only a recording shows what the loudspeakers and the screen add. Measure it with a click track, because the strobe hits of the built-in Show fall on its clicks:
+
+1. Write the click track: `npm run sync:track -- <folder>`.
+2. Start the stage: `npm run unreal:game -- --serve <folder> --warned`. It prints the ID of the Track. Without `--warned`, the flashes are soft until a person answers the flash warning.
+3. Load the Track: `npm run unreal:remote -- load-track --track <ID>`.
+4. Start the recording. Use 60 pictures a second or more, and keep a camera still. A recorder of the screen must write each picture, also when nothing changes.
+5. After three seconds or more, start the Show: `npm run unreal:remote -- start-show --no-opening`.
+6. After six minutes, stop the recording and measure it: `npm run sync:measure -- <recording>`.
+
+- **The bar**: at the start and after five minutes, light and sound are at most 40 ms apart. The offset changes by at most 10 ms between the two.
+- **The pictures of the stage.** A hit is seen in the next picture that the stage draws. If the stage draws ten pictures a second, a hit is up to 100 ms late for this reason alone.
+- **A film** can show the light up to one of its frames too early, because a camera names a frame by a moment of its exposure.
 
 ### The crowd's portrait
 

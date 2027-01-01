@@ -16,6 +16,8 @@
     "fmt:source:check": "stage format --check && npm run -s shaders && npm run -s comments -- Shaders && npm run -s comments",
     "profile:gpu": "stage profile gpu",
     "shaders": "stage shaders",
+    "sync:measure": "stage sync measure",
+    "sync:track": "stage sync track",
     "unreal:bench": "stage bench",
     "unreal:build": "stage build",
     "unreal:capture": "stage capture",
