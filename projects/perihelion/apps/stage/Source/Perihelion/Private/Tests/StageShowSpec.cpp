@@ -685,6 +685,17 @@ void FStageShowSpec::Define()
 		TestWaits(TEXT("the end"), 0);
 	});
 
+	It(TEXT("begins a list that comes after a start with its first track, though the next act was asked for"), [this]() {
+		LoadThree();
+		// The next act is the second track's, which this list lacks.
+		Stage->LoadShow({.Tracks = {{.Track = IdOf(2)}, {.Track = IdOf(0)}}});
+		Stage->StartShow({.bHasOpening = false});
+		Stage->NextAct({});
+		Settle();
+		TestEqual(TEXT("The place"), Stage->GetState().Show.TrackIndex.Get(INDEX_NONE), 0);
+		TestEqual(TEXT("How many tracks the list has"), Stage->GetState().Show.Tracks.Num(), 2);
+	});
+
 	It(TEXT("goes to the same act by a start and the next act, whether the first track is there or still to come"), [this]() {
 		LoadThree();
 

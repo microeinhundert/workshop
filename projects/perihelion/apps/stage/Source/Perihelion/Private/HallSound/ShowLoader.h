@@ -138,9 +138,14 @@ namespace Perihelion
 		/**
 		 * Takes a command of the transport that goes to another track, which then plays once it is ready. Whether it
 		 * took it: the desk carries out every other one, and until then a jump before plays and holds as that one says.
-		 * One that waits for the answer to the flash warning does so there too.
 		 */
-		bool Jump(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
+		bool Jump(const FPerihelionTransport& Command);
+
+		/**
+		 * Goes on to another track as a jump does, but within the show that plays: a list that is to begin
+		 * with its first track still does. It may have to wait for the answer to the flash warning there.
+		 */
+		void GoOn(const FPerihelionTransport& Command, bool bWaitsForWarning);
 
 		/**
 		 * Has a new start that waits for its track be followed by the next act. Whether one waits.
@@ -314,6 +319,11 @@ namespace Perihelion
 		 * another, and once its first track is there otherwise.
 		 */
 		void Adopt(TArray<FEntry>&& List, bool bStartsOver);
+
+		/**
+		 * Carries out a command that goes to another track, as `Jump` says.
+		 */
+		bool Send(const FPerihelionTransport& Command, bool bWaitsForWarning);
 
 		/**
 		 * The place of a track in a list, the nearest to another place

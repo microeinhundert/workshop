@@ -856,7 +856,7 @@ void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 	const double First = *After > 0 ? Tracks->StartsAt(*After) : 0.0;
 	const bool bWaitsForWarning = Dropped ? Dropped->bWaitsForWarning : Desk->Now().IsOver() || Desk->WaitsToPlay();
 	const bool bPlays = Dropped ? Dropped->Transport.bIsPlaying : bWaitsForWarning || Desk->State().bIsPlaying;
-	Tracks->Jump({.TrackIndex = *After, .Seconds = First + FDesk::NextActEntrySeconds, .bIsPlaying = bPlays, .Rate = Dropped ? Dropped->Transport.Rate : TOptional<double>()}, bWaitsForWarning);
+	Tracks->GoOn({.TrackIndex = *After, .Seconds = First + FDesk::NextActEntrySeconds, .bIsPlaying = bPlays, .Rate = Dropped ? Dropped->Transport.Rate : TOptional<double>()}, bWaitsForWarning);
 }
 
 FPerihelionStageState APerihelionStage::GetState() const
