@@ -8,23 +8,28 @@
 
 namespace Perihelion
 {
-	FPlayback::FPlayback(TSharedRef<const IScoreSource> InScore, const TOptional<double> ForSeconds)
-		: ScoreSource(MoveTemp(InScore)), Length(ShowSteps::MomentOf(ShowSteps::From(ForSeconds.Get(ScoreSource->LengthSeconds())))), OpeningSource(MakeShared<FOpeningSource>(ScoreSource))
+	FPlayback::FPlayback(TSharedRef<const IScoreSource> InScore, const TOptional<double> ForSeconds) : FPlayback(FShowPart{.Score = MoveTemp(InScore), .ForSeconds = ForSeconds})
+	{
+	}
+
+	FPlayback::FPlayback(const FShowPart& Part)
+		: ScoreSource(Part.Score), Length(ShowSteps::MomentOf(ShowSteps::From(Part.ForSeconds.Get(ScoreSource->LengthSeconds())))), SoundEndsAt(Part.SoundEndsAt.Get(Part.ForSeconds.Get(Length))), EntersAt(Part.EntersAt),
+		  OpeningSource(MakeShared<FOpeningSource>(ScoreSource))
 	{
 		// Each time round would else sample the show a little off the steps of the time before.
 		check(ScoreSource->LengthSeconds() == ShowSteps::MomentOf(ShowSteps::Nearest(ScoreSource->LengthSeconds())));
 		check(Length > 0.0);
 
-		if (ForSeconds)
+		if (Part.ForSeconds)
 		{
 			EndSource = MakeShared<FEndSource>(ScoreSource, this->InScore(LastStep()));
 		}
 	}
 
-	void FPlayback::Play(TSharedRef<const IScoreSource> Score, const TOptional<double> ForSeconds)
+	void FPlayback::Play(const FShowPart& Part)
 	{
 		TSharedPtr<const FWallName> Name = OpeningName();
-		*this = FPlayback(MoveTemp(Score), ForSeconds);
+		*this = FPlayback(Part);
 		NameOpening(MoveTemp(Name));
 	}
 
@@ -35,7 +40,12 @@ namespace Perihelion
 
 	FShowMoment FPlayback::Within(const FShowMoment& Moment) const
 	{
-		return Moment.Seconds < Length - ShowSteps::RoundingSeconds ? Moment : InShow(EndSource ? Length : LastStep());
+		if (Moment.Seconds >= Length - ShowSteps::RoundingSeconds)
+		{
+			return InShow(EndSource ? Length : LastStep());
+		}
+
+		return Moment.Seconds < FirstSeconds() ? InShow(FirstSeconds()) : Moment;
 	}
 
 	void FPlayback::NameOpening(TSharedPtr<const FWallName> Name)
@@ -50,7 +60,7 @@ namespace Perihelion
 
 	FShowState FPlayback::StateAt(const FShowMoment& Moment) const
 	{
-		if (Moment.IsOver())
+		if (Moment.IsDark())
 		{
 			return Moment.Ended->StateAt(Moment.OverSeconds);
 		}
@@ -60,9 +70,9 @@ namespace Perihelion
 
 	FShowMoment FPlayback::MomentAt(const FShowMoment& Run, const double Position) const
 	{
-		if (Run.IsOver() && Position >= Run.Seconds)
+		if (Run.IsDark() && Position >= Run.Seconds)
 		{
-			return {.Seconds = Run.Seconds, .Ended = Run.Ended, .OverSeconds = Position - Run.Seconds};
+			return {.Seconds = Run.Seconds, .Ended = Run.Ended, .OverSeconds = Position - Run.Seconds, .bGoesOn = Run.bGoesOn};
 		}
 
 		if (!Run.OpeningSeconds)
@@ -94,7 +104,27 @@ namespace Perihelion
 			return {.Seconds = Length, .Ended = EndSource, .OverSeconds = FMath::Max(Seconds - Length, 0.0)};
 		}
 
-		return {.Seconds = FMath::Max(Seconds, 0.0)};
+		return {.Seconds = FMath::Max(Seconds, FirstSeconds())};
+	}
+
+	double FPlayback::FirstSeconds() const
+	{
+		return EntersAt.Get(0.0);
+	}
+
+	bool FPlayback::FollowsOn() const
+	{
+		return EntersAt.IsSet();
+	}
+
+	double FPlayback::SinceSoundEnded(const FShowMoment& Run, const double Position) const
+	{
+		return Position - (Run.OpeningSeconds ? Opening::LengthSeconds : 0.0) - SoundEndsAt;
+	}
+
+	FShowMoment FPlayback::AfterEnd(const double Seconds) const
+	{
+		return {.Seconds = Length, .Ended = EndSource, .OverSeconds = Seconds};
 	}
 
 	double FPlayback::LastStep() const
@@ -122,20 +152,31 @@ namespace Perihelion
 		return Length;
 	}
 
+	double FPlayback::NextActStart(const double Seconds) const
+	{
+		// Whole rounds are whole steps, which taking the rest off leaves a rounding beside them.
+		const double Round = ShowSteps::MomentOf(ShowSteps::Nearest(Seconds - InScore(Seconds)));
+		const double* const Next = Algo::FindByPredicate(ScoreSource->Music().ActStarts(), [Seconds, Round](const double Start) {
+			return Round + Start > Seconds;
+		});
+
+		return Round + (Next ? *Next : ScoreSource->LengthSeconds());
+	}
+
+	bool FPlayback::HasActAfter(const FShowMoment& Moment) const
+	{
+		return !Moment.IsDark() && (Moment.IsOpening() || NextActStart(Moment.Seconds) < Length);
+	}
+
 	double FPlayback::IntoActAfter(const FShowMoment& Moment, const double EntrySeconds) const
 	{
-		if (Moment.IsOpening() || Moment.IsOver())
+		if (Moment.IsOpening() || Moment.IsDark())
 		{
-			return EntrySeconds;
+			return FirstSeconds() + EntrySeconds;
 		}
 
-		// Whole rounds are whole steps, which taking the rest off leaves a rounding beside them.
-		const double Round = ShowSteps::MomentOf(ShowSteps::Nearest(Moment.Seconds - InScore(Moment.Seconds)));
-		const double* const Next = Algo::FindByPredicate(ScoreSource->Music().ActStarts(), [&Moment, Round](const double Start) {
-			return Round + Start > Moment.Seconds;
-		});
-		const double Entry = Round + (Next ? *Next : ScoreSource->LengthSeconds()) + EntrySeconds;
+		const double Entry = NextActStart(Moment.Seconds) + EntrySeconds;
 
-		return Entry < Length ? Entry : EntrySeconds;
+		return Entry < Length ? Entry : FirstSeconds() + EntrySeconds;
 	}
 }

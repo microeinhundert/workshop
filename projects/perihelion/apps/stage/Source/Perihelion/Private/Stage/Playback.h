@@ -6,6 +6,7 @@
 #include "Score/OpeningSource.h"
 #include "Score/ScoreSource.h"
 #include "Stage/ShowMoment.h"
+#include "Stage/ShowPart.h"
 
 namespace Perihelion
 {
@@ -17,6 +18,8 @@ namespace Perihelion
 	 * A show lasts as long as its score, or as long as a track it is played to. Its moments are counted from
 	 * its own start to its own end, and a score that is shorter goes round within it, on its own clock. A
 	 * show with a track ends with it, once and for all, and one without begins again.
+	 *
+	 * Of a show to several tracks it plays one part at a time, and the desk goes over to the next.
 	 */
 	class FPlayback
 	{
@@ -28,10 +31,14 @@ namespace Perihelion
 		explicit FPlayback(TSharedRef<const IScoreSource> InScore, TOptional<double> ForSeconds = {});
 
 		/**
-		 * Plays another score from now on, for as long as it lasts or once for
-		 * some seconds, which the opening leads into with the name it shows.
+		 * Plays a part of a show, with an opening that shows no name.
 		 */
-		void Play(TSharedRef<const IScoreSource> Score, TOptional<double> ForSeconds = {});
+		explicit FPlayback(const FShowPart& Part);
+
+		/**
+		 * Plays another part from now on, which the opening leads into with the name it shows.
+		 */
+		void Play(const FShowPart& Part);
 
 		/**
 		 * Whether this score is the one that is played.
@@ -72,6 +79,36 @@ namespace Perihelion
 		FShowMoment MomentInShow(const FShowMoment& Run, double Seconds) const;
 
 		/**
+		 * The first moment of the part, seconds: 0, or where it is entered from the one before.
+		 */
+		double FirstSeconds() const;
+
+		/**
+		 * Whether the part follows another, with nothing of its own before its first moment.
+		 */
+		bool FollowsOn() const;
+
+		/**
+		 * How long ago the sound of the part had ended at a place on a run's clock, seconds; below 0 before that.
+		 */
+		double SinceSoundEnded(const FShowMoment& Run, double Position) const;
+
+		/**
+		 * The dark some seconds after the sound of a part that ends. One without an end has none.
+		 */
+		FShowMoment AfterEnd(double Seconds) const;
+
+		/**
+		 * The moment of its last step, seconds.
+		 */
+		double LastStep() const;
+
+		/**
+		 * Whether an act of the show begins after a moment of it, before the part ends.
+		 */
+		bool HasActAfter(const FShowMoment& Moment) const;
+
+		/**
 		 * A time taken into the show's length, seconds, as if it went round.
 		 */
 		double Wrapped(double Seconds) const;
@@ -99,9 +136,9 @@ namespace Perihelion
 		FShowMoment InShow(double Seconds) const;
 
 		/**
-		 * The moment of its last step, seconds.
+		 * When the next act after a moment of the show begins, seconds, past the part's end too.
 		 */
-		double LastStep() const;
+		double NextActStart(double Seconds) const;
 
 		/**
 		 * The score.
@@ -112,6 +149,16 @@ namespace Perihelion
 		 * How long the show lasts, seconds: a whole number of the desk's steps.
 		 */
 		double Length;
+
+		/**
+		 * The moment the sound of its track ends, seconds; that length without one.
+		 */
+		double SoundEndsAt;
+
+		/**
+		 * The moment the part is entered at from the one before, seconds; none for the first.
+		 */
+		TOptional<double> EntersAt;
 
 		/**
 		 * What follows its end; null where it begins again.

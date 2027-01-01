@@ -11,8 +11,10 @@
 #include "PerihelionScreenDrawings.h"
 #include "PerihelionScreenPresets.h"
 #include "PerihelionScreens.h"
+#include "PerihelionShowLoad.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStrobes.h"
+#include "PerihelionTrackLoad.h"
 #include "PerihelionTrusses.h"
 #include "Stage/Refusal.h"
 #include "Stage/ScreenDrawings.h"
@@ -187,6 +189,16 @@ namespace Perihelion::CommandRules
 	 * head's index within its group is bounded by `RefusalOfPlace`, which knows the group.
 	 */
 	TOptional<FRefusal> RefusalOfNumber(double Number, const FString& Path, const FString& Pattern);
+
+	/**
+	 * Why a track may not be asked for, by its path: it is not named, or its score comes without the music below it.
+	 */
+	TOptional<FRefusal> RefusalOfTrack(const FPerihelionTrackLoad& Track, const FString& Path, const FStoredPresets& Presets);
+
+	/**
+	 * Why a list of tracks may not be asked for; what only their files tell is for the stage to find out.
+	 */
+	TOptional<FRefusal> RefusalOfShow(const FPerihelionShowLoad& Show, const FStoredPresets& Presets);
 
 	/**
 	 * Why a text may not stand in the field of a pattern: it is no name, no digest, no artist's name or no text of a

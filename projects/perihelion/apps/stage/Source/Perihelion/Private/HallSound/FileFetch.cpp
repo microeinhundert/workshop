@@ -34,6 +34,11 @@ namespace Perihelion::FileFetch
 			 * Whether more came than the file may have, and the request was ended for it.
 			 */
 			std::atomic<bool> bIsTooLong = false;
+
+			/**
+			 * Whether enough of the file came, and the request was ended for it.
+			 */
+			std::atomic<bool> bIsEnough = false;
 		};
 
 		/**
@@ -121,7 +126,7 @@ namespace Perihelion::FileFetch
 		Request->SetURL(*Address);
 		Request->SetTimeout(Bounds.TimeoutSeconds);
 		// The engine keeps a whole body, however long, unless it is told where the body goes.
-		Request->SetResponseBodyReceiveStreamDelegateV2(FHttpRequestStreamDelegateV2::CreateLambda([Body, Most = Bounds.MostBytes](void* const Bytes, int64& Length) {
+		Request->SetResponseBodyReceiveStreamDelegateV2(FHttpRequestStreamDelegateV2::CreateLambda([Body, Most = Bounds.MostBytes, IsEnough = Bounds.IsEnough](void* const Bytes, int64& Length) {
 			if (Body->Bytes.Num() + Length > Most)
 			{
 				Body->bIsTooLong = true;
@@ -131,6 +136,12 @@ namespace Perihelion::FileFetch
 			}
 
 			Body->Bytes.Append(static_cast<const uint8*>(Bytes), static_cast<int32>(Length));
+
+			if (IsEnough && IsEnough(Body->Bytes))
+			{
+				Body->bIsEnough = true;
+				Length = 0;
+			}
 		}));
 		Request->OnProcessRequestComplete().BindLambda([Address = *Address, Most = Bounds.MostBytes, Body, Wanted = Asked.ToWeakPtr(), OnDone = MoveTemp(OnDone)](const FHttpRequestPtr&, const FHttpResponsePtr& Response, const bool bIsConnected) {
 			if (!Wanted.IsValid())
@@ -142,7 +153,7 @@ namespace Perihelion::FileFetch
 			{
 				OnDone(MakeError(FString::Printf(TEXT("%s sends more than the %d bytes of the longest file, and was stopped there."), *Address, Most)));
 			}
-			else if (!bIsConnected || !Response)
+			else if (!Response || (!bIsConnected && !Body->bIsEnough))
 			{
 				OnDone(MakeError(FString::Printf(TEXT("%s does not answer, or not to the end."), *Address)));
 			}
@@ -151,7 +162,7 @@ namespace Perihelion::FileFetch
 			{
 				OnDone(MakeError(FString::Printf(TEXT("%s answers with %d."), *Address, Response->GetResponseCode())));
 			}
-			else if (IsCut(*Response, Body->Bytes.Num()))
+			else if (!Body->bIsEnough && IsCut(*Response, Body->Bytes.Num()))
 			{
 				OnDone(MakeError(FString::Printf(TEXT("%s was cut off after %d bytes."), *Address, Body->Bytes.Num())));
 			}

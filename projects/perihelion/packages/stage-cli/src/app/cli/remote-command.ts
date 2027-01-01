@@ -6,6 +6,7 @@ import { getApiCommand } from '#src/app/cli/get-api-command.ts';
 import { getPropertyCommand } from '#src/app/cli/get-property-command.ts';
 import { getStateCommand } from '#src/app/cli/get-state-command.ts';
 import { infoCommand } from '#src/app/cli/info-command.ts';
+import { loadShowCommand } from '#src/app/cli/load-show-command.ts';
 import { loadTrackCommand } from '#src/app/cli/load-track-command.ts';
 import { nextActCommand } from '#src/app/cli/next-act-command.ts';
 import { releaseCommand } from '#src/app/cli/release-command.ts';
@@ -42,6 +43,7 @@ export const remoteCommand = Command.make('remote').pipe(
     setViewCommand,
     setTransportCommand,
     nextActCommand,
+    loadShowCommand,
     loadTrackCommand,
     unloadTrackCommand,
     startShowCommand,

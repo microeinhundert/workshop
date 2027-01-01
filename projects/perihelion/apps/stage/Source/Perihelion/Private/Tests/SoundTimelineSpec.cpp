@@ -118,6 +118,16 @@ void FSoundTimelineSpec::Define()
 		TestEqual(TEXT("Where it stands, seconds"), Timeline.Moment().Get(-1.0), 7501.0 / Rate, 1e-9);
 	});
 
+	It(TEXT("fades the last hundredth of a second of a cue out to nothing where it is asked to, and leaves the rest"), [this]() {
+		FSoundTimeline Timeline(Rate);
+		Timeline.Play(Sheet({{.Clip = Level(0.5f, 0.1), .bDoesFadeOut = true}}), 0.0);
+		const TArray<float> Heard = Next(Timeline, 4800);
+
+		TestEqual(TEXT("Its last frame before the fade"), Heard[4319], 0.5f, SampleStep);
+		TestEqual(TEXT("Half through the fade"), Heard[4559], 0.25f, 0.001f);
+		TestEqual(TEXT("Its last frame"), Heard[4799], 0.0f);
+	});
+
 	It(TEXT("keeps the left and the right of a clip that has both"), [this]() {
 		const TSharedRef<FSoundClip> Clip = MakeShared<FSoundClip>();
 		Clip->Channels = ESoundChannels::Stereo;

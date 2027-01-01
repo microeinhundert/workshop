@@ -1,0 +1,362 @@
+#include "Misc/AutomationTest.h"
+
+#include "Audio.h"
+#include "HAL/PlatformMemory.h"
+#include "HAL/PlatformProcess.h"
+#include "HAL/PlatformTime.h"
+#include "HttpManager.h"
+#include "HttpModule.h"
+#include "HttpServerModule.h"
+
+#include "HallSound/ShowLoader.h"
+#include "HallSound/SoundClip.h"
+#include "Score/ShowLimits.h"
+#include "StandInLauncher.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * The list of tracks a show is played to, and the two of them that are ready.
+ */
+BEGIN_DEFINE_SPEC(FShowLoaderSpec, "Perihelion.ShowLoader", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * The rate of the output, frames a second.
+ */
+static constexpr int32 Rate = 48000;
+
+/**
+ * The port a test serves tracks on: each its own, since the system holds one back for a while after its use.
+ */
+int32 Port = 47820;
+
+/**
+ * What answers in the Launcher's place, while a test runs.
+ */
+TUniquePtr<Perihelion::FStandInLauncher> Launcher;
+
+/**
+ * The loader.
+ */
+TUniquePtr<Perihelion::FShowLoader> Loader;
+
+/**
+ * A track's ID, by its number, 0 to 9.
+ */
+static FString IdOf(const int32 Number)
+{
+	return FString::ChrN(64, static_cast<TCHAR>(TEXT('0') + Number));
+}
+
+/**
+ * The path its sound is asked for at.
+ */
+static FString PathOf(const int32 Number)
+{
+	return FString::Printf(TEXT("/tracks/%s/sound.wav"), *IdOf(Number));
+}
+
+/**
+ * A list of tracks by their numbers, with the same pause after each, seconds.
+ */
+static FPerihelionShowLoad ListOf(const TArray<int32>& Numbers, const TOptional<double> PauseSeconds = {})
+{
+	FPerihelionShowLoad List;
+
+	for (const int32 Number : Numbers)
+	{
+		List.Tracks.Add({.Track = IdOf(Number), .PauseSeconds = PauseSeconds});
+	}
+
+	return List;
+}
+
+/**
+ * Serves the tracks 1 to 4, each a tenth of a second longer than the one before, from 0.5 s on.
+ */
+void ServeFour() const
+{
+	for (int32 Number = 1; Number <= 4; ++Number)
+	{
+		Launcher->Serve(PathOf(Number), Perihelion::FStandInLauncher::Tone(440.0, 0.4 + 0.1 * Number));
+	}
+}
+
+/**
+ * Has the loader work until something holds, and gives the last landing meanwhile.
+ */
+TOptional<Perihelion::FTrackLanding> Until(const TFunctionRef<bool()>& IsDone, const bool bIsOver = false) const
+{
+	TOptional<Perihelion::FTrackLanding> Last;
+	Perihelion::FStandInLauncher::Work([this, &IsDone, &Last, bIsOver]() {
+		if (TOptional<Perihelion::FTrackLanding> Landing = Loader->Take(bIsOver))
+		{
+			Last = MoveTemp(Landing);
+		}
+
+		return IsDone();
+	});
+
+	return Last;
+}
+
+/**
+ * Has it work until nothing is on its way.
+ */
+TOptional<Perihelion::FTrackLanding> Settled(const bool bIsOver = false) const
+{
+	return Until([this]() {
+		const FPerihelionShowState State = Loader->State();
+
+		return !State.bIsLoading && !State.JumpingToIndex && (!State.NextIndex || State.bIsNextReady);
+	}, bIsOver);
+}
+
+/**
+ * Takes a list and has it settle.
+ */
+TOptional<Perihelion::FTrackLanding> Load(const FPerihelionShowLoad& List) const
+{
+	Loader->Load(List, Rate);
+
+	return Settled();
+}
+
+/**
+ * Expects the loader to stand at a place, with another next.
+ */
+void TestStands(const TCHAR* const When, const int32 Place, const int32 Next)
+{
+	TestEqual(FString::Printf(TEXT("The place of the track that plays %s"), When), Loader->State().TrackIndex.Get(INDEX_NONE), Place);
+	TestEqual(FString::Printf(TEXT("The place of the next %s"), When), Loader->State().NextIndex.Get(INDEX_NONE), Next);
+}
+
+END_DEFINE_SPEC(FShowLoaderSpec)
+
+void FShowLoaderSpec::Define()
+{
+	using namespace Perihelion;
+
+	BeforeEach([this]() {
+		Launcher = MakeUnique<FStandInLauncher>(++Port);
+		TestTrue(TEXT("It listens"), Launcher->Listens());
+		Loader = MakeUnique<FShowLoader>(Port);
+		// A fetch that has enough, or is no longer wanted, hangs up, and the engine's server then may say so.
+		AddExpectedMessagePlain(TEXT("socket_send_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
+	});
+
+	AfterEach([this]() {
+		Loader.Reset();
+		Launcher.Reset();
+	});
+
+	It(TEXT("plays a list from its first track, and has the next ready and no third"), [this]() {
+		ServeFour();
+		const TOptional<FTrackLanding> First = Load(ListOf({1, 2, 3}, 2.0));
+
+		if (!TestTrue(TEXT("The first lands"), First && First->Track.Sound.Clip))
+		{
+			return;
+		}
+
+		TestTrue(TEXT("It begins the show, by no jump"), !First->bDoesFollow && !First->Jump);
+		TestStands(TEXT("at first"), 0, 1);
+		TestEqual(TEXT("How long the show is, seconds, without the pause after the last"), Loader->ShowLengthSeconds(), 0.5 + 2.0 + 0.6 + 2.0 + 0.7, 1e-9);
+		TestEqual(TEXT("When the third starts, seconds"), Loader->State().Tracks[2].StartSeconds, 5.1, 1e-9);
+
+		const TWeakPtr<const FSoundClip> Old = First->Track.Sound.Clip;
+		const TOptional<FNextTrack> Next = Loader->Next();
+		TestTrue(TEXT("The second is ready, after its pause"), Next && Next->Track && Next->PauseSeconds == 2.0);
+		TestEqual(TEXT("How long the second is, seconds"), Next && Next->Track ? Next->Track->SoundSeconds : 0.0, 0.6, 1e-9);
+		Loader->Turn();
+		TestStands(TEXT("after the turn"), 1, 2);
+		TestTrue(TEXT("The state tells its track"), Loader->TrackState().Loaded == IdOf(2));
+		TestFalse(TEXT("The third is not there at once"), Loader->State().bIsNextReady);
+		TestFalse(TEXT("A turn is no landing"), Settled().IsSet());
+		TestTrue(TEXT("The third is ready"), Loader->State().bIsNextReady);
+		TestTrue(TEXT("The loader holds the first no longer"), Old.Pin().GetSharedReferenceCount() <= 2);
+		Loader->Turn();
+		TestStands(TEXT("at the end"), 2, INDEX_NONE);
+		TestFalse(TEXT("Nothing follows the last"), Loader->Next().IsSet());
+	});
+
+	It(TEXT("refuses a list that is too long or cannot be read, whole, and plays the old one on"), [this]() {
+		AddExpectedMessagePlain(TEXT("The list of Tracks is not taken"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+		ServeFour();
+		Load(ListOf({1, 2}));
+		const FPerihelionShowState Before = Loader->State();
+
+		TestFalse(TEXT("Nothing lands of one with a track that is not there"), Load(ListOf({3, 9})).IsSet());
+		TestTrue(TEXT("It says which track"), Loader->State().Failure.StartsWith(TEXT("Tracks[1]")));
+		TestTrue(TEXT("The old list stays"), Loader->State().Tracks == Before.Tracks);
+		TestStands(TEXT("as before"), 0, 1);
+
+		TestFalse(TEXT("Nothing lands of one that is too long"), Load(ListOf({3, 4}, ShowLimits::LongestShowSeconds - 1.4)).IsSet());
+		TestTrue(TEXT("It says how long one may be"), Loader->State().Failure.Contains(TEXT("5400 s")));
+		TestTrue(TEXT("The old list stays again"), Loader->State().Tracks == Before.Tracks);
+
+		TestTrue(TEXT("One of exactly the longest is taken"), Load(ListOf({3, 4}, ShowLimits::LongestShowSeconds - 1.5)).IsSet());
+		TestTrue(TEXT("And says no failure"), Loader->State().Failure.IsEmpty());
+		TestEqual(TEXT("It is as long as a show may be, seconds"), Loader->ShowLengthSeconds(), ShowLimits::LongestShowSeconds, 1e-6);
+	});
+
+	It(TEXT("leaves out a track that fails once the show plays, says why, and tries it again for a jump"), [this]() {
+		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		AddExpectedMessagePlain(TEXT("Body stream read failed"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		AddExpectedMessagePlain(TEXT("body_stream_read_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
+		ServeFour();
+		// Its head says how long it is, and then it breaks off.
+		Launcher->ServeCut(PathOf(5), FStandInLauncher::Tone(440.0, 4.0), 1000000);
+		Load(ListOf({1, 5, 2}));
+		TestStands(TEXT("with the second left out"), 0, 2);
+		TestFalse(TEXT("It says why"), Loader->State().Tracks[1].Failure.IsEmpty());
+		TestTrue(TEXT("The one after it is ready"), Loader->State().bIsNextReady);
+		TestTrue(TEXT("What plays has not failed"), Loader->TrackState().Failure.IsEmpty());
+
+		TestTrue(TEXT("A jump to it is taken"), Loader->Jump({.TrackIndex = 1}));
+		TestEqual(TEXT("It is on its way"), Loader->State().JumpingToIndex.Get(INDEX_NONE), 1);
+		TestFalse(TEXT("It does not land"), Settled().IsSet());
+		TestStands(TEXT("after that jump"), 0, 2);
+
+		Load(ListOf({1, 5}));
+		TestStands(TEXT("where only that comes"), 0, INDEX_NONE);
+		TestFalse(TEXT("So the show ends with the first"), Loader->Next().IsSet());
+	});
+
+	It(TEXT("plays the track on that plays where a new list has it, and replaces what comes after"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		Loader->Turn();
+		Settled();
+		TestFalse(TEXT("Nothing lands"), Load(ListOf({4, 2, 1}, 1.0)).IsSet());
+		TestStands(TEXT("in the new list"), 1, 2);
+		TestEqual(TEXT("The pause after it, seconds"), Loader->Next() ? Loader->Next()->PauseSeconds : 0.0, 1.0, 1e-9);
+		TestEqual(TEXT("How long what comes is, seconds"), Loader->Next() && Loader->Next()->Track ? Loader->Next()->Track->SoundSeconds : 0.0, 0.5, 1e-9);
+
+		const TOptional<FTrackLanding> Other = Load(ListOf({3, 4}));
+		TestTrue(TEXT("The first of a list without it lands"), Other && Other->bIsOfNewList && !Other->bDoesFollow && !Other->Jump);
+		TestStands(TEXT("in that"), 0, 1);
+
+		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(4)}, Rate);
+		TestTrue(TEXT("One track alone lands"), Settled().IsSet());
+		TestStands(TEXT("with one alone"), 0, INDEX_NONE);
+		TestEqual(TEXT("It is the whole show"), Loader->Num(), 1);
+		TestTrue(TEXT("One was loaded"), Loader->Unload());
+		TestTrue(TEXT("Then there is nothing to say"), Loader->State() == FPerihelionShowState());
+	});
+
+	It(TEXT("has the track of a jump and of a new start come while the other plays"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		TestFalse(TEXT("A jump in the track that plays is the desk's"), Loader->Jump({.TrackIndex = 0, .Seconds = 0.2}));
+		TestTrue(TEXT("One to the third is not"), Loader->Jump({.TrackIndex = 2, .Seconds = 0.3, .bIsPlaying = true}));
+		TestFalse(TEXT("A pause meanwhile is the desk's"), Loader->Jump({.bIsPlaying = false}));
+		const TOptional<FTrackLanding> Third = Settled();
+
+		if (TestTrue(TEXT("It lands by the jump"), Third && Third->Jump && Third->bDoesFollow))
+		{
+			TestEqual(TEXT("At its moment, seconds"), Third->Jump->Transport.Seconds.Get(0.0), 0.3, 1e-9);
+			TestFalse(TEXT("Held as the last command said"), Third->Jump->Transport.bIsPlaying);
+		}
+
+		TestStands(TEXT("after the jump"), 2, INDEX_NONE);
+		TestTrue(TEXT("A new start is taken"), Loader->StartOver({.bHasOpening = true}, {.bIsPlaying = true}));
+		const TOptional<FTrackLanding> First = Settled();
+		TestTrue(TEXT("The first lands, for the opening"), First && First->Jump && First->Jump->Start && First->Jump->Start->bHasOpening && !First->bDoesFollow);
+		TestStands(TEXT("after the start"), 0, 1);
+	});
+
+	It(TEXT("starts a shorter list at its first track where it comes while a new start passes over tracks that failed"), [this]() {
+		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		AddExpectedMessagePlain(TEXT("Body stream read failed"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		AddExpectedMessagePlain(TEXT("body_stream_read_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
+		ServeFour();
+
+		for (const int32 Broken : {5, 6})
+		{
+			Launcher->ServeCut(PathOf(Broken), FStandInLauncher::Tone(440.0, 4.0), 1000000);
+		}
+
+		Load(ListOf({5, 6, 1}));
+		TestStands(TEXT("with the first two left out"), 2, INDEX_NONE);
+		TestTrue(TEXT("A new start is taken"), Loader->StartOver({.bHasOpening = true}, {.bIsPlaying = true}));
+		Until([this]() {
+			return Loader->State().JumpingToIndex.Get(INDEX_NONE) == 1;
+		});
+		TestEqual(TEXT("It has passed over the first"), Loader->State().JumpingToIndex.Get(INDEX_NONE), 1);
+		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(1)}, Rate);
+		const TOptional<FTrackLanding> Landing = Settled();
+		TestTrue(TEXT("The one track starts the show"), Landing && Landing->Jump && Landing->Jump->Start && !Landing->bDoesFollow);
+		TestStands(TEXT("in the shorter list"), 0, INDEX_NONE);
+	});
+
+	It(TEXT("keeps the game thread free while two of the longest tracks at a CD's rate are fetched, read and converted"), [this]() {
+		constexpr int32 FileRate = 44100;
+		constexpr double MebiBytes = 1024.0 * 1024.0;
+
+		{
+			TArray<int16> Samples;
+			Samples.SetNumUninitialized(static_cast<int32>(FTrackLoader::LongestSeconds) * FileRate * 2);
+
+			for (int32 Sample = 0; Sample < Samples.Num(); ++Sample)
+			{
+				// A saw of 110 swings a second in each channel.
+				Samples[Sample] = static_cast<int16>((Sample / 2 % 400) * 50 - 10000);
+			}
+
+			TArray<uint8> File;
+			SerializeWaveFile(File, reinterpret_cast<const uint8*>(Samples.GetData()), static_cast<int32>(Samples.NumBytes()), 2, FileRate);
+			Launcher->Serve(PathOf(1), File);
+			Launcher->Serve(PathOf(2), File);
+		}
+
+		const uint64 Before = FPlatformMemory::GetStats().UsedPhysical;
+		uint64 Most = Before;
+		double Longest = 0.0;
+
+		/**
+		 * Does what the stage does in a frame, and keeps how long the longest took, seconds, and the most memory.
+		 */
+		const auto Timed = [&Longest, &Most](const TFunctionRef<void()>& Frame) {
+			const double Began = FPlatformTime::Seconds();
+			Frame();
+			Longest = FMath::Max(Longest, FPlatformTime::Seconds() - Began);
+			Most = FMath::Max(Most, FPlatformMemory::GetStats().UsedPhysical);
+		};
+
+		const double Asked = FPlatformTime::Seconds();
+		Timed([this]() {
+			Loader->Load(ListOf({1, 2, 1}), Rate);
+		});
+
+		/**
+		 * Goes on until the next track is ready.
+		 */
+		const auto Await = [this, &Timed, Asked]() {
+			while (!Loader->State().bIsNextReady && FPlatformTime::Seconds() - Asked < 90.0)
+			{
+				// What the server does is another program's work, and is not counted.
+				FHttpServerModule::Get().Tick(0.01f);
+				Timed([this]() {
+					FHttpModule::Get().GetHttpManager().Tick(0.01f);
+					Loader->Take(false);
+				});
+				FPlatformProcess::Sleep(0.001f);
+			}
+		};
+
+		Await();
+		Timed([this]() {
+			Loader->Turn();
+		});
+		Await();
+		TestTrue(TEXT("The third is ready behind the second"), Loader->State().bIsNextReady && Loader->State().TrackIndex == 1);
+		AddInfo(FString::Printf(TEXT("Three tracks of a quarter of an hour one after another, two held at once, took %.1f s. The longest frame meanwhile is %.2f ms, and the process grew by %.0f MiB at most"), FPlatformTime::Seconds() - Asked, 1000.0 * Longest,
+			static_cast<double>(Most - Before) / MebiBytes));
+		// Far over what a frame needs on a busy machine, and far under the seconds the conversion takes.
+		TestTrue(TEXT("No frame waits for a track"), Longest < 0.1);
+	});
+}
+
+#endif

@@ -20,7 +20,7 @@ import { UnrealView, WireViewCommand } from '#src/shared/api/view-wire.ts';
 import type { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
-import { ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { ScoreSeconds } from '#src/shared/model/show-measures.ts';
 import { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, type StageProperty } from '#src/shared/model/stage-object.ts';
 import type { StageTransport } from '#src/shared/model/stage-transport.ts';
 import type { StageView } from '#src/shared/model/stage-view.ts';
@@ -74,7 +74,7 @@ const decodeInfo = Schema.decodeUnknownEffect(
  */
 interface PropertyValues {
   readonly ControlSource: ControlSource;
-  readonly Seconds: ShowSeconds;
+  readonly Seconds: ScoreSeconds;
   readonly View: StageView;
 }
 
@@ -115,7 +115,7 @@ const decodePropertyValue = <Value, Encoded>(property: StageProperty, schema: Sc
  */
 const PROPERTY_DECODERS = LookupTable.make<PropertyDecoders>({
   ControlSource: decodePropertyValue('ControlSource', WireControlSource),
-  Seconds: decodePropertyValue('Seconds', ShowSeconds),
+  Seconds: decodePropertyValue('Seconds', ScoreSeconds),
   View: decodePropertyValue('View', UnrealView),
 });
 

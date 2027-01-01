@@ -109,17 +109,53 @@ namespace Perihelion
 		TValueOrError<FSoundClip, FString> Of(USoundWave& Wave);
 
 		/**
+		 * Why a WAV file is refused that has no samples, or ends before they do.
+		 */
+		inline constexpr const TCHAR* CutOff = TEXT("It is a WAV file without its format or its samples, or one that is cut off.");
+
+		/**
+		 * What a WAV file says of its sound before the first sample.
+		 */
+		struct FWavHead
+		{
+			/**
+			 * Its channels.
+			 */
+			ESoundChannels Channels = ESoundChannels::Mono;
+
+			/**
+			 * How many frames a second holds.
+			 */
+			int32 SampleRate = 0;
+
+			/**
+			 * How many frames it has.
+			 */
+			int32 Frames = 0;
+
+			/**
+			 * The byte its first sample begins at.
+			 */
+			int32 SamplesAt = 0;
+
+			/**
+			 * How long it lasts, seconds.
+			 */
+			double Seconds() const;
+		};
+
+		/**
+		 * The head of a WAV file as far as its bytes have come, or why it is none of a clip (`OfWav`); none of the
+		 * two where more bytes are needed to tell. Whether all its samples are there is not the head's to say.
+		 */
+		TOptional<TValueOrError<FWavHead, FString>> WavHeadOf(TConstArrayView<uint8> Bytes, double LongestSeconds);
+
+		/**
 		 * The clip of a WAV file's bytes: 16-bit PCM of one or two channels, no longer
 		 * than some whole seconds. Anything else is an error that says why, a file
 		 * that is cut off included. The bytes are only read, and none past their end.
 		 */
 		TValueOrError<FSoundClip, FString> OfWav(TConstArrayView<uint8> Bytes, double LongestSeconds);
-
-		/**
-		 * Fades the last of a clip out, as long as any cut within a sound is faded
-		 * (`FSoundTimeline::FadeSeconds`), so that one that ends in the middle of a swing does not click.
-		 */
-		void FadeOut(FSoundClip& Clip);
 
 		/**
 		 * A clip at another sample rate; the same one where it has that rate already.

@@ -55,6 +55,12 @@ namespace Perihelion::FileFetch
 		 * How long it may take to come, seconds.
 		 */
 		float TimeoutSeconds = 0.0f;
+
+		/**
+		 * Whether the first bytes of the file are all that is wanted of it: the fetch ends there and hands those
+		 * over. Unset where the whole file is. It is asked on the thread that receives them, after each that came.
+		 */
+		TFunction<bool(TConstArrayView<uint8>)> IsEnough;
 	};
 
 	/**
@@ -101,8 +107,9 @@ namespace Perihelion::FileFetch
 	};
 
 	/**
-	 * Fetches a file and hands its bytes over on the game thread, once, for as long as what it returns is held. What
-	 * has no address is handed over at once, as an error. So is, once it ends, a file that did not come whole.
+	 * Fetches a file and hands its bytes over on the game thread, once, for as long as
+	 * what it returns is held. What has no address is handed over at once, as an error.
+	 * So is, once it ends, a file that did not come whole, where the whole was wanted.
 	 */
 	[[nodiscard]] FFetch Fetch(const TOptional<FString>& Address, const FBounds& Bounds, TFunction<void(FOutcome&&)> OnDone);
 }

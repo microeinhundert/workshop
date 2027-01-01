@@ -23,8 +23,9 @@
 #include "HallSound/FileFetch.h"
 #include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningCues.h"
+#include "HallSound/ShowLoader.h"
 #include "HallSound/SoundConductor.h"
-#include "HallSound/TrackLoader.h"
+#include "HallSound/TrackSound.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "Light/FrameLight.h"
@@ -106,9 +107,24 @@ namespace
 	{
 		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, State));
 	}
+
+	/**
+	 * What the desk plays of a track: its Score or the built-in one, for as long as it lasts.
+	 */
+	FShowPart PartOf(const FTrack& Track, const bool bDoesFollow)
+	{
+		const TSharedPtr<const IScoreSource> Score = Track.Score;
+
+		return {
+			.Score = Score ? Score.ToSharedRef() : Score::BuiltIn(),
+			.ForSeconds = Track.Seconds,
+			.SoundEndsAt = Track.Sound.StartsAt + Track.SoundSeconds,
+			.EntersAt = bDoesFollow ? Track.Sound.StartsAt : TOptional<double>(),
+		};
+	}
 }
 
-APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>()), Tracks(MakeShared<FTrackLoader>(FileFetch::Port()))
+APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>()), Tracks(MakeShared<FShowLoader>(FileFetch::Port()))
 {
 	Drawings = MakeShared<FDrawingQueue>([this](const TConstArrayView<FScreenDrawings::FBuilt> Built) -> FDrawingQueue::FOutcome {
 		if (TOptional<FRefusal> Refusal = CommandRules::RefusalOf(Built, StoredPresets()))
@@ -189,14 +205,14 @@ void APerihelionStage::BeginPlay()
 		LoadTrack(*Switches.Track);
 
 		// The moment below is one of this track's show, which may be longer than the built-in one.
-		if (const TOptional<FTrack> Track = Tracks->Wait())
+		if (const TOptional<FTrackLanding> Landing = Tracks->Wait())
 		{
-			PlayTrack(*Track);
+			Land(*Landing);
 		}
 		else
 		{
 			// Nobody reads the state of a capture, whose picture would be of another Show than the one it is asked for.
-			UE_LOGFMT(LogPerihelionStage, Error, "The Track of the command line is not played: {Reason}", Tracks->State().Failure);
+			UE_LOGFMT(LogPerihelionStage, Error, "The Track of the command line is not played: {Reason}", Tracks->TrackState().Failure);
 		}
 	}
 
@@ -303,9 +319,11 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	LetDrawingsLand();
-	LetTrackLand();
+	LetTracksLand();
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
+	const uint32 TurnsBefore = Desk->Turns();
 	Desk->Advance(Conductor ? Conductor->Follow(*Desk, DeltaSeconds) : DeltaSeconds);
+	FollowTurn(TurnsBefore);
 	LetNameLand();
 	ShowFrame();
 	PlaceCamera();
@@ -374,20 +392,42 @@ void APerihelionStage::ReportMaterialFallbacks()
 
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)
 {
-	if (!Desk->StartsOver(Command))
+	if (Tracks->Jump(Command))
 	{
-		Desk->SetTransport(Command);
 		return;
 	}
 
-	StartShow(FPerihelionShowStart(Started));
-	Desk->SetTransport({.bIsPlaying = true, .Rate = Command.Rate});
+	FPerihelionTransport InTrack = Command;
+
+	if (Command.TrackIndex && !Command.Seconds)
+	{
+		InTrack.Seconds = 0.0;
+	}
+
+	if (!Desk->StartsOver(InTrack))
+	{
+		Desk->SetTransport(InTrack);
+	}
+	// A show that is over and waits for the track it was sent to plays from there, and not from its start.
+	else if (!Tracks->IsJumping() && !Tracks->StartOver(Started, {.bIsPlaying = true, .Rate = Command.Rate}))
+	{
+		BeginShow(FPerihelionShowStart(Started));
+		Desk->SetTransport({.bIsPlaying = true, .Rate = Command.Rate});
+	}
 }
 
 void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
 {
 	Started = Command;
 
+	if (!Tracks->StartOver(Command, {.bIsPlaying = true}))
+	{
+		BeginShow(Command);
+	}
+}
+
+void APerihelionStage::BeginShow(const FPerihelionShowStart& Command)
+{
 	if (Command.bHasOpening)
 	{
 		StartOpening(0.0, Command.Artist.Get(FString()), Command.Announcement.Get(FString()));
@@ -470,9 +510,17 @@ void APerihelionStage::LoadTrack(const FPerihelionTrackLoad& Command)
 	Tracks->Load(Command, Sound ? Sound->Rate() : TOptional<int32>());
 }
 
+void APerihelionStage::LoadShow(const FPerihelionShowLoad& Command)
+{
+	Tracks->Load(Command, Sound ? Sound->Rate() : TOptional<int32>());
+}
+
 void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
 {
-	if (!Tracks->Unload())
+	const bool bWasLoaded = Tracks->Unload();
+	TellNext(false);
+
+	if (!bWasLoaded)
 	{
 		return;
 	}
@@ -485,23 +533,108 @@ void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
 	}
 }
 
-void APerihelionStage::LetTrackLand()
+int32 APerihelionStage::TrackCount() const
 {
-	if (const TOptional<FTrack> Track = Tracks->Take())
-	{
-		PlayTrack(*Track);
-	}
+	return Tracks->Num();
 }
 
-void APerihelionStage::PlayTrack(const FTrack& Track)
+void APerihelionStage::LetTracksLand()
 {
-	const TSharedPtr<const IScoreSource> Score = Track.Score;
-	Desk->PlayScore(Score ? Score.ToSharedRef() : Score::BuiltIn(), Track.Seconds);
+	if (const TOptional<FTrackLanding> Landing = Tracks->Take(Desk->Now().IsOver()))
+	{
+		Land(*Landing);
+	}
+
+	// A show that is over stays so, though its list may have grown.
+	TellNext(Desk->Now().IsOver());
+}
+
+void APerihelionStage::Land(const FTrackLanding& Landing)
+{
+	// The desk is to know what follows before it stands at a moment of the track: at its end that makes it a pause.
+	TellNext(false);
+	const FShowPart Part = PartOf(Landing.Track, Landing.bDoesFollow);
+
+	if (Landing.Jump)
+	{
+		Desk->PlayPart(Part, Landing.Jump->Transport);
+	}
+	// The pause was one of the old list, and no moment of the new.
+	else if (Landing.bIsOfNewList && Desk->Now().IsPause())
+	{
+		Desk->PlayPart(Part, {.bIsPlaying = Desk->State().bIsPlaying});
+	}
+	else
+	{
+		Desk->PlayScore(Part);
+	}
 
 	if (Conductor)
 	{
-		Conductor->PlayTrack(Track.Sound);
+		Conductor->PlayTrack(Landing.Track.Sound);
 	}
+
+	if (!Landing.Jump || !Landing.Jump->Start)
+	{
+		return;
+	}
+
+	BeginShow(*Landing.Jump->Start);
+
+	if (!Landing.Jump->Transport.bIsPlaying)
+	{
+		Desk->SetTransport({.bIsPlaying = false});
+	}
+}
+
+void APerihelionStage::TellNext(const bool bIsOver)
+{
+	const TOptional<FNextTrack> Next = bIsOver ? TOptional<FNextTrack>() : Tracks->Next();
+
+	if (Told ? Next == *Told : !Next)
+	{
+		return;
+	}
+
+	Told = Next ? MakeShared<FNextTrack>(*Next) : TSharedPtr<FNextTrack>();
+	TOptional<FFollowing> Following;
+	TOptional<FNextSound> NextSound;
+
+	if (Next)
+	{
+		Following = FFollowing{.PauseSeconds = Next->PauseSeconds};
+	}
+
+	if (Next && Next->Track)
+	{
+		Following->Part = PartOf(*Next->Track, true);
+		NextSound = FNextSound{.Sound = Next->Track->Sound, .PauseSeconds = Next->PauseSeconds};
+	}
+
+	Desk->FollowWith(MoveTemp(Following));
+
+	if (Conductor)
+	{
+		Conductor->PlayNext(MoveTemp(NextSound));
+	}
+}
+
+void APerihelionStage::FollowTurn(const uint32 TurnsBefore)
+{
+	if (Desk->Turns() == TurnsBefore)
+	{
+		return;
+	}
+
+	Tracks->Turn();
+	Told.Reset();
+
+	if (Conductor)
+	{
+		Conductor->Turn();
+	}
+
+	TellNext(false);
 }
 
 void APerihelionStage::Release(const FPerihelionRelease& Command)
@@ -662,7 +795,17 @@ void APerihelionStage::SetView(const FPerihelionViewCommand& Command)
 
 void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 {
-	Desk->NextAct();
+	const TOptional<int32> After = Tracks->PlaceAfter();
+
+	if (!After || Desk->HasActAfter())
+	{
+		Desk->NextAct();
+		return;
+	}
+
+	// A track that follows another begins with its sound, and the first of the show with its score.
+	const double First = *After > 0 ? Tracks->StartsAt(*After) : 0.0;
+	Tracks->Jump({.TrackIndex = *After, .Seconds = First + FDesk::NextActEntrySeconds, .bIsPlaying = Desk->Now().IsOver() || Desk->State().bIsPlaying});
 }
 
 FPerihelionStageState APerihelionStage::GetState() const
@@ -672,7 +815,11 @@ FPerihelionStageState APerihelionStage::GetState() const
 
 FPerihelionStageState APerihelionStage::Reported(FPerihelionStageState State) const
 {
-	State.Track = Tracks->State();
+	State.Show = Tracks->State();
+	State.Track = Tracks->TrackState();
+	const bool bIsOfMany = Tracks->Num() > 1;
+	State.ShowSeconds = bIsOfMany ? Tracks->ShowSeconds(Desk->Now()) : State.Seconds;
+	State.ShowLengthSeconds = bIsOfMany ? Tracks->ShowLengthSeconds() : State.LengthSeconds;
 	State.HeadsWithoutImage = FrameLight->HeadsWithoutImage();
 
 	return State;

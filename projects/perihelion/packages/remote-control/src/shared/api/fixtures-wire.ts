@@ -5,7 +5,7 @@ import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { wireSelection } from '#src/shared/api/selection-wire.ts';
 import { ANGLE, ANIMATION_SPEED, BEAM, BLADE, COLOUR_WHEEL, FOCUS, FRAMING, GOBO_SPEED, GOBO_WHEEL_SPEED, LEVEL, PAN, PRISM_SPEED, STATIC_GOBO, STROBE_RATE, TILT } from '#src/shared/model/channel-measures.ts';
 import { FixtureGroup } from '#src/shared/model/fixture-groups.ts';
-import { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMode } from '#src/shared/model/fixture-parameters.ts';
+import { bladesOf, FixtureParameters, FramingBlade, Prism, ShutterMode } from '#src/shared/model/fixture-parameters.ts';
 import { FixtureEntry, FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
 import { RotatingGoboSlot } from '#src/shared/model/head-measures.ts';
 import { Selection } from '#src/shared/model/selection.ts';
@@ -54,7 +54,7 @@ const WireFixtureParameters = FixtureParameters.mapFields(
     cyan: Function.constant(wireNumbers(LEVEL)),
     dimmer: Function.constant(wireNumbers(LEVEL)),
     focusDistance: Function.constant(wireNumbers(FOCUS)),
-    framing: Function.constant(Schema.optionalKey(Schema.Array(WireFramingBlade).check(Schema.isMaxLength(FRAMING_BLADE_COUNT)))),
+    framing: Function.constant(Schema.optionalKey(bladesOf(WireFramingBlade))),
     framingRotation: Function.constant(wireNumbers(FRAMING)),
     heavyFrost: Function.constant(wireNumbers(LEVEL)),
     iris: Function.constant(wireNumbers(LEVEL)),

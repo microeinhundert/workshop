@@ -128,6 +128,30 @@ void FSoundClipSpec::Define()
 			TestTrue(TEXT("A sound longer than what is asked for"), Read(Wav(Tone(LongestSeconds + 0.1, 8000), 1, 8000)).HasError());
 		});
 
+		It(TEXT("says how long it is from its first bytes, as soon as enough of them have come"), [this]() {
+			const TArray<uint8> Whole = Wav(Tone(0.5, VoiceRate), 1, VoiceRate);
+			TOptional<TValueOrError<SoundClips::FWavHead, FString>> Head;
+			int32 Needed = 0;
+
+			while (!Head && Needed < Whole.Num())
+			{
+				Head = SoundClips::WavHeadOf(MakeArrayView(Whole).Left(++Needed), LongestSeconds);
+			}
+
+			TestEqual(TEXT("The bytes it takes: those before the first sample"), Needed, 44);
+
+			if (TestTrue(TEXT("It is read"), Head && Head->HasValue()))
+			{
+				TestEqual(TEXT("Its length, seconds"), Head->GetValue().Seconds(), 0.5, 1e-9);
+			}
+
+			const TArray<uint8> Page = {'<', 'h', 't', 'm', 'l', '>', '<', 'b', 'o', 'd', 'y', '>'};
+			const TOptional<TValueOrError<SoundClips::FWavHead, FString>> None = SoundClips::WavHeadOf(Page, LongestSeconds);
+			TestTrue(TEXT("A page is refused by its first bytes"), None && None->HasError());
+			const TOptional<TValueOrError<SoundClips::FWavHead, FString>> Long = SoundClips::WavHeadOf(Wav(Tone(LongestSeconds + 0.1, 8000), 1, 8000), LongestSeconds);
+			TestTrue(TEXT("So is a sound that is too long"), Long && Long->HasError());
+		});
+
 		It(TEXT("holds the left and the right of a file of two channels"), [this]() {
 			const TValueOrError<FSoundClip, FString> Clip = Read(Wav({16384, -16384, 8192, -8192}, 2, VoiceRate));
 
@@ -311,16 +335,6 @@ void FSoundClipSpec::Define()
 		TestEqual(TEXT("Over it"), static_cast<int32>(SoundClips::SampleOf(1.2f)), 32767);
 		TestEqual(TEXT("Under it"), static_cast<int32>(SoundClips::SampleOf(-1.2f)), -32768);
 		TestEqual(TEXT("A quarter"), static_cast<int32>(SoundClips::SampleOf(0.25f)), 8192);
-	});
-
-	It(TEXT("fades its last hundredth of a second out to nothing, and leaves the rest"), [this]() {
-		FSoundClip Clip{.Channels = ESoundChannels::Stereo, .SampleRate = 48000};
-		Clip.Samples.Init(16384, 2 * 4800);
-		SoundClips::FadeOut(Clip);
-
-		TestEqual(TEXT("Its last frame before the fade"), static_cast<int32>(Clip.Samples[2 * 4319]), 16384);
-		TestEqual(TEXT("Half through the fade"), Clip.Samples[2 * 4560] / 16384.0, 0.5, 0.01);
-		TestEqual(TEXT("Its last sample"), static_cast<int32>(Clip.Samples.Last()), 0);
 	});
 }
 

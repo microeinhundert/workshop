@@ -26,6 +26,10 @@ namespace Perihelion
 	 * A track is heard at its own speed alone, so a show that plays faster or slower is silent. Where the
 	 * show is over with its track, nothing cuts what still rings in the hall.
 	 *
+	 * The next track of a show is laid into the run that plays as soon as it is there, its first sample
+	 * right behind the last of the one before or behind the pause that was asked for. The clock runs on
+	 * over the change, so the show's first beat then stands elsewhere on it for each track.
+	 *
 	 * The opening's voice goes with the show it was announced for (`FOpeningVoice`): its parts are laid over the cues
 	 * as they come, and any jump of the desk that is not that show's start ends it, with the rest of the sound.
 	 */
@@ -75,6 +79,19 @@ namespace Perihelion
 		void PlayTrack(FTrackSound InTrack);
 
 		/**
+		 * Says which track is heard after the one that plays, in place of what was said before; none where
+		 * none comes, or it is not there yet. One that changes less than a quarter of a second before
+		 * it is heard may be heard for a moment all the same: it is being rendered by then.
+		 */
+		void PlayNext(TOptional<FNextSound> InNext);
+
+		/**
+		 * Has the next track be the one the desk plays, which has just gone over into
+		 * it (`FDesk::Turns`). The sound plays on, where the track was there in time.
+		 */
+		void Turn();
+
+		/**
 		 * Has the sound follow what the desk does, and answers how far the desk
 		 * is to move on in a frame that lasted some seconds of the world's.
 		 */
@@ -111,19 +128,39 @@ namespace Perihelion
 		void ChangeTrack(const FShowMoment& Moment);
 
 		/**
-		 * The cue of the track that is heard; none without one.
+		 * A moment the desk stands at, on the sound's clock, seconds.
 		 */
-		TArray<FSoundCue> TrackCue() const;
+		double OnSoundClock(const FShowMoment& Moment) const;
+
+		/**
+		 * When the track that plays starts on that clock, seconds, on a frame of its sound.
+		 */
+		double TrackStart() const;
+
+		/**
+		 * When the next one does, a frame after the last of this one or the pause later.
+		 */
+		double NextStart() const;
+
+		/**
+		 * The cue of the track that is heard, and of the next where it is laid into the run; none without one.
+		 */
+		TArray<FSoundCue> TrackCues() const;
+
+		/**
+		 * Lays the next track into the run that plays, if it is there and not yet begun.
+		 */
+		void LayNext();
+
+		/**
+		 * Has the run that plays go on with the cues it should have from here on.
+		 */
+		void LayAnew();
 
 		/**
 		 * Lays more of the opening's own over its cues.
 		 */
 		void LayOver(TConstArrayView<FSoundCue> Cues);
-
-		/**
-		 * Lays all that belongs over the opening's cues in place of what lay there: what was said, and the track.
-		 */
-		void LayAllOver();
 
 		/**
 		 * Lays what the voice has ready over the cues, and the answer once it may.
@@ -154,6 +191,32 @@ namespace Perihelion
 		 * The track that is to be heard, or is in the run that plays: that one, at the show's own speed.
 		 */
 		FTrackSound Sounding;
+
+		/**
+		 * The track that comes after it; none where none does, or it is not there yet.
+		 */
+		TOptional<FNextSound> Next;
+
+		/**
+		 * Whether that one is laid into the run that plays.
+		 */
+		bool bIsNextLaid = false;
+
+		/**
+		 * The track before, whose last samples may not be rendered yet as the light goes over; none once they are.
+		 */
+		TArray<FSoundCue> Ending;
+
+		/**
+		 * Whether the run that plays came out of the opening, whose cues lie in it.
+		 */
+		bool bIsWithOpening = false;
+
+		/**
+		 * Where the first beat of the track that plays stands on the sound's clock, seconds: where
+		 * the opening ends, as a run starts, and later for each track that came after in it.
+		 */
+		double Origin;
 
 		/**
 		 * What the voice said and what answered it, as it was laid over the opening's cues in this run.

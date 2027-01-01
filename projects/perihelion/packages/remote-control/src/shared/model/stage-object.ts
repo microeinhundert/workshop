@@ -22,6 +22,7 @@ export const COMMAND_PARAMETER = 'Command';
 export type StageFunction =
   | 'GetApi'
   | 'GetState'
+  | 'LoadShow'
   | 'LoadTrack'
   | 'NextAct'
   | 'Release'

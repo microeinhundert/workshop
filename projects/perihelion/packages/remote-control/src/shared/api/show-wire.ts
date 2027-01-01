@@ -3,7 +3,7 @@ import { Function, Schema, Struct } from 'effect';
 import { WireColour } from '#src/shared/api/colour-wire.ts';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { Level } from '#src/shared/model/desk-measures.ts';
-import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, ScoreSeconds, Seconds } from '#src/shared/model/show-measures.ts';
 import { AnswerCue, ConfettiPieces, CueFocus, CueState, EffectCue, EffectsState, JetMask, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
 /**
@@ -37,7 +37,7 @@ const WireClock = ShowClock.mapFields(
     phrase: Function.constant(deskOptional('Phrase', PhraseIndex)),
     phraseBeat: Function.constant(deskOptional('PhraseBeat', PhraseBeat)),
     pulse: Function.constant(deskOptional('Pulse', Level)),
-    seconds: Function.constant(deskOptional('Seconds', ShowSeconds)),
+    seconds: Function.constant(deskOptional('Seconds', ScoreSeconds)),
     tempo: Function.constant(deskOptional('Tempo', ClockTempo)),
   }),
 ).pipe(
@@ -140,7 +140,7 @@ const WireEffectCue = Schema.optionalKey(
       durationSeconds: Function.constant(deskOptional('DurationSeconds', Seconds)),
       elapsed: Function.constant(deskOptional('Elapsed', Seconds)),
       isRunning: Function.constant(deskOptional('bIsRunning', Schema.Boolean)),
-      startSeconds: Function.constant(deskOptional('StartSeconds', ShowSeconds)),
+      startSeconds: Function.constant(deskOptional('StartSeconds', ScoreSeconds)),
     }),
   ).pipe(
     Schema.encodeKeys({

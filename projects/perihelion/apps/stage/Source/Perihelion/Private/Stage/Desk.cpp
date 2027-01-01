@@ -13,11 +13,6 @@ namespace Perihelion
 	namespace
 	{
 		/**
-		 * How far into the next act a jump lands, seconds.
-		 */
-		constexpr double NextActEntrySeconds = 1.25;
-
-		/**
 		 * What a skip leaves of the opening, seconds: the last of the fire and the breath held before the hit.
 		 */
 		constexpr double SkippedSeconds = 0.9;
@@ -40,9 +35,9 @@ namespace Perihelion
 		 */
 		EPerihelionPhase PhaseOf(const FShowMoment& Moment)
 		{
-			if (Moment.IsOver())
+			if (Moment.IsDark())
 			{
-				return EPerihelionPhase::Over;
+				return Moment.IsPause() ? EPerihelionPhase::Pause : EPerihelionPhase::Over;
 			}
 
 			return Moment.IsOpening() ? EPerihelionPhase::Opening : EPerihelionPhase::Show;
@@ -63,8 +58,8 @@ namespace Perihelion
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
 	{
-		const FShowMoment Wanted = StartsOver(Command) ? FShowMoment() : Playback.MomentInShow({}, Command.Seconds.Get(Stands.Seconds));
-		const bool bIsElsewhere = Stands.IsOver() ? !Wanted.IsOver() : Stands.OpeningSeconds || Wanted.IsOver() || Wanted.Seconds != Stands.Seconds;
+		const FShowMoment Wanted = Playback.MomentInShow({}, StartsOver(Command) ? Playback.FirstSeconds() : Command.Seconds.Get(Stands.Seconds));
+		const bool bIsElsewhere = Stands.IsDark() ? !Wanted.IsDark() || Stands.IsPause() : Stands.OpeningSeconds || Wanted.IsDark() || Wanted.Seconds != Stands.Seconds;
 		const bool bIsJump = bIsElsewhere && (Command.Seconds || StartsOver(Command));
 		bIsFrozen = false;
 		bWaitsToPlay = false;
@@ -95,26 +90,32 @@ namespace Perihelion
 	void FDesk::StandAt(const FShowMoment& Moment)
 	{
 		// What fell in the dark after a show is not in the air of the next.
-		if (Stands.IsOver() && !Moment.IsOver())
+		if (Stands.IsDark() && !Moment.IsDark())
 		{
 			Confetti.Clear();
 		}
 
 		Stands = Moment;
+		Stands.bGoesOn = Stands.IsDark() && Following.IsSet();
 		Transport.bIsPlaying &= !Stands.IsOver();
 	}
 
 	void FDesk::PlayScore(TSharedRef<const IScoreSource> Score, const TOptional<double> ForSeconds)
 	{
+		PlayScore({.Score = MoveTemp(Score), .ForSeconds = ForSeconds});
+	}
+
+	void FDesk::PlayScore(const FShowPart& Part)
+	{
 		const double Before = BeatNow();
 		const FShowMoment Stood = Now();
 		// The score that plays already goes on in its round once its track is gone, so the light stays as it is.
-		const bool bGoesOn = !ForSeconds && Playback.IsOf(*Score);
-		Playback.Play(Score, ForSeconds);
+		const bool bGoesOn = !Part.ForSeconds && Playback.IsOf(*Part.Score);
+		Playback.Play(Part);
 
-		if (Stood.IsOver())
+		if (Stood.IsDark())
 		{
-			Programmer.PlayOver(MoveTemp(Score), Before, Before);
+			Programmer.PlayOver(Part.Score, Before, Before);
 			LookAheadAnew();
 			++Changes;
 
@@ -122,11 +123,11 @@ namespace Perihelion
 		}
 
 		StandAt(bGoesOn ? Playback.MomentAt(Stood, Stood.Position()) : Playback.Within(Stood));
-		Programmer.PlayOver(MoveTemp(Score), Before, BeatNow());
+		Programmer.PlayOver(Part.Score, Before, BeatNow());
 		Confetti.Clear();
 
 		// The sound knows no score: where the moment stays it plays on, under a changed one as in the opening.
-		if (!Stands.OpeningSeconds && (Stands.IsOver() || Stands.Seconds != Stood.Seconds))
+		if (!Stands.OpeningSeconds && (Stands.IsDark() || Stands.Seconds != Stood.Seconds))
 		{
 			++JumpCount;
 		}
@@ -134,6 +135,92 @@ namespace Perihelion
 		PreRoll();
 		LookAheadAnew();
 		++Changes;
+	}
+
+	void FDesk::PlayPart(const FShowPart& Part, const FPerihelionTransport& Command)
+	{
+		const double Before = BeatNow();
+		Playback.Play(Part);
+		bIsFrozen = false;
+		bWaitsToPlay = false;
+		Transport = {.bIsPlaying = Command.bIsPlaying, .Rate = Command.Rate.Get(Transport.Rate)};
+		StandAt(Playback.MomentInShow({}, Command.Seconds.Get(Playback.FirstSeconds())));
+		Programmer.PlayOver(Part.Score, Before, BeatNow());
+		Confetti.Clear();
+		JumpTo(Now());
+	}
+
+	void FDesk::FollowWith(TOptional<FFollowing> InFollowing)
+	{
+		Following = MoveTemp(InFollowing);
+
+		if (Stands.IsPause() && !Following)
+		{
+			StandAt(Now());
+			++Changes;
+		}
+	}
+
+	uint32 FDesk::Turns() const
+	{
+		return TurnCount;
+	}
+
+	bool FDesk::HasActAfter() const
+	{
+		return Playback.HasActAfter(Now());
+	}
+
+	FDesk::ECrossing FDesk::Cross(const FShowMoment& Before, const double Position)
+	{
+		if (!Following)
+		{
+			return ECrossing::None;
+		}
+
+		FShowMoment Dark = Before.IsDark() ? Before : Playback.AfterEnd(Playback.SinceSoundEnded(Before, Position));
+
+		if (Before.IsDark())
+		{
+			Dark.OverSeconds += Position - Before.Position();
+		}
+
+		// The light ends on a step of the desk, which may fall a little before the sound's last frame: it is dark from
+		// there on, and the time in the dark is counted from the sound all the same.
+		if (!Dark.IsDark() || (Dark.OverSeconds < -ShowSteps::RoundingSeconds && !Playback.MomentAt(Before, Position).IsDark()))
+		{
+			return ECrossing::None;
+		}
+
+		const double PastPause = Dark.OverSeconds - Following->PauseSeconds;
+
+		if (!Following->Part || PastPause < -ShowSteps::RoundingSeconds)
+		{
+			StandAt(Dark);
+
+			return ECrossing::Dark;
+		}
+
+		// One that the stage waited for in the dark is late already, and is played from its first moment all the same.
+		const bool bWasWaitedFor = Before.IsDark() && Before.OverSeconds > Following->PauseSeconds;
+		Turn(bWasWaitedFor ? 0.0 : FMath::Max(PastPause, 0.0));
+
+		return ECrossing::Turned;
+	}
+
+	void FDesk::Turn(const double Past)
+	{
+		const double Before = BeatNow();
+		const FShowPart Part = *Following->Part;
+		Following.Reset();
+		Playback.Play(Part);
+		// A fast show may move on by more in a frame than a short part lasts.
+		StandAt(Playback.MomentInShow({}, FMath::Min(Playback.FirstSeconds() + Past, Playback.LastStep())));
+		Programmer.PlayOver(Part.Score, Before, BeatNow());
+		Confetti.Clear();
+		++TurnCount;
+		PreRoll();
+		LookAheadAnew();
 	}
 
 	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FWallName> Name, FString Announcement)
@@ -477,6 +564,15 @@ namespace Perihelion
 		const FShowMoment Before = Now();
 		const double InOpening = Before.IsOpening() ? FMath::Min(World, Opening::LengthSeconds - Before.Position()) : 0.0;
 		const double Moved = InOpening + (World - InOpening) * Transport.Rate;
+		const ECrossing Crossing = Cross(Before, Before.Position() + Moved);
+
+		if (Crossing != ECrossing::None)
+		{
+			++Changes;
+
+			return Crossing == ECrossing::Turned ? 0.0 : Moved;
+		}
+
 		const FShowMoment After = Playback.MomentAt(Before, Before.Position() + Moved);
 		StandAt(After);
 		constexpr double NameSeconds = Opening::NameBeat * 60.0 / Opening::Tempo;
@@ -571,7 +667,7 @@ namespace Perihelion
 		State.Phase = PhaseOf(Moment);
 		State.OpeningSecondsLeft = bIsOpening ? Opening::LengthSeconds - Moment.Position() : 0.0;
 		// A track that was taken up in the dark after another is over with that one.
-		State.Seconds = Moment.IsOver() ? Playback.LengthSeconds() : Moment.Seconds;
+		State.Seconds = Moment.IsDark() ? Playback.LengthSeconds() : Moment.Seconds;
 		State.LengthSeconds = Playback.LengthSeconds();
 		State.bIsPlaying = Transport.bIsPlaying;
 		State.Rate = Transport.Rate;
@@ -606,7 +702,7 @@ namespace Perihelion
 
 	double FDesk::BeatNow() const
 	{
-		return ShowStateAt(Stands.IsOver() ? Stands : FShowMoment{.Seconds = Stands.Seconds}).Clock.Beat;
+		return ShowStateAt(Stands.IsDark() ? Stands : FShowMoment{.Seconds = Stands.Seconds}).Clock.Beat;
 	}
 
 	FShowMoment FDesk::Now() const
@@ -630,7 +726,8 @@ namespace Perihelion
 	{
 		const FShowMoment Moment = Now();
 
-		return IsShowMoving() ? Playback.MomentAt(Moment, MomentOf(ShowSteps::Nearest(Moment.Position() - SinceStep))) : Moment;
+		// In the dark of a pause no head still shines from a step before it.
+		return IsShowMoving() && !Moment.IsDark() ? Playback.MomentAt(Moment, MomentOf(ShowSteps::Nearest(Moment.Position() - SinceStep))) : Moment;
 	}
 
 	FShowState FDesk::ShowStateAt(const FShowMoment& Moment) const
@@ -826,7 +923,10 @@ namespace Perihelion
 		const FShowMoment Moment = Now();
 		const double Position = Moment.Position();
 		const int32 Last = FMath::FloorToInt32(Position * MechanicsStepsASecond);
-		const int32 First = Last - FMath::RoundToInt32(PreRollSeconds * MechanicsStepsASecond);
+		const int32 Earliest = Last - FMath::RoundToInt32(PreRollSeconds * MechanicsStepsASecond);
+		// A part that follows another has nothing before its first moment: its heads
+		// rest there, and the desk goes over into it in no more time than a step takes.
+		const int32 First = Playback.FollowsOn() ? FMath::Max(Earliest, FMath::FloorToInt32(Playback.FirstSeconds() * MechanicsStepsASecond)) : Earliest;
 
 		// The programmer's flashes run on across the jump, and the limit on flicker goes on counting: a jump lifts
 		// neither. Frozen, the lights are those of the run-up alone, so a moment always looks the same.
@@ -851,7 +951,7 @@ namespace Perihelion
 		ParallelFor(Run.Num(), [this, &Run, &Moment, First](const int32 Step) {
 			const double Clock = MomentOf(First + Step);
 			// Nothing leads up to the end: the stage stands dark there, and no head still shines from a step before it.
-			Run[Step] = AskedAt(Moment.IsOver() ? Moment : Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
+			Run[Step] = AskedAt(Moment.IsDark() ? Moment : Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
 		});
 		Programmer.RunUpTo({});
 

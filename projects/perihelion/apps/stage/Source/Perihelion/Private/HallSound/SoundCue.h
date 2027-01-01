@@ -25,6 +25,12 @@ namespace Perihelion
 		 * How loud it is, a multiple of the clip's own level.
 		 */
 		float Gain = 1.0f;
+
+		/**
+		 * Whether its last `FSoundTimeline::FadeSeconds` fade out, so that a clip that ends
+		 * loud does not click. One that another is joined to without a gap plays to its last frame.
+		 */
+		bool bDoesFadeOut = false;
 	};
 
 	/**

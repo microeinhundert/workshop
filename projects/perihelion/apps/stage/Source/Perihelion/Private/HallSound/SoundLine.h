@@ -73,6 +73,12 @@ namespace Perihelion
 	struct FSoundLine
 	{
 		/**
+		 * How many orders `Orders` keeps: each of its places holds the sheet of the
+		 * order that was last written there until another is (`LetGoOfOldOrders`).
+		 */
+		static constexpr int32 OrderPlaces = 3;
+
+		/**
 		 * The latest order, which the game thread writes and the rendering thread reads.
 		 */
 		TTripleBuffer<FSoundOrder> Orders;

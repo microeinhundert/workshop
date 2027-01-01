@@ -23,7 +23,7 @@ const GUARD = 'CommandRanges.cpp';
  * The files the check reads constants from, as a failure lists them where it finds a name in none.
  */
 const CONSTANT_FILES =
-  'Opening.h, WallNames.h, SvgLimits.h, ScreenDrawings.h, Score.h, ScoreLimits.h, Backdrop.h, ShowFrame.h, Flash.h, PerihelionStage.h, LaserBeams.h, ScreenLimits.h, ScreenPanels.h, Names.h, SpreadLimits.h, ColorPresets.h, ScreenPresets.h, LaserPersonality.h, CommandRanges.cpp, FixturePersonality.h';
+  'Opening.h, WallNames.h, SvgLimits.h, ScreenDrawings.h, Score.h, ScoreLimits.h, ShowLimits.h, Backdrop.h, ShowFrame.h, Flash.h, PerihelionStage.h, LaserBeams.h, ScreenLimits.h, ScreenPanels.h, Names.h, SpreadLimits.h, ColorPresets.h, ScreenPresets.h, LaserPersonality.h, CommandRanges.cpp, FixturePersonality.h';
 
 /**
  * Changes of the guard's ranges and the constants they name that the check cannot

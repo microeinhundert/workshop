@@ -10,8 +10,9 @@ import { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { StoredDrawing } from '#src/shared/model/screen-drawing.ts';
 import { ScreenPreset } from '#src/shared/model/screen-preset.ts';
 import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
-import { ActIndex, Beat, Rate, Seconds, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
+import { ActIndex, Beat, Rate, ScoreSeconds, Seconds, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
 import { OpeningSeconds, ShowPhase } from '#src/shared/model/show-start.ts';
+import { ShowState } from '#src/shared/model/show-state.ts';
 import { StageView } from '#src/shared/model/stage-view.ts';
 import { TrackState } from '#src/shared/model/track-state.ts';
 import { PitchDegrees, ViewZoom } from '#src/shared/model/view-command.ts';
@@ -27,13 +28,13 @@ export const FlashCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('FlashC
 export const HeadCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('HeadCount'));
 
 /**
- * What the stage reports of itself (`state`, and each push of `stateChanges`): whether the Show plays, its
- * Opening, and how long that still does, or nothing any more; the transport's moment, whether it plays, at what
- * rate and how long; the Track it plays to; the tempo, beat and Act the Looks stand on; the View with its added
- * turn, tilt and zoom; where the values come from, overall and per channel; the colour and screen presets and the
- * drawings; what is programmed on the LED panels and whether their light is held back; how many heads go without
- * the image they were asked for; the limit on flicker, how many flashes it has left out and whether it will leave
- * out more; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
+ * What the stage reports of itself (`state`, and each push of `stateChanges`): whether the Show plays, its Opening, and
+ * how long that still does, or nothing; the transport's moment in the Track and in the whole Show, whether it plays, at
+ * what rate and how long; the Tracks the Show plays to and the one that plays; the tempo, beat and Act the Looks stand
+ * on; the View with its added turn, tilt and zoom; where the values come from, overall and per channel; the colour and
+ * screen presets and the drawings; what is programmed on the LED panels and whether their light is held back; how many
+ * heads go without the image they were asked for; the limit on flicker, how many flashes it has left out and whether it
+ * will leave out more; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -76,7 +77,7 @@ export const StageState = Schema.Struct({
     description: '`Programmer` while the Programmer holds any value of any laser projector.',
   }),
   lengthSeconds: Seconds.annotate({
-    description: 'How long what plays lasts, seconds: the loaded Track, or the 90 seconds of the built-in Show without one.',
+    description: 'How long what plays lasts, seconds: the Track that plays, or the 90 seconds of the built-in Show without one.',
   }),
   mostFlashesASecond: FlashCount.annotate({
     description: 'The most flashes of the room the Stage plays in any second, whatever it is asked for. No command changes it.',
@@ -88,7 +89,7 @@ export const StageState = Schema.Struct({
     description: 'How long the Opening still plays until the Show’s first beat, seconds. 0 in the Show and once it is over.',
   }),
   phase: ShowPhase.annotate({
-    description: 'What the Stage plays: the Show, the Opening before it, or nothing once a Show has ended with its Track.',
+    description: 'What the Stage plays: the Show, the Opening before it, nothing in a pause between two Tracks, or nothing once the Show has ended with its last Track.',
   }),
   pitch: PitchDegrees.annotate({
     description: 'The tilt added to the View, degrees.',
@@ -111,8 +112,17 @@ export const StageState = Schema.Struct({
   screensSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds what any LED panel shows.',
   }),
-  seconds: ShowSeconds.annotate({
-    description: 'The transport’s moment, seconds from the start of the Show, which is the start of the loaded Track. 0 all through the Opening, and the Show’s length once it is over.',
+  seconds: ScoreSeconds.annotate({
+    description: 'The transport’s moment, seconds from the start of the Track that plays, or of the built-in Show without one. 0 all through the Opening, and the Track’s length in the pause after it and once the Show is over.',
+  }),
+  show: ShowState.annotate({
+    description: 'The Tracks the Show plays to, which of them plays and which comes next.',
+  }),
+  showLengthSeconds: ShowSeconds.annotate({
+    description: 'How long the whole Show lasts, seconds: its Tracks and the pauses between them. The same as `lengthSeconds` where it has one Track or none.',
+  }),
+  showSeconds: ShowSeconds.annotate({
+    description: 'The transport’s moment in the whole Show, seconds from the start of its first Track, pauses counted. The same as `seconds` where it has one Track or none.',
   }),
   showSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds any value of the Show’s state.',
@@ -124,7 +134,7 @@ export const StageState = Schema.Struct({
     description: 'Beats per minute: the programmed clock’s where one is programmed, otherwise the Score’s 128 times the rate.',
   }),
   track: TrackState.annotate({
-    description: 'The Track the Show plays to, the one being fetched and the one that could not be loaded.',
+    description: 'The Track that plays, the one being fetched in its place and the one that could not be loaded.',
   }),
   trussesSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds any value of any Rail or Flown batten.',

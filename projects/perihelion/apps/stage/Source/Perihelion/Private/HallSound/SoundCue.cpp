@@ -23,7 +23,7 @@ namespace Perihelion
 		{
 			const TSharedRef<const FSoundClip>* const Known = AtRate.Find(&Cue.Clip.Get());
 			const TSharedRef<const FSoundClip> Clip = Known ? *Known : AtRate.Add(&Cue.Clip.Get(), SoundClips::AtRate(Cue.Clip, Rate));
-			Laid.Add({.Clip = Clip, .Seconds = Cue.Seconds, .Gain = Cue.Gain});
+			Laid.Add({.Clip = Clip, .Seconds = Cue.Seconds, .Gain = Cue.Gain, .bDoesFadeOut = Cue.bDoesFadeOut});
 		}
 	}
 

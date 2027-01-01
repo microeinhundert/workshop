@@ -5,8 +5,9 @@ import { Schema } from 'effect';
 import { MusicId, ScoreId, TrackId } from '#src/shared/model/track-ids.ts';
 
 /**
- * Which Track the stage has loaded with which Score, what it is fetching and why the last load failed. Each field is
- * left out where there is none: a stage that plays its built-in Show and was never asked for a Track reports none.
+ * Which Track the stage plays with which Score, what it is fetching in its place
+ * and why the last load failed. Each field is left out where there is none: a
+ * stage that plays its built-in Show and was never asked for a Track reports none.
  */
 export const TrackState = Schema.Struct({
   failed: TrackId.annotate({
@@ -25,7 +26,7 @@ export const TrackState = Schema.Struct({
     description: 'The Score that is being fetched and made ready with it.',
   }).pipe(Schema.optionalKey),
   loaded: TrackId.annotate({
-    description: 'The Track the Show plays to.',
+    description: 'The Track that plays, or that the pause comes after.',
   }).pipe(Schema.optionalKey),
   music: MusicId.annotate({
     description: 'The music that was named with the loaded Track.',
