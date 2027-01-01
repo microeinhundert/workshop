@@ -5,20 +5,21 @@
 namespace Perihelion
 {
 	/**
-	 * How long after one picture the next is done, from the last few that were. It follows a change of the
-	 * pace after two pictures, and a single one that was held up, as by a shader that is compiled, not at all.
+	 * How long after one picture the next is done, from the last few that were. It follows a change of
+	 * the pace after two pictures, and a single hold-up, as by a shader that is compiled, not at all.
 	 */
 	class FPicturePace
 	{
 	public:
 		/**
-		 * The longest step that is believed, seconds: one that took longer was held up by something else.
+		 * The longest step that is believed, seconds. The light goes ahead by several of them, so a
+		 * longer one, which something else held up, would have the show skip what it then waits for.
 		 */
-		static constexpr double LongestSeconds = 0.5;
+		static constexpr double LongestSeconds = 0.25;
 
 		/**
-		 * Takes the pictures that were found done at a moment of a clock, seconds, one or more. Where
-		 * they are several, each counts as having taken an equal share of the time since the last.
+		 * Takes the pictures that were found done at a moment of a clock, seconds, one or more. Several
+		 * are one step, of each one's equal share of the time since the last, for one thing held them up.
 		 */
 		void Take(double At, int32 Pictures);
 

@@ -6,13 +6,7 @@ namespace Perihelion
 	{
 		if (LastAt)
 		{
-			const double Step = FMath::Min((At - *LastAt) / Pictures, LongestSeconds);
-
-			for (int32 Picture = 0; Picture < FMath::Min(Pictures, Steps); ++Picture)
-			{
-				Last.Add(Step);
-			}
-
+			Last.Add(FMath::Min((At - *LastAt) / Pictures, LongestSeconds));
 			Last.RemoveAt(0, FMath::Max(Last.Num() - Steps, 0));
 		}
 

@@ -50,11 +50,23 @@ void FPicturePaceSpec::Define()
 	It(TEXT("shares the time out among pictures that were found done at once"), [this]() {
 		FPicturePace Pace;
 		Pace.Take(1.0, 1);
-		Pace.Take(1.24, 4);
+		Pace.Take(1.12, 2);
+		Pace.Take(1.24, 2);
+		Pace.Take(1.42, 3);
 		TestEqual(TEXT("Seconds"), Pace.Seconds(), 0.06, 1e-9);
+	});
 
-		Pace.Take(1.3, 1);
-		TestEqual(TEXT("After one more, seconds"), Pace.Seconds(), 0.06, 1e-9);
+	It(TEXT("is not moved by several pictures that one thing held up"), [this]() {
+		FPicturePace Pace;
+		Pace.Take(1.0, 1);
+		Pace.Take(1.06, 1);
+		Pace.Take(1.12, 1);
+		Pace.Take(1.18, 1);
+		Pace.Take(1.58, 2);
+		TestEqual(TEXT("Right after them, seconds"), Pace.Seconds(), 0.06, 1e-9);
+
+		Pace.Take(1.64, 1);
+		TestEqual(TEXT("One picture later, seconds"), Pace.Seconds(), 0.06, 1e-9);
 	});
 
 	It(TEXT("believes no step longer than any picture takes"), [this]() {
