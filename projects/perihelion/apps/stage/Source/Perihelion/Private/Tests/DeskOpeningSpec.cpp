@@ -675,7 +675,9 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			Field.Parameters.Mode = EPerihelionStrobeMode::Flash;
 			Field.Parameters.Rate = 2.5;
 
-			// The heads and the pixel lines stay dark, so the screens and the field are all that strikes.
+			// The heads, the pixel lines and the flames stay dark, so the screens and the field are all that strikes.
+			FPerihelionShowParameters Unfired;
+			Unfired.Effects.FlameLevel = 0.0;
 			FPerihelionFixtures Dark;
 
 			for (int32 Id = 0; Id < FixtureCount; ++Id)
@@ -697,6 +699,7 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			for (const bool bHasOpening : {false, true})
 			{
 				FDesk Desk;
+				Desk.SetShow(Unfired);
 				Desk.SetFixtures(Dark);
 				Desk.SetPixelLines(Unlit);
 				Desk.StartShow(bHasOpening ? FShowMoment{.OpeningSeconds = Opening::LengthSeconds - BeforeHit} : FShowMoment{});

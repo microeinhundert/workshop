@@ -63,6 +63,12 @@ namespace Perihelion::EffectCues
 	double FlameLevelOf(const FEffectsState& Effects)
 	{
 		const double Elapsed = Effects.Flames.Elapsed;
+
+		if (Effects.KeptFlameLevel)
+		{
+			return Elapsed >= 0.0 && Elapsed < Effects.Flames.ValveSeconds ? *Effects.KeptFlameLevel : 0.0;
+		}
+
 		const double Longer = Effects.Flames.ValveSeconds - FlameShotSeconds;
 
 		return Envelope::Fade(Elapsed, 0.0, FlameRiseSeconds) * (1.0 - Envelope::Fade(Elapsed, FlameFadeStartSeconds + Longer, FlameFadeEndSeconds + Longer));

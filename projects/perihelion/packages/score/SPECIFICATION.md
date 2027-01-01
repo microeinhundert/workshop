@@ -104,7 +104,9 @@ A reaction scales the light of a Clip by `r`: `Dimmer` for heads, `Level` for la
 
 - **picture-order**: On a panel, a later entry covers an earlier one, and a Clip covers what is below. `r` scales a picture over black.
 - **picture-crossing**: A picture comes in by its `Crossing`, whose progress is `(b - S) / FadeInBeats`, or 1 without a fade in, over `from`. It goes out as a fade, in linear light. On a panel that only the Clip before covers, that Clip's picture goes out as a fade over `FadeInBeats`.
-- **effect-span**: The devices of an effect run from `S` to `E`.
+- **effect-span**: The devices of an effect fire at `S` and stop at `E`. What they let out by then burns, flies and hangs on in its own time. The confetti cannons empty at `S`, however long the Clip lasts.
+- **effect-level**: The fireballs rise with the burst and die after `E`. A `FlameLevel` is the share of their full light they give in between; without one it is 1.
+- **jets-apart**: A jet that a Clip leaves out of its `JetMask` stays as the last Clip left it that had it.
 - **key-light**: Two of the Flown heads carry the performer's Key light. A Clip counts them in its places but does not change them.
 
 ## What a player keeps and leaves

@@ -43,8 +43,6 @@ namespace Perihelion
 		Mirrors::LayOver(Held, Colors, *Reading.Palette, Strobe);
 		Strobe.Intensity *= Held.Intensity ? Reading.Gain : 1.0;
 		Strobe.Plates *= Held.Plates ? Reading.Gain : 1.0;
-		// The beats a flash crosses the field in are those of whoever spreads it.
-		Strobe.BeatSeconds = Held.SpreadAlong || Held.SpreadAcross ? Reading.BeatSeconds : Strobe.BeatSeconds;
 		// The flashes are those of whoever gives the mode, as in a command (**clip-clock**).
 		Strobe.SinceStart = Held.Mode ? Reading.SinceStart : Strobe.SinceStart;
 	}

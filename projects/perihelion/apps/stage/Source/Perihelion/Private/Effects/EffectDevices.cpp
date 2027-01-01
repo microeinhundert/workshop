@@ -2,6 +2,7 @@
 
 #include "Algo/AnyOf.h"
 
+#include "SmokeMachines.h"
 #include "SmokePlume.h"
 
 namespace Perihelion::EffectDevices
@@ -90,6 +91,15 @@ namespace Perihelion::EffectDevices
 		double HeatWatts(const double HeightMetres)
 		{
 			return 1000.0 * FMath::Pow((HeightMetres + 1.02 * FlameUnit.NozzleDiameterMetres) / 0.235, 2.5);
+		}
+
+		/**
+		 * The height a flame stands at that releases so much heat, metres: `HeatWatts` the
+		 * other way round, and 0 for so little that no flame stands clear of the nozzle.
+		 */
+		double HeightOf(const double Watts)
+		{
+			return FMath::Max(0.235 * FMath::Pow(Watts / 1000.0, 0.4) - 1.02 * FlameUnit.NozzleDiameterMetres, 0.0);
 		}
 
 		/**
@@ -296,9 +306,9 @@ namespace Perihelion::EffectDevices
 		const double Since = Shot.SinceFiredSeconds;
 		const double Rise = Ease(FMath::Min(Since, Burn) / FlameUnit.RiseSeconds);
 		const double Level = Since <= Burn ? Rise : Rise * (1.0 - Ease((Since - Burn) / FlameUnit.DieSeconds));
-		const double FullHeight = Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres;
+		const double FullHeight = FlameHeightOf(Unit);
 
-		if (Level <= 0.0)
+		if (Level <= 0.0 || FullHeight <= 0.0)
 		{
 			return {};
 		}
@@ -327,6 +337,13 @@ namespace Perihelion::EffectDevices
 			.MiddleMetres = Burning > 0.0 ? Heights / Burning : 0.0,
 			.LuminousFlux = Level * FlameUnit.RadiantFraction * HeatWatts(FullHeight) * SootEfficacy(),
 		};
+	}
+
+	double FlameHeightOf(const FFlameUnitState& Unit)
+	{
+		const double Highest = Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres;
+
+		return Unit.Level < 1.0 ? HeightOf(FMath::Max(Unit.Level, 0.0) * HeatWatts(Highest)) : Highest;
 	}
 
 	double FuelGramsPerSecond(const double HeightMetres)
@@ -478,6 +495,16 @@ namespace Perihelion::EffectDevices
 		return BurnSeconds(Shot) + FMath::Max(FlameUnit.DieSeconds, FlameUnit.ShimmerSeconds * 1.15);
 	}
 
+	double FlameLightAt(const FFlameUnitState& Unit)
+	{
+		return Unit.Level * FlameAt(Unit).Level;
+	}
+
+	double FlameRisesFor(const FFlameUnitState& Unit)
+	{
+		return FMath::Max(FMath::Min(BurnSeconds(Unit.Shot), FlameUnit.RiseSeconds) - Unit.Shot.SinceFiredSeconds, 0.0);
+	}
+
 	double SparksVisibleSeconds(const FDeviceShot& Shot)
 	{
 		return Shot.DurationSeconds + SparkMachine.GlowSeconds;
@@ -523,7 +550,7 @@ namespace Perihelion::EffectDevices
 			case EEffect::Flames:
 				for (FFlameUnitState& Unit : Devices.FlameUnits)
 				{
-					Unit = FFlameUnitState{.bIsArmed = Cues.Flames.bIsRunning, .Shot = ShotOf(Cues.Flames)};
+					Unit = FFlameUnitState{.bIsArmed = Cues.Flames.bIsRunning, .Shot = ShotOf(Cues.Flames), .Level = Cues.KeptFlameLevel.Get(1.0)};
 				}
 
 				break;
@@ -573,6 +600,54 @@ namespace Perihelion::EffectDevices
 		}
 
 		return Devices;
+	}
+
+	TOptional<double> LongestShotSeconds(const EEffect Effect)
+	{
+		switch (Effect)
+		{
+			case EEffect::Flames:
+				return FlameUnit.LongestShotSeconds;
+
+			case EEffect::Sparks:
+				return SparkMachine.BagGrams / SparkMachine.FeedGramsPerSecond;
+
+			case EEffect::Jets:
+				return Co2Jet.CylinderKilograms / Co2Jet.LiquidKilogramsPerSecond;
+
+			case EEffect::SmokeColumns:
+				return SmokeMachines::PersonalityOf(SmokeMachines::EKind::VerticalFogger).LongestBurstSeconds;
+
+			case EEffect::SmokeBed:
+				return FMath::Min(SmokeMachines::PersonalityOf(SmokeMachines::EKind::FanGenerator).LongestBurstSeconds, SmokeMachines::PersonalityOf(SmokeMachines::EKind::FogMachine).LongestBurstSeconds);
+
+			case EEffect::Confetti:
+			case EEffect::Count:
+				break;
+		}
+
+		return {};
+	}
+
+	double RecoverySecondsOf(const EEffect Effect)
+	{
+		switch (Effect)
+		{
+			case EEffect::SmokeColumns:
+				return SmokeMachines::PersonalityOf(SmokeMachines::EKind::VerticalFogger).RecoverySeconds;
+
+			case EEffect::SmokeBed:
+				return FMath::Max(SmokeMachines::PersonalityOf(SmokeMachines::EKind::FanGenerator).RecoverySeconds, SmokeMachines::PersonalityOf(SmokeMachines::EKind::FogMachine).RecoverySeconds);
+
+			case EEffect::Flames:
+			case EEffect::Sparks:
+			case EEffect::Jets:
+			case EEffect::Confetti:
+			case EEffect::Count:
+				break;
+		}
+
+		return 0.0;
 	}
 
 	FString SystemPath(const FStringView Name)

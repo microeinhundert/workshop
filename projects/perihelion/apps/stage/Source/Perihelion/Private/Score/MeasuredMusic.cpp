@@ -38,11 +38,6 @@ namespace Perihelion
 		return From.Seconds + (Beat - From.Beat) * BeatSecondsFrom(Anchor);
 	}
 
-	double FMeasuredMusic::BeatSecondsAt(const double Beat) const
-	{
-		return BeatSecondsFrom(AnchorAt(Beat));
-	}
-
 	TArray<FTempoChange> FMeasuredMusic::Tempos() const
 	{
 		TArray<FTempoChange> Changes;

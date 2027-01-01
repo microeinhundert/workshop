@@ -16,7 +16,6 @@ namespace Perihelion
 		return {
 			.Clock = ClockOf(Clip.Timing, Beat),
 			.SinceStart = Music->TrackSecondsAt(Beat) - Music->TrackSecondsAt(Clip.Timing.StartBeat - Clip.Timing.OffsetBeats),
-			.BeatSeconds = Music->BeatSecondsAt(Beat),
 			.Gain = GainOf(Clip.Timing, Beat),
 			// An act has whole beats, so the last whole one before
 			// its end lies in the act that plays just before that.
@@ -51,11 +50,17 @@ namespace Perihelion
 
 	FPhaserClock FClipMusic::ClockOf(const FClipTiming& Clip, const double Beat) const
 	{
-		const FStepReaction* const Step = Clip.Reaction.TryGet<FStepReaction>();
+		const double Began = Clip.StartBeat - Clip.OffsetBeats;
+		FPhaserClock Clock{.Beat = Beat - Began};
 
-		return {
-			.Beat = Beat - Clip.StartBeat + Clip.OffsetBeats,
-			.Steps = Step ? Music->StepsAt(Step->Onset, Clip.StartBeat - Clip.OffsetBeats, Beat) : TOptional<int32>(),
-		};
+		if (const FStepReaction* const Step = Clip.Reaction.TryGet<FStepReaction>())
+		{
+			Clock.Steps = Music->StepsAt(Step->Onset, Began, Beat);
+			Clock.StepsAt = [&Measured = *Music, Onset = Step->Onset, Began](const double On) {
+				return Measured.StepsAt(Onset, Began, Began + On);
+			};
+		}
+
+		return Clock;
 	}
 }

@@ -10,6 +10,7 @@
 #include "Score/KeyLight.h"
 #include "Score/LoadedScore.h"
 #include "Stage/Desk.h"
+#include "Stage/FlashCount.h"
 #include "StrobeField.h"
 #include "Tests/MostWithin.h"
 #include "Tests/ScoreExamples.h"
@@ -66,13 +67,15 @@ namespace
 	};
 
 	/**
-	 * A frame with the clocks of its Strobes and Pixel lines at 0, which a command and a Clip start at other moments.
+	 * A frame with the clocks of its Strobes and Pixel lines at 0, which a command and a Clip start
+	 * at other moments, and so with no time to a beat that a flash is spread over from there.
 	 */
 	FShowFrame WithoutClocks(FShowFrame Frame)
 	{
 		for (FStrobeState& Strobe : Frame.Strobes)
 		{
 			Strobe.SinceStart = 0.0;
+			Strobe.BeatSeconds = 0.0;
 		}
 
 		for (FPixelTubeState& Tube : Frame.PixelTubes)
@@ -175,15 +178,16 @@ namespace
 	}
 
 	/**
-	 * When a room flashes that plays a Score from its start to
-	 * its end, seconds: its light comes up past half a system's.
+	 * When a room flashes that plays a Score from its start to its end, seconds: its light comes
+	 * up by what the limit counts as a flash, after it went down by as much (`FFlashCount::Swing`).
 	 */
 	TArray<double> FlashesOf(FDesk& Desk, const double LengthSeconds)
 	{
-		constexpr double Level = 0.5;
 		TArray<double> Flashes;
 		Desk.SetTransport({.Seconds = 0.0, .bIsPlaying = true});
-		double Before = RoomLightOf(Desk.Frame());
+		// The least light since it came down, or the most since it went up.
+		double Turn = RoomLightOf(Desk.Frame());
+		bool bIsUp = false;
 
 		while (Desk.Seconds() < LengthSeconds - 0.1)
 		{
@@ -191,18 +195,54 @@ namespace
 			Desk.Advance(FDesk::MechanicsStepSeconds);
 			const FShowFrame Shown = Desk.Frame();
 			const double Now = RoomLightOf(Shown);
+			Turn = bIsUp ? FMath::Max(Turn, Now) : FMath::Min(Turn, Now);
 
-			if (Before < Level && Now >= Level)
+			if (FMath::Abs(Now - Turn) < FFlashCount::Swing)
+			{
+				continue;
+			}
+
+			bIsUp = !bIsUp;
+			Turn = Now;
+
+			if (bIsUp)
 			{
 				// A Strobe begins its flash between two steps, and the limit counts it from there. Its
 				// clock is the Show's, since its Clip starts with that.
 				Flashes.Add(StrobeField::FlashIn(Shown.Strobes[0], 0, 0.0).BeganAt.Get(Desk.Seconds()));
 			}
-
-			Before = Now;
 		}
 
 		return Flashes;
+	}
+
+	/**
+	 * A Strobe with nothing but what it is set to: without its clocks,
+	 * its light and how much of its flash the limit has it show.
+	 */
+	FStrobeState SettingsOf(FStrobeState Strobe)
+	{
+		Strobe.Intensity = 0.0;
+		Strobe.Plates = 0.0;
+		Strobe.Color = FLinearColor::Black;
+		Strobe.BeatSeconds = 0.0;
+		Strobe.SinceStart = 0.0;
+		Strobe.Flashed = 0.0;
+
+		return Strobe;
+	}
+
+	/**
+	 * The same of a Pixel tube.
+	 */
+	FPixelTubeState SettingsOf(FPixelTubeState Tube)
+	{
+		Tube.Level = 0.0;
+		Tube.Color = FLinearColor::Black;
+		Tube.SinceStart = 0.0;
+		Tube.Passed = 0.0;
+
+		return Tube;
 	}
 
 	/**
@@ -290,8 +330,25 @@ void FRigClipsSpec::Define()
 			const double Since = Score->Music().SecondsAt(Beat) - Set;
 			TestEqual(FString::Printf(TEXT("The Strobes' clock at beat %g, s"), Beat), Frame.Strobes[0].SinceStart, Since, Close);
 			TestEqual(FString::Printf(TEXT("The runners' at beat %g, s"), Beat), Frame.PixelTubes[0].SinceStart, Since, Close);
-			TestEqual(FString::Printf(TEXT("A beat for the Strobes at beat %g, s"), Beat), Frame.Strobes[0].BeatSeconds, 60.0 / Score->Music().TempoAt(Beat), Close);
 			TestEqual(FString::Printf(TEXT("The Strobes' bar at beat %g"), Beat), Frame.Strobes[0].Intensity, Beat < 30.0 ? 1.0 : 0.4, Close);
+		}
+	});
+
+	It(TEXT("have every row of the Strobes flash on the beat the spread gives it, over a change of tempo too"), [this]() {
+		const FString Spread = TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1},"Mode":{"Mode":"Flash"},"Rate":{"Rate":0},"FlashSeconds":{"FlashSeconds":0.05},"TailSeconds":{"TailSeconds":0},"SpreadAlong":{"SpreadAlong":3}}}])");
+		// The tempo changes on beat 32, when the first rows have flashed and the last have not.
+		const TSharedRef<const FLoadedScore> Score = ScoreExamples::LoadLanes({LaneOf(TEXT("\"Strobes\""), TEXT("spread"), {ClipOf(TEXT("spread"), 30.5, 8.0, 0.0, 0.0, Spread)})}, {}, TEXT("tempo-change"));
+
+		for (int32 Row = 0; Row < StrobeRowCount; ++Row)
+		{
+			const int32 Strobe = Row * StrobeColumnCount;
+			const double Due = Score->Music().SecondsAt(30.5 + 3.0 * Row / (StrobeRowCount - 1));
+
+			for (const auto& [After, bIsLit] : {TPair<double, bool>(-0.01, false), {0.01, true}, {0.04, true}, {0.06, false}})
+			{
+				const FShowFrame Frame = Score::FrameFrom(Score->StateAt(Due + After));
+				TestEqual(FString::Printf(TEXT("Row %d is lit %g s after its beat"), Row, After), Frame.Strobes[Strobe].Intensity * StrobeField::FlashIn(Frame.Strobes[Strobe], Strobe, 0.0).Light > 0.0, bIsLit);
+			}
 		}
 	});
 
@@ -350,17 +407,29 @@ void FRigClipsSpec::Define()
 			TestTrue(TEXT("The lasers") + When, To.Lasers == At.Lasers);
 			double Apart = 0.0;
 
+			bool bAreSetAlike = true;
+
 			for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 			{
-				Apart = FMath::Max3(Apart, FMath::Abs(To.Strobes[Strobe].SinceStart - At.Strobes[Strobe].SinceStart), FMath::Abs(To.Strobes[Strobe].Intensity - At.Strobes[Strobe].Intensity));
+				const FStrobeState& One = To.Strobes[Strobe];
+				const FStrobeState& Other = At.Strobes[Strobe];
+				Apart = FMath::Max3(Apart, FMath::Abs(One.SinceStart - Other.SinceStart), FMath::Abs(One.BeatSeconds - Other.BeatSeconds));
+				Apart = FMath::Max3(Apart, FMath::Abs(One.Intensity - Other.Intensity), FMath::Abs(One.Plates - Other.Plates));
+				bAreSetAlike = bAreSetAlike && SettingsOf(One) == SettingsOf(Other) && One.Color.Equals(Other.Color, 1e-5f);
 			}
 
 			for (int32 Tube = 0; Tube < PixelTubeCount; ++Tube)
 			{
-				Apart = FMath::Max3(Apart, FMath::Abs(To.PixelTubes[Tube].SinceStart - At.PixelTubes[Tube].SinceStart), FMath::Abs(To.PixelTubes[Tube].Level - At.PixelTubes[Tube].Level));
+				const FPixelTubeState& One = To.PixelTubes[Tube];
+				const FPixelTubeState& Other = At.PixelTubes[Tube];
+				Apart = FMath::Max3(Apart, FMath::Abs(One.SinceStart - Other.SinceStart), FMath::Abs(One.Level - Other.Level));
+				bAreSetAlike = bAreSetAlike && SettingsOf(One) == SettingsOf(Other) && One.Color.Equals(Other.Color, 1e-5f);
 			}
 
 			TestTrue(FString::Printf(TEXT("The Strobes and the Pixel lines%s differ by %g"), *When, Apart), Apart < Close);
+			// What the limit on flicker lets pass is left out: it
+			// goes by what the room has shown, which a jump has not.
+			TestTrue(TEXT("They are set alike") + When, bAreSetAlike);
 			double Hung = 0.0;
 
 			for (int32 Rail = 0; Rail < RailCount; ++Rail)
@@ -371,7 +440,7 @@ void FRigClipsSpec::Define()
 
 			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 			{
-				Hung = FMath::Max(Hung, FMath::Abs(To.Flown[Batten].Height - At.Flown[Batten].Height));
+				Hung = FMath::Max3(Hung, FMath::Abs(To.Flown[Batten].Height - At.Flown[Batten].Height), FMath::Abs(To.Flown[Batten].Tilt - At.Flown[Batten].Tilt));
 				Flown = FMath::Max(Flown, FMath::Abs(To.Flown[Batten].Height - Played.Targets().Flown[Batten].Height));
 			}
 
@@ -461,6 +530,57 @@ void FRigClipsSpec::Define()
 			FDesk Soft(Score);
 			Soft.SetFlashes({.bAreSoftened = true});
 			TestEqual(TEXT("Flashes where they are softened"), FlashesOf(Soft, Score->LengthSeconds()).Num(), 0);
+			Soft.SetTransport({.Seconds = 8.0, .bIsPlaying = true});
+			double Most = 0.0;
+
+			for (int32 Step = 0; Step < 44; ++Step)
+			{
+				Soft.Advance(FDesk::MechanicsStepSeconds);
+				Most = FMath::Max(Most, RoomLightOf(Soft.Frame()));
+			}
+
+			TestTrue(FString::Printf(TEXT("They glow, %f at most"), Most), Most > 0.01 && Most < FFlashCount::Swing);
+		}
+	});
+
+	It(TEXT("glow evenly where the flashes are softened and every beat strikes the Strobes, which ring out before the next"), [this]() {
+		const TSharedRef<FJsonObject> Music = ScoreExamples::Json(TEXT("short.music.json"));
+		TArray<FString> Kicks;
+
+		for (int32 Beat = 0; Beat < 30; ++Beat)
+		{
+			Kicks.Add(FString::Printf(TEXT(R"({"Kind":"Kick","Seconds":%g,"Strength":1})"), 0.5 * Beat));
+		}
+
+		ScoreExamples::Set(Music, TEXT("Onsets"), FString::Printf(TEXT("[%s]"), *FString::Join(Kicks, TEXT(","))));
+		const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
+		const FString Striking = TEXT(R"("Reaction":{"Kind":"Strike","Onset":"Kick","RingBeats":0.5},"Entries":[{"Parameters":{"Intensity":{"Intensity":1}}}])");
+		ScoreExamples::Set(Json, TEXT("Lanes"), FString::Printf(TEXT("[%s]"), *LaneOf(TEXT("\"Strobes\""), TEXT("struck"), {ClipOf(TEXT("struck"), 0.0, 32.0, 0.0, 0.0, Striking)})));
+		const TSharedRef<const FLoadedScore> Score = ScoreExamples::Load(Music, Json);
+
+		for (const bool bIsSoftened : {false, true})
+		{
+			FDesk Desk(Score);
+			Desk.SetFlashes({.bAreSoftened = bIsSoftened});
+			Desk.SetTransport({.Seconds = 0.0, .bIsPlaying = true});
+			double Least = 1.0;
+			double Most = 0.0;
+
+			while (Desk.Seconds() < 10.0)
+			{
+				Desk.Advance(FDesk::MechanicsStepSeconds);
+
+				// By then the glow has swelled.
+				if (Desk.Seconds() > 2.0)
+				{
+					const double Light = RoomLightOf(Desk.Frame());
+					Least = FMath::Min(Least, Light);
+					Most = FMath::Max(Most, Light);
+				}
+			}
+
+			const FString What = FString::Printf(TEXT("%s, %f to %f of full"), bIsSoftened ? TEXT("Softened") : TEXT("As they are"), Least, Most);
+			TestTrue(What, bIsSoftened ? Most < 0.06 && Most - Least < 0.005 && Least > 0.03 : Least < 0.01 && Most > 0.8);
 		}
 	});
 }

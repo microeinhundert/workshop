@@ -93,7 +93,13 @@ namespace Perihelion
 		double Goal = 0.0;
 
 		/**
-		 * How long ago its last flash was, seconds of the world.
+		 * The most that was asked for since it stands at that, which it goes to once it has stood for its time.
+		 */
+		double Next = 0.0;
+
+		/**
+		 * How long ago the last flash was that reached the glow,
+		 * or the glow sank to a weaker one, seconds of the world.
 		 */
 		double SinceFlash = 0.0;
 

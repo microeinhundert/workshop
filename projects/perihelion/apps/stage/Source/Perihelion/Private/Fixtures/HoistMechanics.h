@@ -11,9 +11,9 @@ namespace Perihelion
 	/**
 	 * Where everything on hoists really hangs: the rails and the flown battens, each on two hoists at its ends, and the
 	 * wing baffles, which one line lowers together. Each hoist takes its end to the height the desk asks for no faster
-	 * than it lifts (`Personalities::Hoist`). The score asks for nothing a hoist cannot follow, so its trusses hang
-	 * where it has them; what the programmer sends elsewhere, or lets go of, travels there. It runs in whole steps of
-	 * the desk, so what it gives does not depend on the frame rate.
+	 * than it lifts (`Personalities::Hoist`). The built-in Score asks for nothing a hoist cannot follow, so its
+	 * trusses hang where it has them; what a Clip of a loaded one or the programmer sends elsewhere, or lets go of,
+	 * travels there. It runs in whole steps of the desk, so what it gives does not depend on the frame rate.
 	 */
 	class FHoistMechanics
 	{

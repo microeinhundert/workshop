@@ -292,6 +292,7 @@ void FEffectsSpec::Define()
 			const double AllItsHeat = 200.0 / 600.0 * 0.4 * 19.7e3 * 8.0;
 
 			TestTrue(FString::Printf(TEXT("flux %.0f lm"), Flux), Flux > 2000.0 && Flux < 0.6 * AllItsHeat);
+			TestTrue(TEXT("too little for the limit on flicker to count beside the flames"), Flux < 0.1 * EffectDevices::FlameAt(FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(0.4, 0.55)}).LuminousFlux);
 			TestEqual(TEXT("half the feed, half the light"), EffectDevices::FountainFlux(FSparkMachineState{.HeightMetres = 5.0, .Density = 0.5}), Flux / 2.0, Flux * 0.001);
 		});
 	});
@@ -693,14 +694,17 @@ void FEffectsSpec::Define()
 			Show.Effects.Flames.Elapsed = 0.1;
 			Show.Effects.Flames.DurationSeconds = 4.0;
 			Desk.SetShow(Show);
-			TestNearlyEqual(TEXT("its age as it is asked for, s"), FlameShot(Desk).SinceFiredSeconds, 0.1, 1e-6);
-			Run(Desk, 30);
+			// The flames show what the desk's last step asked for, and two frames hold a step at least.
+			Run(Desk, 2);
+			TestNearlyEqual(TEXT("its age two frames after it was asked for, s"), FlameShot(Desk).SinceFiredSeconds, 0.1 + 2.0 / 60.0, 1e-6);
+			Run(Desk, 28);
 			TestNearlyEqual(TEXT("half a second on, s"), FlameShot(Desk).SinceFiredSeconds, 0.6, 1e-6);
 
 			// A command to a show that ran on asks for the shot again, and one to a show that stands does not.
 			Desk.SetTransport({.bIsPlaying = false});
-			TestNearlyEqual(TEXT("asked for again by the pause, s"), FlameShot(Desk).SinceFiredSeconds, 0.1, 1e-6);
-			Run(Desk, 30);
+			Run(Desk, 2);
+			TestNearlyEqual(TEXT("asked for again by the pause, s"), FlameShot(Desk).SinceFiredSeconds, 0.1 + 2.0 / 60.0, 1e-6);
+			Run(Desk, 28);
 			Desk.SetTransport({.bIsPlaying = true});
 			Run(Desk, 30);
 			TestNearlyEqual(TEXT("through the pause and on, s"), FlameShot(Desk).SinceFiredSeconds, 1.1, 1e-6);

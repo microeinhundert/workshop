@@ -11,7 +11,7 @@ A Score needs three files that belong together:
 - **The music** of the Track, `music.json`: when each beat falls, and where the kicks, snares and hats are.
 - **The Score**, a JSON file that names the Track by its ID.
 
-The Stage plays the Clips of a Score on the heads, the lasers, the strobes, the pixel lines, the trusses and the screens. It reads and checks the Lanes of the effects too, and fires none of them.
+The Stage plays the Clips of a Score on the heads, the lasers, the strobes, the pixel lines, the trusses and the screens, and fires the flames, the sparks, the CO2 jets, the smoke machines and the confetti with them.
 
 ## Start with an example
 
@@ -60,6 +60,7 @@ Loading starts nothing. [Start the Show](/docs/lights/opening#start-the-show-wit
 - **The Show ends with the sound.** If your Acts end earlier, the last one goes on.
 - **The beat may come before the sound.** If the music begins with an upbeat, the Show starts with the bar that the upbeat belongs to, a moment before you hear anything.
 - **A truss takes its time.** A Clip says where a truss goes, and its hoists take it there at half a metre a second at most. Let the Clip start that much before you need the truss in place.
+- **An effect fires on the first beat of its Clip** and stops at its end. Flames burn for a second at most, the smoke columns blow for 15 seconds, the smoke bed for 30 and the jets for 45, and a Score whose Clip lasts longer is refused. After a burst, the smoke machines heat up for a minute, so leave as long before the next Clip of theirs. Start the smoke about ten seconds before the moment it is for.
 - **What the Programmer holds stays on top.** [What you set yourself](/docs/lights/playback-and-programmer) wins over the Score, and over every change to it, until you release it.
 - **The flicker limit holds** [for a Score as well](/docs/lights/flicker-limit).
 
@@ -94,6 +95,7 @@ npm run unreal:capture -- --serve ~/Music/perihelion --score tempo-change --time
 A Score is taken whole or not at all. What played before plays on, and `Failure` in the state says what is wrong:
 
 - **`The Score is refused: Lanes[0].Clips[2].StartBeat …`:** the Score has a mistake at that place, counted from 0. The end of the message names the rule in brackets, such as `(clips-in-order)` for two Clips that overlap. **Fix:** correct the field, save the file and send its new ID.
+- **`(picture-budget)`:** two Clips show on the same panel at once, and together draw more than [24 pictures](/docs/visuals/effects#stay-within-24-pictures). That counts while one fades into the other too. **Fix:** let one end before the other starts, put it on other panels, or take a layer or an effect out of one.
 - **`The music is refused: …`:** the mistake is in `music.json`.
 - **`(same-track)`:** the Score or the music was made for another sound. **Fix:** put the ID of your Track into the `Track` field of both files.
 - **`(version-first)`:** the file is of a version of the format that this Stage does not play.

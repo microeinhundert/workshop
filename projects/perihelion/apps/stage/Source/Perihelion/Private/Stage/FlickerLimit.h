@@ -39,6 +39,22 @@ namespace Perihelion
 		static constexpr int32 GroupCount = 5;
 
 		/**
+		 * How a light that swells goes on.
+		 */
+		struct FSwell
+		{
+			/**
+			 * The light it will reach, and its own once it is there.
+			 */
+			double Light = 0.0;
+
+			/**
+			 * How long until it is bright enough for a flash or there, seconds of the devices' clock.
+			 */
+			double Seconds = 0.0;
+		};
+
+		/**
 		 * One light as it is asked for over a step.
 		 */
 		struct FSource
@@ -57,6 +73,12 @@ namespace Perihelion
 			 * The group it is in, the same at every step; none where it counts for the room alone.
 			 */
 			TOptional<int32> Group;
+
+			/**
+			 * How it goes on, where it takes several steps to its full, at every step of it; none for any other light.
+			 * The others are held to the limit first, and it is left out where it may not come on top.
+			 */
+			TOptional<FSwell> Swell;
 		};
 
 		/**
@@ -185,6 +207,12 @@ namespace Perihelion
 		 * The sums of the lights as `Lights` has them.
 		 */
 		FSums Sum(const FStep& Step, TConstArrayView<FSource> Asked) const;
+
+		/**
+		 * Lays the sources that swell over the others, which are held to the limit already, and leaves
+		 * out each that may not come as far as it asks for. Says whether it left any out.
+		 */
+		bool LayOnSwelling(const FStep& Step, TConstArrayView<FSource> Asked);
 
 		/**
 		 * Holds back every source of what is counted that would

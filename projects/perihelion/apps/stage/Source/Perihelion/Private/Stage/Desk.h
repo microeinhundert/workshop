@@ -447,8 +447,9 @@ namespace Perihelion
 		double BeatNow() const;
 
 		/**
-		 * The moment at the start of the mechanics' current step, where a step takes its targets: the show's own step
-		 * nearest it while the show moves, and the moment the desk is at otherwise.
+		 * The moment at the start of the mechanics' current step, where a step takes
+		 * its targets: the show's own step nearest it while the show moves, as far
+		 * back into the dark where that is, and the moment the desk is at otherwise.
 		 */
 		FShowMoment StepMoment() const;
 

@@ -211,7 +211,7 @@ namespace Perihelion::ScoreExamples
 	{
 		TValueOrError<FMeasuredMusic, FRefusal> Measured = MusicReader::Read(BytesOf(Music));
 		checkf(Measured.HasValue(), TEXT("%s"), *Measured.GetError().Message);
-		TValueOrError<FScoreDocument, FRefusal> Document = ScoreReader::Read(BytesOf(Score), Measured.GetValue().Track());
+		TValueOrError<FScoreDocument, FRefusal> Document = ScoreReader::Read(BytesOf(Score), Measured.GetValue());
 		checkf(Document.HasValue(), TEXT("%s"), *Document.GetError().Message);
 
 		return MakeShared<const FLoadedScore>(MakeShared<const FMeasuredMusic>(Measured.StealValue()), Document.StealValue());
@@ -317,6 +317,21 @@ namespace Perihelion::ScoreExamples
 		}
 
 		int32 Lane = LaneCount;
+
+		for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed")})
+		{
+			TArray<FString> Clips;
+			// A smoke machine heats up for a minute between two bursts, which is 150 beats at the faster tempo.
+			const int32 Every = FString(Effect).StartsWith(TEXT("Smoke")) ? FMath::CeilToInt32(152.0 / ClipBeats) : 1;
+
+			for (int32 Clip = 0; Clip < ClipsALane; Clip += Every)
+			{
+				Clips.Add(FString::Printf(TEXT(R"({"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":1})"), Lane, Clip, Clip * ClipBeats));
+			}
+
+			Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), FString::Printf(TEXT(R"({"Kind":"%s","Id":"lane-%d","Clips":[%s]})"), Effect, Lane, *FString::Join(Clips, TEXT(","))));
+			++Lane;
+		}
 
 		for (const auto& [Kind, Entries] : OtherLanes)
 		{

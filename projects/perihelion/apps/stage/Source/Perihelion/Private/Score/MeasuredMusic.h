@@ -135,11 +135,6 @@ namespace Perihelion
 		double TrackSecondsAt(double Beat) const;
 
 		/**
-		 * How long a beat lasts at a beat, seconds.
-		 */
-		double BeatSecondsAt(double Beat) const;
-
-		/**
 		 * The tempos the anchors give, for the music of a show.
 		 */
 		TArray<FTempoChange> Tempos() const;

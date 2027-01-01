@@ -7,6 +7,7 @@
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
 
+#include "EffectDevices.h"
 #include "PerihelionColorPreset.h"
 #include "PerihelionFixture.h"
 #include "PerihelionLaser.h"
@@ -701,32 +702,158 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * The beats the bursts of the flames start on.
+		 * How the device of a place in an effect ran last, in seconds of the music.
 		 */
-		TArray<double> FlameBeats(const FJsonObject& Score)
+		struct FDeviceRun
 		{
-			TArray<double> Beats;
+			/**
+			 * When it started.
+			 */
+			double Start = -UE_DOUBLE_BIG_NUMBER;
 
-			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
+			/**
+			 * When it stopped.
+			 */
+			double End = -UE_DOUBLE_BIG_NUMBER;
+		};
+
+		/**
+		 * An anchor is written to the thousandth of a second, so spans between them are only this exact, seconds.
+		 */
+		constexpr double AnchorRounding = 0.002;
+
+		/**
+		 * How the devices that a Clip fires run with it.
+		 */
+		struct FShot
+		{
+			/**
+			 * When the one that has run the longest started, seconds of the music: the Clip's end where it fires none.
+			 */
+			double Since = 0.0;
+
+			/**
+			 * The shortest that one which starts anew has rested, seconds.
+			 */
+			double Rested = UE_DOUBLE_BIG_NUMBER;
+		};
+
+		/**
+		 * Runs the devices that a Clip fires from one second of the music to another, bit j of
+		 * the mask for place j. One that the Clip follows on from without a pause runs on.
+		 */
+		FShot Fire(const TArrayView<FDeviceRun> Runs, const uint8 Fired, const double Start, const double End)
+		{
+			FShot Shot{.Since = End};
+
+			for (int32 Place = 0; Place < Runs.Num(); ++Place)
 			{
-				if (Lane->AsObject()->GetStringField(TEXT("Kind")) != TEXT("Flames"))
+				FDeviceRun& Run = Runs[Place];
+
+				if ((Fired & (1U << Place)) == 0U)
 				{
 					continue;
 				}
 
-				for (const TSharedPtr<FJsonValue>& Clip : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				const bool bRunsOn = Start - Run.End <= AnchorRounding;
+				Shot.Rested = FMath::Min(Shot.Rested, bRunsOn ? UE_DOUBLE_BIG_NUMBER : Start - Run.End);
+				Run = {.Start = bRunsOn ? Run.Start : Start, .End = End};
+				Shot.Since = FMath::Min(Shot.Since, Run.Start);
+			}
+
+			return Shot;
+		}
+
+		/**
+		 * Why the devices of an effect cannot run as its Clips have them at the tempo of the music: for
+		 * longer than they can at once, Clips that touch taken together, or again before they have recovered.
+		 * Every Clip is asked for it, one that was right before too: the music under it may have changed.
+		 */
+		TOptional<FRefusal> RefusalOfShots(const FJsonObject& Score, const FMeasuredMusic& Music)
+		{
+			return RefusalAmong(Score, FString(), TEXT("Lanes"), [&Music](const FJsonObject& Lane, const FString& Path) {
+				const TOptional<EEffect> Effect = ScoreRules::EffectOf(Lane);
+				const TOptional<double> Longest = Effect ? EffectDevices::LongestShotSeconds(*Effect) : TOptional<double>();
+
+				if (!Longest)
 				{
-					Beats.Add(Clip->AsObject()->GetNumberField(TEXT("StartBeat")));
+					return TOptional<FRefusal>();
+				}
+
+				const double Recovery = EffectDevices::RecoverySecondsOf(*Effect);
+				const FString Kind = Lane.GetStringField(TEXT("Kind"));
+				// A Clip fires all the devices of its effect, but for the jets, which it picks.
+				TStaticArray<FDeviceRun, JetCount> Runs;
+
+				return RefusalAmong(Lane, Path, TEXT("Clips"), [&Kind, &Music, &Longest, &Runs, Recovery](const FJsonObject& Clip, const FString& ClipPath) {
+					const double StartBeat = Clip.GetNumberField(TEXT("StartBeat"));
+					const double Start = Music.TrackSecondsAt(StartBeat);
+					const double End = Music.TrackSecondsAt(StartBeat + Clip.GetNumberField(TEXT("LengthBeats")));
+					uint8 Fired = AllJets;
+					Clip.TryGetNumberField(TEXT("JetMask"), Fired);
+					const auto [Since, Rested] = Fire(Runs, Fired, Start, End);
+
+					if (const double Seconds = End - Since; Seconds > *Longest + AnchorRounding)
+					{
+						const TCHAR* const Together = Since < Start ? TEXT(", with the Clips it follows on from,") : TEXT("");
+
+						return TOptional<FRefusal>(
+							OpenedDocument::Breaking(TEXT("stage-refuses"), ClipPath + TEXT(".LengthBeats"), FString::Printf(TEXT(" has the %s run for %.4g s%s at the tempo of the music, and they can for %.4g s at most"), *Kind, Seconds, Together, *Longest)));
+					}
+
+					if (Rested < Recovery - AnchorRounding)
+					{
+						return TOptional<FRefusal>(
+							OpenedDocument::Breaking(TEXT("stage-refuses"), ClipPath + TEXT(".StartBeat"), FString::Printf(TEXT(" has the %s run again %.4g s after they stopped, and they need %.4g s to heat up"), *Kind, Rested, Recovery)));
+					}
+
+					return TOptional<FRefusal>();
+				});
+			});
+		}
+
+		/**
+		 * What the Lanes of the effects fire.
+		 */
+		FEffectClips EffectsIn(const FJsonObject& Score)
+		{
+			FEffectClips Effects;
+
+			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
+			{
+				const TOptional<EEffect> Effect = ScoreRules::EffectOf(*Lane->AsObject());
+
+				if (!Effect)
+				{
+					continue;
+				}
+
+				for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				{
+					const FJsonObject& Given = *Each->AsObject();
+					FEffectClip& Clip = Effects[static_cast<int32>(*Effect)].Add_GetRef({.StartBeat = Given.GetNumberField(TEXT("StartBeat")), .LengthBeats = Given.GetNumberField(TEXT("LengthBeats"))});
+
+					if (double Level = 0.0; Given.TryGetNumberField(TEXT("FlameLevel"), Level))
+					{
+						Clip.FlameLevel = Level;
+					}
+
+					Given.TryGetNumberField(TEXT("JetMask"), Clip.JetMask);
+
+					if (int32 Pieces = 0; Given.TryGetNumberField(TEXT("ConfettiPieces"), Pieces))
+					{
+						Clip.ConfettiPieces = Pieces;
+					}
 				}
 			}
 
-			return Beats;
+			return Effects;
 		}
 
 		/**
 		 * An Act of a Score that starts on a beat (**drops**, **flames-cheered**).
 		 */
-		FMusicAct ActOf(const FJsonObject& Given, const int32 StartBeat, const TConstArrayView<double> Flames)
+		FMusicAct ActOf(const FJsonObject& Given, const int32 StartBeat, const TConstArrayView<FEffectClip> Flames)
 		{
 			FMusicAct Act;
 			Act.Beats = static_cast<int32>(Given.GetNumberField(TEXT("Beats")));
@@ -742,8 +869,9 @@ namespace Perihelion::ScoreReader
 				Act.DropLift = (*Drop)->GetNumberField(TEXT("Lift"));
 			}
 
-			for (const double Beat : Flames)
+			for (const FEffectClip& Burst : Flames)
 			{
+				const double Beat = Burst.StartBeat;
 				const int32 Phrase = FMath::RoundToInt32((Beat - StartBeat) / Act.PhraseBeats);
 				const int32 PhraseStart = Phrase * Act.PhraseBeats;
 
@@ -775,14 +903,14 @@ namespace Perihelion::ScoreReader
 			Played.Colors = Brought.Colors;
 			Played.Drawings = Brought.Drawings;
 			TakeLanes(Score, Clips, Played);
-			const TArray<double> Flames = FlameBeats(Score);
+			Played.Effects = EffectsIn(Score);
 			int32 Beat = 0;
 
 			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Acts")))
 			{
 				const FJsonObject& Act = *Each->AsObject();
 				const FJsonObject& Palette = *Act.GetObjectField(TEXT("Palette"));
-				Played.Acts.Add(ActOf(Act, Beat, Flames));
+				Played.Acts.Add(ActOf(Act, Beat, Played.Effects[static_cast<int32>(EEffect::Flames)]));
 				Played.Palettes.Add({.Beat = static_cast<double>(Beat), .Palette = {.Primary = ColorIn(Palette, TEXT("Primary")), .Secondary = ColorIn(Palette, TEXT("Secondary"))}});
 				Beat += Played.Acts.Last().Beats;
 			}
@@ -837,14 +965,14 @@ namespace Perihelion::ScoreReader
 		FKeptClips Clips;
 	};
 
-	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FString& Track)
+	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FMeasuredMusic& Music)
 	{
 		FKept Kept;
 
-		return Read(Bytes, Track, Kept);
+		return Read(Bytes, Music, Kept);
 	}
 
-	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FString& Track, FKept& Kept)
+	TValueOrError<FScoreDocument, FRefusal> Read(const TConstArrayView<uint8> Bytes, const FMeasuredMusic& Music, FKept& Kept)
 	{
 		const TSharedRef<FKeptScore> Next = MakeShared<FKeptScore>(Bytes);
 		const TValueOrError<TSharedRef<FJsonObject>, FRefusal> Document = OpenedDocument::Of(Bytes, MostBytes, DocumentShapes::ScoreVersion, {.Last = Kept ? &Kept->Text : nullptr, .This = &Next->Text});
@@ -881,10 +1009,12 @@ namespace Perihelion::ScoreReader
 		Refusal = Refusal ? Refusal : ScoreRules::RefusalOf(Score, KnownRight);
 		Refusal = Refusal ? Refusal : RefusalOfRig(Score, Presets, KnownRight);
 
-		if (const FString Written = Refusal ? FString() : Score.GetStringField(TEXT("Track")); !Refusal && Written != Track)
+		if (const FString Written = Refusal ? FString() : Score.GetStringField(TEXT("Track")); !Refusal && Written != Music.Track())
 		{
-			Refusal = OpenedDocument::Breaking(TEXT("same-track"), TEXT("Track"), FString::Printf(TEXT(" is %s, another Track than that of the music, %s"), *Written, *Track));
+			Refusal = OpenedDocument::Breaking(TEXT("same-track"), TEXT("Track"), FString::Printf(TEXT(" is %s, another Track than that of the music, %s"), *Written, *Music.Track()));
 		}
+
+		Refusal = Refusal ? Refusal : RefusalOfShots(Score, Music);
 
 		if (Refusal)
 		{

@@ -626,7 +626,9 @@ void FDeskSpec::Define()
 			Desk.SetTransport(Playing);
 			double Brightest = 0.0;
 
-			while (Desk.Seconds() < 45.3)
+			// The flames of the drop are a flash, softened or not,
+			// and the limit lets the next one pass 334 ms after it.
+			while (Desk.Seconds() < 45.5)
 			{
 				Desk.Advance(1.0 / 60.0);
 				Brightest = FMath::Max(Brightest, MiddleStrobe(Desk));

@@ -5,6 +5,7 @@
 #include "Templates/SharedPointer.h"
 #include "Templates/ValueOrError.h"
 
+#include "Clips/EffectClip.h"
 #include "Clips/HeadPart.h"
 #include "Clips/LaserPart.h"
 #include "Clips/PaletteChange.h"
@@ -13,6 +14,7 @@
 #include "Clips/ScreenClip.h"
 #include "Clips/StrobePart.h"
 #include "Clips/TrussPart.h"
+#include "Score/MeasuredMusic.h"
 #include "Score/Music.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/Refusal.h"
@@ -71,6 +73,11 @@ namespace Perihelion
 		TArray<FScreenLane> Screens;
 
 		/**
+		 * What its Lanes of the effects fire.
+		 */
+		FEffectClips Effects;
+
+		/**
 		 * The drawings it brings, which the pictures on those show by their names.
 		 */
 		FScreenDrawings Drawings;
@@ -95,14 +102,14 @@ namespace Perihelion::ScoreReader
 	using FKept = TSharedPtr<const FKeptScore>;
 
 	/**
-	 * The Score a document holds for a Track, by the Track's ID, or why it is refused: it is taken whole or not at all.
+	 * The Score a document holds for the music of a Track, or why it is refused: it is taken whole or not at all.
 	 */
-	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FString& Track);
+	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FMeasuredMusic& Music);
 
 	/**
 	 * The same, as the next version of the last Score that was taken, whose place it takes where it is
 	 * taken itself. A Clip that is written as it was, in a Lane that plays what its did, is taken over as
 	 * it is, unless the presets, the drawings, the stored positions or the Looks beside it have changed.
 	 */
-	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FString& Track, FKept& Kept);
+	TValueOrError<FScoreDocument, FRefusal> Read(TConstArrayView<uint8> Bytes, const FMeasuredMusic& Music, FKept& Kept);
 }

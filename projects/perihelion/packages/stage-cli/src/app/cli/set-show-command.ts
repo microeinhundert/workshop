@@ -73,7 +73,7 @@ const firedAtFlag = (name: string, effect: string) => {
       };
     }),
     Flag.optional,
-    Flag.withDescription(`Fire the ${effect} at this show time, 0 to ${LONGEST_SCORE} seconds, for playback’s length; past the Score’s end it does not fire`),
+    Flag.withDescription(`Fire the ${effect} at this show time, 0 to ${LONGEST_SCORE} seconds, for as long as the built-in Show does; past the Score’s end it does not fire`),
   );
 };
 

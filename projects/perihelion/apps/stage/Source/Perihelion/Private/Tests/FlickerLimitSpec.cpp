@@ -1,7 +1,12 @@
 #include "Misc/AutomationTest.h"
 
+#include "Algo/BinarySearch.h"
+#include "Algo/MinElement.h"
+
 #include "Flash.h"
+#include "Stage/FlashCount.h"
 #include "Stage/FlickerLimit.h"
+#include "Tests/MostWithin.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -105,25 +110,89 @@ namespace
 	}
 
 	/**
-	 * The most flashes that begin within any span of the given seconds.
+	 * The most steps of the desk that a rise of the light may take to be a flash.
 	 */
-	int32 MostWithin(const TConstArrayView<double> Flashes, const double Seconds)
+	const int32 RiseSteps = FMath::FloorToInt32(FlashLimits::LeastSeconds / DeskStep);
+
+	/**
+	 * The step at which the light of a top had last risen by a swing, looking back from it; none where it took
+	 * too long. A rise without a halt that is no longer than one may take is one flash, from its first swing on.
+	 */
+	TOptional<int32> RoseTo(const TConstArrayView<double> Light, const int32 Top)
 	{
-		int32 Most = 0;
+		/**
+		 * The first step after one at which the light is a swing brighter than at that.
+		 */
+		const auto SwingAfter = [&Light](const int32 From) {
+			int32 Step = From;
 
-		for (int32 First = 0; First < Flashes.Num(); ++First)
-		{
-			int32 Within = 0;
-
-			for (int32 Next = First; Next < Flashes.Num() && Flashes[Next] - Flashes[First] < Seconds - 1e-6; ++Next)
+			while (Light[Step] - Light[From] < FFlashCount::Swing)
 			{
-				++Within;
+				++Step;
 			}
 
-			Most = FMath::Max(Most, Within);
+			return Step;
+		};
+
+		int32 Foot = Top;
+		int32 Below = Top;
+
+		while (Foot > 0 && Light[Foot - 1] < Light[Foot])
+		{
+			--Foot;
 		}
 
-		return Most;
+		if (Light[Top] - Light[Foot] >= FFlashCount::Swing && Top - SwingAfter(Foot) <= RiseSteps)
+		{
+			return SwingAfter(Foot);
+		}
+
+		while (Below >= 0 && Light[Top] - Light[Below] < FFlashCount::Swing)
+		{
+			--Below;
+		}
+
+		return Below >= 0 && Top - Below <= RiseSteps ? SwingAfter(Below) : TOptional<int32>();
+	}
+
+	/**
+	 * When a light flashed, step by step, seconds, and how soon at the least it rose by a swing after the last rise of
+	 * the flash before. Read off its turns afterwards, so that it knows nothing of how the limit follows it.
+	 */
+	TPair<TArray<double>, double> FlashesIn(const TConstArrayView<double> Light)
+	{
+		TPair<TArray<double>, double> Found(TArray<double>(), 1.0);
+		TOptional<int32> Rose;
+		TOptional<int32> Fell(0);
+		int32 Top = 0;
+
+		for (int32 Step = 1; Step < Light.Num(); ++Step)
+		{
+			if (!Fell)
+			{
+				Top = Light[Step] > Light[Top] ? Step : Top;
+
+				if (Light[Step] <= Light[Top] - FFlashCount::Swing)
+				{
+					Rose = RoseTo(Light, Top);
+					Fell = Step;
+				}
+
+				continue;
+			}
+
+			const int32 From = FMath::Max(*Fell, Step - RiseSteps);
+
+			if (Step > From && Light[Step] - *Algo::MinElement(Light.Slice(From, Step - From)) >= FFlashCount::Swing)
+			{
+				Found.Key.Add(Step * DeskStep);
+				Found.Value = Rose ? FMath::Min(Found.Value, (Step - *Rose) * DeskStep) : Found.Value;
+				Top = Step;
+				Fell.Reset();
+			}
+		}
+
+		return Found;
 	}
 
 	/**
@@ -427,6 +496,219 @@ void FFlickerLimitSpec::Define()
 			});
 
 			TestEqual(TEXT("Left out"), Room.LeftOut, 0);
+		});
+	});
+
+	Describe(TEXT("a flash that swells for a fifth of a second"), [this]() {
+		/**
+		 * The steps some lights are on, from the first to the one before the last.
+		 */
+		using FSteps = FInt32Interval;
+
+		/**
+		 * How a light that is on its way to its highest goes on: all of it as it begins, and then a step of it.
+		 */
+		const auto SwellAt = [](const double Light, const double Highest, const bool bIsFirst) {
+			const double Next = FMath::Min(Light + Highest * DeskStep / 0.2, Highest);
+
+			return bIsFirst ? FFlickerLimit::FSwell{.Light = Highest, .Seconds = 0.2 * FMath::Min(FFlashCount::Swing / Highest, 1.0)} : FFlickerLimit::FSwell{.Light = Next, .Seconds = 0.2 * (Next - Light) / Highest};
+		};
+
+		/**
+		 * The most that was played of each of some bursts, which begin at a step,
+		 * swell to a light and last ten steps, beside what is asked for at each step.
+		 */
+		const auto BurstsBeside = [SwellAt](const TConstArrayView<int32> From, const double Highest, const TFunctionRef<FFlickerLimit::FSource(int32)>& Beside) {
+			FFlickerLimit Limit;
+			TArray<double> Most;
+			Most.Init(0.0, From.Num());
+
+			for (int32 Step = 0; Step < From.Last() + 22; ++Step)
+			{
+				const int32 Burst = Algo::UpperBound(From, Step) - 1;
+				const int32 Since = Burst >= 0 ? Step - From[Burst] : MAX_int32;
+				FFlickerLimit::FSource Swelling;
+
+				if (Since < 10)
+				{
+					Swelling = {.Light = Highest * FMath::Min(Since * DeskStep / 0.2, 1.0), .BeganAt = FDeviceSeconds(From[Burst] * DeskStep)};
+					Swelling.Swell = SwellAt(Swelling.Light, Highest, Since == 0);
+				}
+
+				Limit.Play({.DeviceSeconds = FDeviceSeconds(Step * DeskStep), .WorldSeconds = DeskStep}, {Beside(Step), Swelling});
+
+				if (Burst >= 0)
+				{
+					Most[Burst] = FMath::Max(Most[Burst], Swelling.Light * Limit.Passed(1));
+				}
+			}
+
+			return Most;
+		};
+
+		/**
+		 * What was played of a light that swells to 0.3 from a step on, the most of
+		 * it, and the least that passed of the second of two lights of a half beside it.
+		 */
+		const auto Played = [SwellAt](const FSteps& First, const FSteps& Second, const int32 From) {
+			FFlickerLimit Limit;
+			double Most = 0.0;
+			double Least = 1.0;
+
+			for (int32 Step = 0; Step < 88; ++Step)
+			{
+				constexpr double Highest = 0.3;
+				const double Swell = (Step - From) * DeskStep / 0.2;
+
+				/**
+				 * Whether a light is on in this step.
+				 */
+				const auto IsOn = [Step](const FSteps& Steps) {
+					return Step >= Steps.Min && Step < Steps.Max;
+				};
+
+				FFlickerLimit::FSource Swelling;
+
+				if (Swell >= 0.0)
+				{
+					Swelling = {.Light = Highest * FMath::Min(Swell, 1.0), .BeganAt = FDeviceSeconds(From * DeskStep)};
+					Swelling.Swell = SwellAt(Swelling.Light, Highest, Step == From);
+				}
+
+				Limit.Play({.DeviceSeconds = FDeviceSeconds(Step * DeskStep), .WorldSeconds = DeskStep}, {{.Light = IsOn(First) ? 0.5 : 0.0}, {.Light = IsOn(Second) ? 0.5 : 0.0}, Swelling});
+				Most = FMath::Max(Most, Swelling.Light * Limit.Passed(2));
+				Least = FMath::Min(Least, Limit.Passed(1));
+			}
+
+			return TPair<double, double>(Most, Least);
+		};
+
+		It(TEXT("passes by itself"), [this, Played]() {
+			TestEqual(TEXT("It swells to"), Played({0, 0}, {0, 0}, 22).Key, 0.3, 1e-9);
+		});
+
+		It(TEXT("is left out from its first step where another that began too soon before goes out as it comes"), [this, Played]() {
+			TestEqual(TEXT("The most of it"), Played({22, 26}, {0, 0}, 26).Key, 0.0);
+		});
+
+		It(TEXT("goes out before it is a flash where the one it began in is over while it still swells"), [this, Played]() {
+			const double Most = Played({22, 25}, {0, 0}, 23).Key;
+			// Two steps old as the other goes out, it is no flash until it is a swing brighter than then.
+			const double AtFirst = 0.3 * 2.0 * DeskStep / 0.2;
+			TestTrue(FString::Printf(TEXT("%.3f at most, from %.3f"), Most, AtFirst), Most >= AtFirst && Most < AtFirst + FFlashCount::Swing);
+		});
+
+		It(TEXT("holds back nothing where one light hands over to another as it comes, which leaves no dark"), [this, Played]() {
+			const TPair<double, double> Both = Played({22, 33}, {33, 88}, 33);
+			TestEqual(TEXT("It swells to"), Both.Key, 0.3, 1e-9);
+			TestEqual(TEXT("What passes of the one that takes over"), Both.Value, 1.0);
+		});
+
+		It(TEXT("counts over lights that stand as it does in the dark"), [this, BurstsBeside]() {
+			// Lights that came up long before, and ones that have only just, within the time that a rise counts.
+			for (const TPair<double, int32>& Lights : {TPair<double, int32>(0.0, 0), TPair<double, int32>(0.5, 22), TPair<double, int32>(0.5, 73), TPair<double, int32>(0.5, 79)})
+			{
+				const TArray<double> Most = BurstsBeside({88, 99, 110}, 0.3, [&Lights](const int32 Step) {
+					return FFlickerLimit::FSource{.Light = Step < Lights.Value ? 0.0 : Lights.Key};
+				});
+
+				const FString Over = FString::Printf(TEXT("Over %g since step %d, "), Lights.Key, Lights.Value);
+				TestEqual(Over + TEXT("the first"), Most[0], 0.3, 1e-9);
+				TestEqual(Over + TEXT("one a quarter of a second after it"), Most[1], 0.0);
+				TestEqual(Over + TEXT("one a quarter of a second later still"), Most[2], 0.3, 1e-9);
+			}
+		});
+
+		It(TEXT("passes wherever it rises the shortest time after another did"), [this, BurstsBeside]() {
+			for (const double Standing : {0.0, 0.5})
+			{
+				const TArray<double> Most = BurstsBeside({22, 37, 52, 68}, 0.3, [Standing](const int32 Step) {
+					return FFlickerLimit::FSource{.Light = Step < 2 ? 0.0 : Standing};
+				});
+
+				for (const double Light : Most)
+				{
+					TestEqual(FString::Printf(TEXT("Over %g each swells to"), Standing), Light, 0.3, 1e-9);
+				}
+			}
+		});
+
+		It(TEXT("passes beside flashes that are refused where it is too faint for one"), [this, BurstsBeside]() {
+			// As one is refused in each step of it, the one that it reaches its full in included.
+			for (const int32 From : {30, 31})
+			{
+				const TArray<double> Most = BurstsBeside({From}, 0.08, [](const int32 Step) {
+					return Step % 2 == 0 ? FFlickerLimit::FSource{.Light = 0.5, .BeganAt = FDeviceSeconds(Step * DeskStep)} : FFlickerLimit::FSource();
+				});
+				TestEqual(FString::Printf(TEXT("From step %d on it swells to"), From), Most[0], 0.08, 1e-9);
+			}
+		});
+
+		It(TEXT("leaves the room no flash too many in whatever mix of lights it comes"), [this, SwellAt]() {
+			for (int32 Seed = 0; Seed < 2000; ++Seed)
+			{
+				const FRandomStream Random(Seed);
+				FFlickerLimit Limit;
+				TArray<double> Light{0.0};
+				double Steady = 0.0;
+				double FadesTo = 0.0;
+				double Pace = 1.0;
+				double Wandering = 0.0;
+				int32 FlashFrom = -100;
+				int32 SwellFrom = -100;
+				int32 SwellSteps = 0;
+				double Highest = 0.0;
+
+				// What is there as the light is first seen has not risen, so each mix begins in the dark.
+				Limit.Play({.DeviceSeconds = FDeviceSeconds(-DeskStep), .WorldSeconds = DeskStep}, {{}, {}, {}, {}});
+
+				for (int32 Step = 0; Step < 440; ++Step)
+				{
+					if (Random.FRand() < 0.03)
+					{
+						FadesTo = Random.RandRange(0, 2) * 0.3;
+						Pace = Random.FRand() < 0.5 ? 1.0 : Random.FRandRange(0.005, 0.04);
+					}
+
+					Steady += FMath::Clamp(FadesTo - Steady, -Pace, Pace);
+					Wandering = Random.FRand() < 0.2 ? Random.FRandRange(0.0, 0.06) : Wandering;
+					FlashFrom = Step - FlashFrom > 3 && Random.FRand() < 0.1 ? Step : FlashFrom;
+
+					if (Step - SwellFrom >= SwellSteps && Random.FRand() < 0.2)
+					{
+						SwellFrom = Step;
+						SwellSteps = Random.RandRange(3, 20);
+						Highest = Random.FRandRange(0.05, 0.33);
+					}
+
+					FFlickerLimit::FSource Flash;
+					FFlickerLimit::FSource Swelling;
+
+					if (Step - FlashFrom < 2)
+					{
+						Flash = {.Light = 0.6, .BeganAt = FDeviceSeconds((FlashFrom - 0.5) * DeskStep)};
+					}
+
+					if (Step - SwellFrom < SwellSteps)
+					{
+						Swelling = {.Light = Highest * FMath::Min((Step - SwellFrom) * DeskStep / 0.2, 1.0), .BeganAt = FDeviceSeconds(SwellFrom * DeskStep)};
+						Swelling.Swell = SwellAt(Swelling.Light, Highest, Step == SwellFrom);
+					}
+
+					Limit.Play({.DeviceSeconds = FDeviceSeconds(Step * DeskStep), .WorldSeconds = DeskStep}, {{.Light = Steady}, {.Light = Wandering}, Flash, Swelling});
+					Light.Add(Steady * Limit.Passed(0) + Wandering * Limit.Passed(1) + Flash.Light * Limit.Passed(2) + Swelling.Light * Limit.Passed(3));
+				}
+
+				// A flash may begin anywhere in the step that it is read at the end of.
+				const auto [Flashes, Nearest] = FlashesIn(Light);
+				TestTrue(FString::Printf(TEXT("Mix %d: %d flashes, %.3f s apart at least"), Seed, Flashes.Num(), Nearest), Flashes.Num() > 5 && Nearest > FlashLimits::LeastSeconds - DeskStep);
+				TestTrue(FString::Printf(TEXT("Mix %d: %d in five seconds"), Seed, MostWithin(Flashes, 5.0 - DeskStep)), MostWithin(Flashes, 5.0 - DeskStep) <= FlashLimits::MostInFiveSeconds);
+			}
+		});
+
+		It(TEXT("gives no later flash leave to come sooner after one that it swells under"), [this, Played]() {
+			TestEqual(TEXT("What passes of the second, 14 steps after the first"), Played({40, 42}, {54, 56}, 37).Value, 0.0);
+			TestEqual(TEXT("What passes of the second, 15 steps after the first"), Played({40, 42}, {55, 57}, 37).Value, 1.0);
 		});
 	});
 

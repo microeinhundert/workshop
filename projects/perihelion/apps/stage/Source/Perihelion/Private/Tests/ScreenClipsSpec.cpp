@@ -285,6 +285,29 @@ void FScreenClipsSpec::Define()
 		TestShows(TEXT("Half its light"), FrameAtBeat(*ScoreExamples::LoadLanes({Lanes[0], Lanes[1]}), 10.0), Wall, FLinearColor(0.0f, 0.0f, 0.5f));
 	});
 
+	It(TEXT("show the echoes of a drawing that the music steps on where it stood at each picture before"), [this]() {
+		const FAddressed Stepping{.Surfaces = TEXT("Wall"),
+			.Entries = TEXT(
+				R"({"Surfaces":"Wall","Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Star","Beats":{"Beats":4},"PositionAcross":{"Phaser":{"Steps":[{"Value":-0.5},{"Value":0},{"Value":0.5}]}},"Effects":[{"Kind":"Echo","Count":{"Values":[3]},"Size":{"Values":[0.5]}}]}]})")};
+		// A kick falls on every second beat, as far as two of the echo's pictures are apart.
+		const TSharedRef<const FLoadedScore> Score = ShowingFrom(Stepping, 0.0, TEXT(R"("Reaction":{"Kind":"Step","Onset":"Kick"},)"));
+		const TOptional<TArray<FPlayedUse>> Uses = Score->UsesAt(Score->StateAt(Score->Music().SecondsAt(5.0)).Clock);
+
+		if (!TestTrue(TEXT("It shows"), Uses && Uses->Num() == 1))
+		{
+			return;
+		}
+
+		const FScreenLayer& Layer = (*Uses)[0].Use.Layers[0];
+
+		if (TestEqual(TEXT("The pictures before"), Layer.DrawingBefore.Num(), 2))
+		{
+			TestEqual(TEXT("After two kicks"), Layer.Place.Position.X, 0.5, 1e-9);
+			TestEqual(TEXT("After one"), Layer.DrawingBefore[0].Place.Position.X, 0.0, 1e-9);
+			TestEqual(TEXT("After none"), Layer.DrawingBefore[1].Place.Position.X, -0.5, 1e-9);
+		}
+	});
+
 	It(TEXT("lie under what the Programmer holds on a panel, and are back once that is released"), [this]() {
 		const TSharedRef<const FLoadedScore> Score = ShowingFrom({.Surfaces = TEXT("All"), .Entries = *Plain(TEXT("All"), FLinearColor::Red)}, 0.0);
 		FDesk Desk(Score);

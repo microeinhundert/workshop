@@ -194,7 +194,7 @@ export const EffectsState = Schema.Struct({
     description: 'How many pieces of confetti the cannons throw together. The Show throws 500000.',
   }).pipe(Schema.optionalKey),
   flameLevel: Level.annotate({
-    description: 'The fireballs’ brightness, which lights the Stage and dims the heads: 0 is dark, 1 is full. Left out, it rises and falls with the burst.',
+    description: 'How bright the fireballs are, and with it how high they burn: 0 is none, 1 is full. Left out, they burn at their full.',
   }).pipe(Schema.optionalKey),
   flames: EffectCue.annotate({
     description: 'The burst of the ten flame units, which fire together.',

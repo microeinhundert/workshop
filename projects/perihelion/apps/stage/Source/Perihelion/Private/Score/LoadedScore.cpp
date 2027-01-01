@@ -5,13 +5,14 @@
 #include "Score/Envelope.h"
 #include "Score/KeyLight.h"
 #include "Screens/ScreenUses.h"
+#include "StrobeField.h"
 
 namespace Perihelion
 {
 	FLoadedScore::FLoadedScore(TSharedRef<const FMeasuredMusic> Measured, FScoreDocument Document)
 		: Played(Measured->Tempos(), MoveTemp(Document.Acts), Measured->ShowSeconds()), SoundStart(-Measured->TrackSecondsAt(0.0)), ClipMusic(MakeShared<const FClipMusic>(MoveTemp(Measured), MoveTemp(Document.Colors), MoveTemp(Document.Palettes))),
 		  Heads(ClipMusic, Document.Heads), Lasers(ClipMusic, Document.Lasers), Strobes(ClipMusic, Document.Strobes), PixelTubes(ClipMusic, Document.PixelTubes), Trusses(ClipMusic, Document.Trusses), Screens(Document.Screens),
-		  Drawings(MoveTemp(Document.Drawings))
+		  Effects(Document.Effects, Played), Drawings(MoveTemp(Document.Drawings))
 	{
 	}
 
@@ -56,6 +57,7 @@ namespace Perihelion
 		State.Screens.Primary = State.Palette.Primary;
 		State.Screens.Secondary = State.Palette.Secondary;
 		State.RoofBeat = Beat;
+		State.Effects = Effects.At(Played.SecondsAt(Beat));
 	}
 
 	void FLoadedScore::Hang(FShowFrame& Frame) const
@@ -74,6 +76,7 @@ namespace Perihelion
 		Heads.Show(Frame.Show.Clock.Beat, Frame.Fixtures);
 		Lasers.Show(Frame.Show.Clock.Beat, Frame.Lasers);
 		Strobes.Show(Frame.Show.Clock.Beat, Frame.Strobes);
+		TimeSpreads(Frame.Show.Clock.Beat, Frame.Strobes);
 		PixelTubes.Show(Frame.Show.Clock.Beat, Frame.PixelTubes);
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
@@ -89,6 +92,23 @@ namespace Perihelion
 			if (!WaitingGobos.IsEmpty() && WaitingGobos[Id])
 			{
 				Frame.Fixtures[Id].RotatingGobo = *WaitingGobos[Id];
+			}
+		}
+	}
+
+	void FLoadedScore::TimeSpreads(const double Beat, const TArrayView<FStrobeState> Field) const
+	{
+		const double Now = Played.SecondsAt(Beat);
+
+		for (int32 Strobe = 0; Strobe < Field.Num(); ++Strobe)
+		{
+			FStrobeState& State = Field[Strobe];
+			const double Delay = StrobeField::DelayBeatsOf(State, Strobe);
+
+			if (Delay > 0.0)
+			{
+				const double Began = Now - State.SinceStart;
+				State.BeatSeconds = (Played.SecondsAt(Played.BeatRunningOn(Began) + Delay) - Began) / Delay;
 			}
 		}
 	}

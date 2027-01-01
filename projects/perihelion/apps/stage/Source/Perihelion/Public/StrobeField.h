@@ -259,6 +259,11 @@ namespace Perihelion::StrobeField
 	PERIHELION_API FVector Beam();
 
 	/**
+	 * How much later than the first of the field a strobe flashes by the two spreads of its state, beats.
+	 */
+	PERIHELION_API double DelayBeatsOf(const FStrobeState& State, int32 Strobe);
+
+	/**
 	 * What a strobe's flash shows over a span up to now, by how long its flashes have run: the light its bar and its
 	 * plates give in it, and since when it runs on the same clock. A strobe that burns shows all of its light.
 	 */

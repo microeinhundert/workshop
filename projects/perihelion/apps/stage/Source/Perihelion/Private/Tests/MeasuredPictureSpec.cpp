@@ -69,7 +69,7 @@ void FMeasuredPictureSpec::Define()
 		}
 	});
 
-	It(TEXT("keeps the light from one loaded Score to the next only where both show the same"), [this]() {
+	It(TEXT("never answers with the light of one loaded Score for another that shows something else"), [this]() {
 		/**
 		 * A frame of a Score whose one Clip shows a still gradient of this red on every panel.
 		 */

@@ -535,7 +535,8 @@ namespace Perihelion
 			StoodSince = bIsShowMoving ? DeviceSeconds : StoodSince;
 			TargetAt(StepMoment(), DeviceSeconds, Hoists.HeightsAt(MechanicsStepSeconds));
 			PlayLights(DeviceSeconds);
-			// The hoists hang where they are asked to at the step's end, so the score's trusses keep up with it.
+			// The hoists hang where they are asked to at the step's end, so
+			// a truss that is asked for no more than they lift keeps up.
 			const bool bAreHoistsMoving = Hoists.Run(HoistHeights, MechanicsStepSeconds);
 			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving || bAreExposuresMoving;
 		}
@@ -644,9 +645,9 @@ namespace Perihelion
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
 		Hoists.Show(Shown, SinceStep);
 		Exposures.Show(Shown, SinceStep);
-		Lights.Show(Shown, *Asked);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
+		Lights.Show(Shown, *Asked);
 
 		return Shown;
 	}
@@ -734,10 +735,17 @@ namespace Perihelion
 
 	FShowMoment FDesk::StepMoment() const
 	{
-		const FShowMoment Moment = Now();
+		FShowMoment Moment = Now();
 
-		// In the dark of a pause no head still shines from a step before it.
-		return IsShowMoving() && !Moment.IsDark() ? Playback.MomentAt(Moment, MomentOf(ShowSteps::Nearest(Moment.Position() - SinceStep))) : Moment;
+		if (Moment.IsDark())
+		{
+			// No head still shines from a step before the dark, but what was fired is as old as at the step.
+			Moment.OverSeconds -= IsShowMoving() || Moment.IsOver() ? SinceStep : 0.0;
+
+			return Moment;
+		}
+
+		return IsShowMoving() ? Playback.MomentAt(Moment, MomentOf(ShowSteps::Nearest(Moment.Position() - SinceStep))) : Moment;
 	}
 
 	FShowState FDesk::ShowStateAt(const FShowMoment& Moment) const
@@ -760,7 +768,10 @@ namespace Perihelion
 
 	void FDesk::TargetAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds, const FHoistMechanics::FHeights& Hung)
 	{
-		Target(AskedAt(Moment, DeviceSeconds, Hung, Measured));
+		FShowFrame Frame = AskedAt(Moment, DeviceSeconds, Hung, Measured);
+		// In a show that stands the devices run on, so the limit on flicker sees a burst burn out and another begin.
+		Frame.Show.Effects.Devices = AgedDevices(Frame.Show.Effects.Devices, DeviceSeconds);
+		Target(MoveTemp(Frame));
 	}
 
 	void FDesk::Target(FShowFrame&& Frame)
@@ -804,6 +815,9 @@ namespace Perihelion
 			.From = From,
 			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
 		});
+
+		FEffectDevicesState& Devices = Look->Under.Show.Effects.Devices;
+		Devices = bIsOpening ? Devices : AgedDevices(Devices, DeviceSeconds);
 
 		if (bIsOpening)
 		{
@@ -971,10 +985,13 @@ namespace Perihelion
 		RunUpFirst = First;
 		const TArray<FHoistMechanics> Hung = HoistsUpTo(Moment, First, Last);
 		Programmer.RunUpTo(BeatNow());
-		ParallelFor(Run.Num(), [this, &Run, &Hung, &Moment, First](const int32 Step) {
+		// Nothing leads up to the end: the stage stands dark there, and no head still shines from a
+		// step before it. What was fired is as old as at the run's last step.
+		FShowMoment Dark = Moment;
+		Dark.OverSeconds -= Position - MomentOf(Last);
+		ParallelFor(Run.Num(), [this, &Run, &Hung, &Moment, &Dark, First](const int32 Step) {
 			const double Clock = MomentOf(First + Step);
-			// Nothing leads up to the end: the stage stands dark there, and no head still shines from a step before it.
-			Run[Step] = AskedAt(Moment.IsDark() ? Moment : Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), Hung[Step].HeightsAt(0.0), RunUpPictures[Step]);
+			Run[Step] = AskedAt(Moment.IsDark() ? Dark : Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), Hung[Step].HeightsAt(0.0), RunUpPictures[Step]);
 		});
 		Programmer.RunUpTo({});
 

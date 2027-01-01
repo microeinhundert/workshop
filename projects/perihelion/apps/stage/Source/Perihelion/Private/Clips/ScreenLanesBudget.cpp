@@ -7,10 +7,17 @@ namespace Perihelion::ScreenLanesBudget
 {
 	TOptional<FExcess> ExcessIn(const FScreenLanes& Lanes)
 	{
+		// Beats as close as these are one: 1.1 + 2.2 ends a little after 3.3, and nothing shows in between.
+		constexpr double SameBeat = 1e-6;
 		const TArray<double> Changes = Lanes.Changes();
 
 		for (int32 Change = 0; Change + 1 < Changes.Num(); ++Change)
 		{
+			if (Changes[Change + 1] - Changes[Change] < SameBeat)
+			{
+				continue;
+			}
+
 			// Between two changes the same pictures show, and at one itself a picture may have only begun to.
 			const double Between = 0.5 * (Changes[Change] + Changes[Change + 1]);
 

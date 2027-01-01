@@ -20,7 +20,7 @@ namespace Perihelion::EffectCues
 
 	/**
 	 * The fireballs' brightness, 0 to 1, as the flames' cue stands: up within .19 s of the burst, and out from the
-	 * moment the valve closes to half a second after it.
+	 * moment the valve closes to half a second after it. Fireballs that keep a level have that while the valve is open.
 	 */
 	double FlameLevelOf(const FEffectsState& Effects);
 }
