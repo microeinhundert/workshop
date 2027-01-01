@@ -5,6 +5,7 @@
 - Every dependency is pinned to an exact version. A tool a package's script runs is a dependency of that package, not reached through another package's hoisted copy.
 - A published package takes the repository's private packages as devDependencies: `vp pack` bundles a devDependency into `dist/`, and `deps.onlyImport` of the package's `vite.config.ts` lists its true dependencies and fails a build that would import anything else. A package that guards its build with `@microeinhundert/bundle-freshness` names what it bundles in `BUNDLE.bundledWorkspaces` too.
 - `fumadocs-core`, `playwright` and `typescript` are root `devDependencies` to keep one copy of each: Dependabot raises a package the root does not name workspace by workspace, which nests a second version. Two copies break the type check, and the tests then launch a Playwright whose browser CI did not install. A package that a Dependabot pull request splits that way joins them.
+- A change that brings in an install script decides on it in the root's `allowScripts`, or every `npm ci` warns of it: `npm deny-scripts <package>` where the package works without its script on macOS and on CI's Linux, as `esbuild` does, and otherwise `npm approve-scripts <package>`, which allows the installed version alone.
 
 ## The manifest and its exports
 
