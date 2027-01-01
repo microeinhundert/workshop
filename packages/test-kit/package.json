@@ -12,6 +12,7 @@
     "./browsers": "./src/app/browsers.ts",
     "./compile-cache-setup": "./src/app/compile-cache-setup.ts",
     "./images": "./src/app/images.ts",
+    "./model-checks": "./src/app/model-checks.ts",
     "./other-user": "./src/app/other-user.ts",
     "./other-user-probe": "./src/app/other-user-probe.ts",
     "./views": "./src/app/views.ts"

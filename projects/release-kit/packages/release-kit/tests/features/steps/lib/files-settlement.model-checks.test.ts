@@ -1,13 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { modelCheckOf } from '@microeinhundert/test-kit/model-checks';
 import { Effect } from 'effect';
 
-import { type BrokenVariant, CHECK_TIMEOUT, modelCheck } from '#tests/helpers/model-check.ts';
+import { type BrokenVariant, CHECK_TIMEOUT } from '#tests/helpers/model-check.ts';
 
 /**
- * The model of a release of files and its gate.
+ * The check of the model of a release of files and its gate with one of its configurations.
  */
-const MODEL = 'ReleaseFiles.tla';
+const modelCheck = modelCheckOf(import.meta.dirname, '../../../../tooling/models/ReleaseFiles.tla');
 
 layer(NodeServices.layer)('The model of files and their gate', (it) => {
   it.effect.each([
@@ -43,7 +44,7 @@ layer(NodeServices.layer)('The model of files and their gate', (it) => {
     'every reachable state of the design keeps its promises, and every version settles, $title ($configuration)',
     ({ configuration }) => {
       return Effect.gen(function* () {
-        const run = yield* modelCheck(MODEL, configuration);
+        const run = yield* modelCheck(configuration);
 
         assert.strictEqual(run.exitCode, 0, run.stdout);
         assert.include(run.stdout, 'No error has been found');
@@ -159,7 +160,7 @@ layer(NodeServices.layer)('The model of files and their gate', (it) => {
     '$title ($configuration)',
     ({ configuration, exitCode, report }) => {
       return Effect.gen(function* () {
-        const run = yield* modelCheck(MODEL, configuration);
+        const run = yield* modelCheck(configuration);
 
         assert.strictEqual(run.exitCode, exitCode, run.stdout);
         assert.include(run.stdout, report);
