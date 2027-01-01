@@ -1,6 +1,5 @@
 import { describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
-import { Option } from 'effect';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import { type AutomationReport, requireTestsPassed } from '#src/features/automation-tests/model/automation-report.ts';
@@ -30,7 +29,7 @@ const PASSED: AutomationReport = {
 
 describe('Automation report', () => {
   it('requireTestsPassed counts the tests that passed, with warnings or without', () => {
-    assertSuccess(requireTestsPassed(PASSED, Option.none()), 2);
+    assertSuccess(requireTestsPassed(PASSED, []), 2);
   });
 
   it('requireTestsPassed counts a run of one test in the singular', () => {
@@ -49,7 +48,7 @@ describe('Automation report', () => {
     };
 
     assertFailure(
-      requireTestsPassed(report, Option.none()),
+      requireTestsPassed(report, []),
       AutomationTestsFailed.make({
         message: '1 of 1 Automation test did not pass:\n- Perihelion.StageSpace.Position.keeps the audience’s right at +Y (Fail)',
       }),
@@ -76,7 +75,7 @@ describe('Automation report', () => {
     };
 
     assertFailure(
-      requireTestsPassed(report, Option.none()),
+      requireTestsPassed(report, []),
       AutomationTestsFailed.make({
         message: '1 of 2 Automation tests did not pass:\n- Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail)',
       }),
@@ -105,9 +104,32 @@ describe('Automation report', () => {
     };
 
     assertFailure(
-      requireTestsPassed(report, Option.none()),
+      requireTestsPassed(report, []),
       AutomationTestsFailed.make({
         message: '2 of 2 Automation tests did not pass:\n- Perihelion.StageSpace.Direction.keeps a direction’s length (NotRun)\n- Perihelion.StageSpace.Position.keeps the audience’s right at +Y (InProcess)',
+      }),
+    );
+  });
+
+  it('requireTestsPassed names beside the tests that failed the prefixes that match none', () => {
+    const report: AutomationReport = {
+      ...PASSED,
+      failed: 1,
+      succeeded: 0,
+      succeededWithWarnings: 0,
+      tests: [
+        {
+          entries: [],
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
+          state: 'Fail',
+        },
+      ],
+    };
+
+    assertFailure(
+      requireTestsPassed(report, ['Perihelion.Nothing', 'Perihelion.StageSpace', 'Perihelion.Nowhere']),
+      AutomationTestsFailed.make({
+        message: '1 of 1 Automation test did not pass:\n- Perihelion.StageSpace.Position.keeps the audience’s right at +Y (Fail)\nBeside that, the engine found no test whose name starts with Perihelion.Nothing or Perihelion.Nowhere.',
       }),
     );
   });
@@ -123,7 +145,7 @@ describe('Automation report', () => {
     };
 
     assertFailure(
-      requireTestsPassed(report, Option.none()),
+      requireTestsPassed(report, []),
       AutomationTestsFailed.make({
         message: 'No Automation test ran: the engine found no test named Perihelion.*.',
       }),

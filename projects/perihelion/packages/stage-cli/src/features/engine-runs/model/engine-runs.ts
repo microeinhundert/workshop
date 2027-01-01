@@ -177,25 +177,29 @@ export const generateRun = (engine: UnrealEngine, stage: ProjectLayout, steps: O
 };
 
 /**
- * Which of the project's Automation tests a run is for: those whose names start with
- * a prefix, or every one, and the part of them it runs, or all where it runs alone.
+ * Which of the project's Automation tests a run is for: those whose names start with one of some
+ * prefixes, or every one where there is none, and the part of them it runs, or all where it runs alone.
  */
 interface TestChoice {
-  readonly prefix: Option.Option<string>;
+  readonly prefixes: readonly string[];
   readonly testPart: Option.Option<TestPart>;
 }
 
 /**
- * The tests `Automation RunTests` runs: every test named `Perihelion…`, or with a prefix only those whose names start
- * with it (`^`, the engine's mark for a match from the start, `AutomationCommandline.cpp`).
+ * The tests `Automation RunTests` runs: every test named `Perihelion…`, or with
+ * prefixes only those whose names start with one of them (`^`, the engine's mark
+ * for a match from the start, and `+` between two, `AutomationCommandline.cpp`).
  */
-const testsMatched = (prefix: Option.Option<string>) => {
-  return Option.match(prefix, {
-    onNone: Function.constant('Perihelion'),
-    onSome: (start) => {
-      return `^${start}`;
-    },
+const testsMatched = (prefixes: readonly string[]) => {
+  if (Array.isReadonlyArrayEmpty(prefixes)) {
+    return 'Perihelion';
+  }
+
+  const starts = Array.map(prefixes, (prefix) => {
+    return `^${prefix}`;
   });
+
+  return Array.join(starts, '+');
 };
 
 /**
@@ -205,19 +209,17 @@ const testsMatched = (prefix: Option.Option<string>) => {
 const DEVICE_WAIT = '-ini:Engine:[ConsoleVariables]:au.CommandBufferFlushWaitTimeMs=20';
 
 /**
- * What tells the engine which tests to run, in a part of them the switches that keep
- * it apart from the others: its number, by which it takes its own tests and ports, its
- * share of the threads, and no writing of the list of assets, which all would replace.
+ * What tells the engine which tests to run, in a part of them the switches that keep it apart from the others:
+ * its number, by which it takes its own tests and ports, the file of how long tests take, by which all parts are
+ * dealt them alike, its share of the threads, and no writing of the list of assets, which all would replace.
  */
-const testChoice = (prefix: Option.Option<string>, testPart: Option.Option<TestPart>) => {
+const testChoice = ({ dealtSeconds }: ProjectLayout, { prefixes, testPart }: TestChoice) => {
   return Option.match(testPart, {
     onNone: () => {
-      return [`-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`];
+      return [`-ExecCmds=Automation RunTests ${testsMatched(prefixes)}; SoftQuit`];
     },
     onSome: ({ part, parts, threads }) => {
-      const words = ['Perihelion.RunTestPart', `${parts}`, ...Option.toArray(prefix)];
-
-      return [`-ExecCmds=${Array.join(words, ' ')}`, `-TestPart=${part}`, `-corelimit=${threads}`, '-NoAssetRegistryCacheWrite'];
+      return [`-ExecCmds=${Array.join(['Perihelion.RunTestPart', `${parts}`, ...prefixes], ' ')}`, `-TestPart=${part}`, `-TestSeconds=${dealtSeconds}`, `-corelimit=${threads}`, '-NoAssetRegistryCacheWrite'];
     },
   });
 };
@@ -243,17 +245,17 @@ const partNames = (stage: ProjectLayout, testPart: Option.Option<TestPart>) => {
 };
 
 /**
- * The project's Automation tests (every test named `Perihelion.*`, or those under a name prefix), or
+ * The project's Automation tests (every test named `Perihelion.*`, or those under some name prefixes), or
  * one part of them that runs beside the others, headless and without rendering, writing their report as
  * `index.json` in the stage's report folder, a part in a folder of its own there, and quitting once
  * they ran. The engine's exit code says nothing about the tests on a Mac, where an exit requested
  * with a code ends the process with 0, so the report is the verdict.
  */
-export const testRun = (engine: UnrealEngine, stage: ProjectLayout, { prefix, testPart }: TestChoice): UnattendedRun => {
-  const { report, title } = partNames(stage, testPart);
+export const testRun = (engine: UnrealEngine, stage: ProjectLayout, choice: TestChoice): UnattendedRun => {
+  const { report, title } = partNames(stage, choice.testPart);
 
   return unattendedRun(stage, {
-    args: ['-AgentMode', '-nullrhi', ...testChoice(prefix, testPart), `-ReportExportPath=${report}`, DEVICE_WAIT],
+    args: ['-AgentMode', '-nullrhi', ...testChoice(stage, choice), `-ReportExportPath=${report}`, DEVICE_WAIT],
     clears: [report],
     command: engine.editorCommandLine,
     title,

@@ -73,7 +73,7 @@ describe('Engine runs', () => {
 
   it("testRun runs the project's Automation tests without rendering, writes their report and quits once they ran", () => {
     const { args } = testRun(STAND_IN_ENGINE, STAGE, {
-      prefix: Option.none(),
+      prefixes: [],
       testPart: Option.none(),
     });
 
@@ -94,7 +94,7 @@ describe('Engine runs', () => {
 
   it('testRun tells a part of the tests which it is, and keeps its report and the list of assets apart from the others', () => {
     const { args, clears, title } = testRun(STAND_IN_ENGINE, STAGE, {
-      prefix: Option.some('Perihelion.Desk'),
+      prefixes: ['Perihelion.Desk', 'Perihelion.Score'],
       testPart: Option.some({
         part: 1,
         parts: 3,
@@ -102,7 +102,14 @@ describe('Engine runs', () => {
       }),
     });
 
-    assert.includeMembers(Array.fromIterable(args), ['-ExecCmds=Perihelion.RunTestPart 3 Perihelion.Desk', '-TestPart=1', '-corelimit=6', '-NoAssetRegistryCacheWrite', '-ReportExportPath=/stage/Saved/Automation/Report/part-2']);
+    assert.includeMembers(Array.fromIterable(args), [
+      '-ExecCmds=Perihelion.RunTestPart 3 Perihelion.Desk Perihelion.Score',
+      '-TestPart=1',
+      '-TestSeconds=/stage/Saved/Automation/DealtSeconds.json',
+      '-corelimit=6',
+      '-NoAssetRegistryCacheWrite',
+      '-ReportExportPath=/stage/Saved/Automation/Report/part-2',
+    ]);
     assert.deepStrictEqual(clears, ['/stage/Saved/Automation/Report/part-2']);
     assert.strictEqual(title, 'The Automation tests, part 2 of 3');
   });
