@@ -1,4 +1,4 @@
-import { Array, Number, Option, Order, pipe, Result, Tuple } from 'effect';
+import { Array, Number, Option, pipe, Result, Tuple } from 'effect';
 
 import { BEAT_RATE, CLICK_HERTZ, CLICK_WAVES, TRACK_BEATS } from '#src/features/sync/model/click-track.ts';
 import { ClicksUnheard } from '#src/features/sync/model/sync-failures.ts';
@@ -39,6 +39,12 @@ const FIRST_CLICK_LEAD = 3;
  * beat between them: more than two clocks part by, and less than an echo takes.
  */
 const CLICK_REACH = 0.008;
+
+/**
+ * How far a click may lie from its place once none was heard for `QUIET_BEATS`, seconds: the sound of the stage
+ * may have stalled and gone on later. Less than half a beat, so that it is not taken for the click beside it.
+ */
+const STALL_REACH = 0.2;
 
 /**
  * The share of a usual click's strength below which a beat counts as one whose click was not heard.
@@ -153,9 +159,8 @@ const beatsFrom = (strengths: Float64Array, first: Beat, usual: number): readonl
     },
     (heard, beat) => {
       const since = beat - heard.beat;
-      // After a long gap the click before it is still the best word on where the next one is.
-      const reach = Math.round(CLICK_REACH * MOMENT_RATE * Number.min(since, QUIET_BEATS));
-      const found = strongestNear(strengths, momentAfter(heard.moment, since), reach);
+      const reach = since > QUIET_BEATS ? STALL_REACH : CLICK_REACH * since;
+      const found = strongestNear(strengths, momentAfter(heard.moment, since), Math.round(reach * MOMENT_RATE));
 
       if (found.strength < LEAST_SHARE * usual) {
         return Tuple.make(heard, found);
@@ -186,36 +191,31 @@ const possibleBeginnings = (strengths: Float64Array) => {
 };
 
 /**
- * A moment with how much speaks for the track's beginning at it.
+ * The share of what speaks for the best beginning from which another moment may be the beginning too.
  */
-interface Beginning {
-  readonly moment: number;
-  readonly weight: number;
-}
+const LIKELY_SHARE = 0.5;
 
 /**
- * Orders moments by how much speaks for the track's beginning at them.
- */
-const byWeight = Order.mapInput(Order.Number, ({ weight }: Beginning) => {
-  return weight;
-});
-
-/**
- * Where the track begins in a recording, none where nothing speaks for any moment.
+ * About where the track begins in a recording and how much speaks for the best moment there is, none where
+ * nothing speaks for any. It is the earliest likely one: the first click after a stall has quiet beats before it too.
  */
 const beginningIn = (strengths: Float64Array) => {
-  const beginnings = Array.map(possibleBeginnings(strengths), (moment): Beginning => {
-    return {
-      moment,
-      weight: beginningAt(strengths, moment),
-    };
+  const beginnings = Array.map(possibleBeginnings(strengths), (moment) => {
+    return Tuple.make(moment, beginningAt(strengths, moment));
   });
 
+  const strongest = Number.ReducerMax.combineAll(Array.map(beginnings, Tuple.get(1)));
+
   return pipe(
-    Option.liftPredicate(beginnings, Array.isReadonlyArrayNonEmpty),
-    Option.map(Array.max(byWeight)),
-    Option.filter(({ weight }) => {
-      return weight > 0;
+    beginnings,
+    Array.findFirst(([, weight]) => {
+      return weight > 0 && weight >= LIKELY_SHARE * strongest;
+    }),
+    Option.map(([moment]) => {
+      return {
+        moment,
+        weight: strongest,
+      };
     }),
   );
 };
@@ -231,7 +231,8 @@ export const requireHeardClicks = (sound: Int16Array): Result.Result<readonly Op
   return pipe(
     beginningIn(strengths),
     Option.map(({ moment, weight }) => {
-      const first = strongestNear(strengths, moment, COARSE_STEP);
+      // The tone sounds over a click's length from a moment before the click on already, by up to that length.
+      const first = strongestNear(strengths, moment, (CLICK_WAVES / CLICK_HERTZ) * MOMENT_RATE);
 
       return Array.map(beatsFrom(strengths, first, weight), (beat) => {
         return pipe(

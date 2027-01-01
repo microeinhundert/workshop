@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Number, Option } from 'effect';
+import { Array, Effect, Number, Option, pipe } from 'effect';
 
 import { requireHeardClicks, SOUND_RATE } from '#src/features/sync/model/heard-clicks.ts';
 import { SCREEN } from '#tests/helpers/heard-recordings.ts';
@@ -42,6 +42,27 @@ describe('Clicks heard in a recording', () => {
         assert.strictEqual(Array.getSomes(clicks).length, 767);
         assert.deepStrictEqual(Array.get(clicks, 100), Option.some(Option.none()));
         assert.deepStrictEqual(misplaced, []);
+      });
+    },
+    SEARCH_TIMEOUT,
+  );
+
+  it.effect(
+    'are found again where the sound stalled and went on later',
+    () => {
+      return Effect.gen(function* () {
+        const sound = madeSound(SCREEN, SOUND_RATE);
+        const stall = 0.107;
+        const stalledAt = Math.round((LEAD + 663.5 * 0.46875) * SOUND_RATE);
+        const stalled = new Int16Array(sound.length + stall * SOUND_RATE);
+        stalled.set(sound.subarray(0, stalledAt));
+        stalled.set(sound.subarray(stalledAt), stalledAt + stall * SOUND_RATE);
+
+        const clicks = yield* Effect.fromResult(requireHeardClicks(stalled));
+        const last = yield* pipe(clicks, Array.last, Option.flatten, Effect.fromOption);
+
+        assert.isAtLeast(Array.getSomes(clicks).length, 762);
+        assert.closeTo(last, LEAD + 767 * 0.46875 + stall, 0.001);
       });
     },
     SEARCH_TIMEOUT,
