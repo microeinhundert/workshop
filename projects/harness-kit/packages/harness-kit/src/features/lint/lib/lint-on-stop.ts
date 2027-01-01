@@ -12,7 +12,7 @@ import { type Linter, namesFiles } from '#src/features/lint/model/linter.ts';
 import { namedFiles } from '#src/features/lint/model/named-files.ts';
 import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { stopChanges, stopDiffBase } from '#src/features/scoped-check/lib/check-scope.ts';
+import { stopBaseCommits, stopChanges } from '#src/features/scoped-check/lib/check-scope.ts';
 import { keepOutput, outputLog } from '#src/features/scoped-check/lib/output-log.ts';
 import { commandsTime } from '#src/features/scoped-check/model/check-timeout.ts';
 import type { StopInput } from '#src/features/session/lib/stop-check.ts';
@@ -126,8 +126,8 @@ type TimedStop = Omit<LintStop, 'commit' | 'limits'>;
  */
 const objectingLinters = Effect.fnUntraced(function* (stop: TimedStop, linters: readonly Linter[], options: LintOnStopOptions) {
   const { input, root } = stop;
-  const base = yield* stopDiffBase(root, options.diffBase, input);
-  const { commit, files } = yield* stopChanges(root, base);
+  const found = yield* stopBaseCommits(root, options.diffBase, input);
+  const { commit, files } = yield* stopChanges(root, found);
   const planned = yield* plannedLinters(linters, root, files);
 
   yield* forgetOthers(stop, linters, planned);

@@ -76,6 +76,7 @@ export const requireFlagsTogether = ({ atMost, shouldFix, shouldPassUnbuilt, sin
 /**
  * Holds a lint to the most translation units it may check, any number where none is given: fails with
  * `LintLimitExceeded`, which gives the command that checks them all, where it is about to check more.
+ * It fails rather than passes since CI has no engine: units that a stop passes over in silence, nothing would check.
  */
 export const requireWithinLimit = ({ count, inWords, root, since }: AskedUnits, atMost: Option.Option<number>): Result.Result<void, LintLimitExceeded> => {
   if (Option.isNone(atMost) || count <= atMost.value) {

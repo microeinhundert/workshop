@@ -1,4 +1,4 @@
-// oxlint-disable eslint/no-restricted-imports -- by path, as harness.config.ts says
+// oxlint-disable eslint/no-restricted-imports -- by path, as harness.config.ts says.
 
 import { DecisionSchema, type HookInput } from '@microeinhundert/harness-kit';
 import { Array, Effect, Function, Option, pipe, String } from '@microeinhundert/harness-kit/effect';

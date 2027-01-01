@@ -1,10 +1,10 @@
-// oxlint-disable eslint/no-restricted-imports -- by path, as harness.config.ts says
+// oxlint-disable eslint/no-restricted-imports -- by path, as harness.config.ts says.
 
 import { DecisionSchema, type HookInput } from '@microeinhundert/harness-kit';
 import { Array, Effect, Option, pipe, String } from '@microeinhundert/harness-kit/effect';
 
 import { ALLOW, BLANK, COMMAND_START, commandLine, READ_LIMIT } from './bash-calls.ts';
-import { printed } from './processes.ts';
+import { printed } from './program-output.ts';
 
 /**
  * Git's own options in front of its subcommand, each with the word behind it where that is its value, as a pattern's
@@ -50,7 +50,7 @@ const LINKED_WORKTREE = /^(\/[^\n]*)\n(?!\1$)\/[^\n]*$/u;
  * started.
  */
 const isLinkedWorktree = (folders: readonly string[]) => {
-  // oxlint-disable-next-line house/no-raw-git-command -- the kit's own Effect only, as `printed` says
+  // oxlint-disable-next-line house/no-raw-git-command -- the kit's own Effect only, as `printed` says.
   return Effect.map(printed('git', ['-C', ...Array.intersperse(folders, '-C'), 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']), (text) => {
     return LINKED_WORKTREE.test(text);
   });
