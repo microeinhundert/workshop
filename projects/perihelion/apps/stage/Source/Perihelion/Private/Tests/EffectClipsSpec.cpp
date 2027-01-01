@@ -565,6 +565,19 @@ void FEffectClipsSpec::Define()
 		}
 	});
 
+	It(TEXT("all play in the example Score, in which the limit on flicker leaves nothing out"), [this]() {
+		const TSharedRef<const FLoadedScore> Score = ScoreExamples::LoadPair(TEXT("short"));
+		FDesk Desk(Score);
+		Desk.SetTransport({.Seconds = 0.0, .bIsPlaying = true});
+
+		while (Desk.Seconds() < Score->LengthSeconds() - 0.1)
+		{
+			Desk.Advance(1.0 / 60.0);
+		}
+
+		TestEqual(TEXT("Flashes left out"), Desk.State().FlashesHeldBack, 0);
+	});
+
 	It(TEXT("burn on where a flash of the strobes is left out while they rise or stand, too faint to flash themselves"), [this]() {
 		const FString Hit(TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1},"Mode":{"Mode":"Flash"},"Rate":{"Rate":0},"FlashSeconds":{"FlashSeconds":0.05}}}])"));
 

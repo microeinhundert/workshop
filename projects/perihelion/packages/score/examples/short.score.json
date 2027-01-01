@@ -223,7 +223,7 @@
           "FadeInBeats": 0,
           "FadeOutBeats": 0,
           "bIsChangedByHand": false,
-          "Entries": [{ "Parameters": { "FlashSeconds": { "FlashSeconds": 0.05 }, "Intensity": { "Intensity": 1 }, "Mode": { "Mode": "Flash" }, "Rate": { "Rate": 0 } } }]
+          "Entries": [{ "Parameters": { "FlashSeconds": { "FlashSeconds": 0.05 }, "Intensity": { "Intensity": 1 }, "Mode": { "Mode": "Flash" }, "Rate": { "Rate": 0 }, "TailSeconds": { "TailSeconds": 0.2 } } }]
         }
       ]
     },
