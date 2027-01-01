@@ -355,22 +355,19 @@ void FShowLoaderSpec::Define()
 		}
 	});
 
-	It(TEXT("leaves the track that plays where it is as a new list lacks the one a jump waits for, and says what is left of the jump"), [this]() {
+	It(TEXT("leaves the track that plays where it is as a new list lacks the one a jump waits for, and has the jump stay"), [this]() {
 		ServeFour();
 		Load(ListOf({1, 2, 3}));
 		Loader->Jump({.TrackIndex = 2, .Seconds = 0.3, .bIsPlaying = false, .Rate = 0.5});
 		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(1)}, Rate);
-		TestFalse(TEXT("Nothing lands"), Settled().IsSet());
-		const TOptional<FPerihelionTransport> Left = Loader->TakeLeft();
+		const TOptional<FTrackLanding> Landing = Settled();
 
-		if (TestTrue(TEXT("Something is left"), Left.IsSet()))
+		if (TestTrue(TEXT("It lands, to stay"), Landing && Landing->Jump && Landing->Jump->bStays))
 		{
-			TestFalse(TEXT("It plays"), Left->bIsPlaying);
-			TestEqual(TEXT("The rate"), Left->Rate.Get(1.0), 0.5);
-			TestTrue(TEXT("It goes nowhere"), !Left->Seconds && !Left->TrackIndex);
+			TestFalse(TEXT("It plays"), Landing->Jump->Transport.bIsPlaying);
+			TestEqual(TEXT("The rate"), Landing->Jump->Transport.Rate.Get(1.0), 0.5);
+			TestFalse(TEXT("It goes to a moment"), Landing->Jump->Transport.Seconds.IsSet());
 		}
-
-		TestFalse(TEXT("It is told once"), Loader->TakeLeft().IsSet());
 	});
 
 	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {

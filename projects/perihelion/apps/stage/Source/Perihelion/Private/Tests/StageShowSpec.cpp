@@ -321,6 +321,68 @@ void FStageShowSpec::Define()
 		TestStands(TEXT("held"), 0, 1.0, 1.0);
 	});
 
+	It(TEXT("lets a later command have the last word over a jump to a track that is gone"), [this]() {
+		LoadThree();
+
+		for (const bool bStartsAnew : {false, true})
+		{
+			Stage->LoadShow(Three());
+			Settle();
+			Stage->StartShow({.bHasOpening = false});
+			Run(1.0);
+			Stage->SetTransport({.TrackIndex = 2, .bIsPlaying = !bStartsAnew});
+			Stage->LoadTrack({.Track = IdOf(0)});
+
+			if (bStartsAnew)
+			{
+				Stage->StartShow({.bHasOpening = false});
+			}
+			else
+			{
+				Stage->SetTransport({.bIsPlaying = false});
+			}
+
+			Settle();
+			Run(0.5);
+			TestEqual(TEXT("Whether it plays"), Stage->GetState().bIsPlaying, bStartsAnew);
+		}
+	});
+
+	It(TEXT("plays the track that stands there from its start, without the opening, where a jump to one that is gone comes in a pause or at the end"), [this]() {
+		LoadThree();
+
+		for (const bool bIsOver : {false, true})
+		{
+			for (const bool bIsNextAct : {false, true})
+			{
+				Stage->LoadShow(Three());
+				Settle();
+				Stage->StartShow({.bHasOpening = true});
+				Stage->SetFlashes({.bIsWarningGiven = true});
+				Stage->SetTransport({.TrackIndex = bIsOver ? 2 : 1, .Seconds = TrackSeconds - 0.25, .bIsPlaying = true});
+				Settle();
+				Run(1.0);
+				TestTrue(TEXT("It stands where it should"), Stage->GetState().Phase == (bIsOver ? EPerihelionPhase::Over : EPerihelionPhase::Pause));
+
+				if (bIsNextAct)
+				{
+					Stage->NextAct({});
+				}
+				else
+				{
+					Stage->SetTransport({.TrackIndex = 0, .bIsPlaying = true});
+				}
+
+				Stage->LoadTrack({.Track = IdOf(bIsOver ? 2 : 1)});
+				Settle();
+				Run(0.5);
+				TestTrue(TEXT("The track plays, and no opening"), Stage->GetState().Phase == EPerihelionPhase::Show);
+				TestTrue(TEXT("It is not held"), Stage->GetState().bIsPlaying);
+				TestTrue(TEXT("It is near its start"), Stage->GetState().Seconds < 1.0);
+			}
+		}
+	});
+
 	It(TEXT("plays the first track of a new list from its start where the show stands past its end"), [this]() {
 		LoadThree();
 		Serve(3, FStandInLauncher::Tone(Pitches[0], 1.0));

@@ -36,6 +36,12 @@ namespace Perihelion
 		bool bWaitsForWarning = false;
 
 		/**
+		 * Whether its track is gone with the list before, and the one that plays stays: it only
+		 * plays or holds then, from where the show is, or from the track's start outside of it.
+		 */
+		bool bStays = false;
+
+		/**
 		 * How the show starts over, where it is no jump into it but a new start.
 		 */
 		TOptional<FPerihelionShowStart> Start;
@@ -131,12 +137,6 @@ namespace Perihelion
 		 * One that waits for the answer to the flash warning does so there too.
 		 */
 		bool Jump(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
-
-		/**
-		 * What is left of a jump whose track a new list lacks while the one that plays stays:
-		 * whether and how fast the show plays. It is told once.
-		 */
-		TOptional<FPerihelionTransport> TakeLeft();
 
 		/**
 		 * Whether a jump, or a new start, waits for its track.
@@ -417,11 +417,6 @@ namespace Perihelion
 		 * The jump that waits for its track.
 		 */
 		TOptional<FTrackJump> Jumping;
-
-		/**
-		 * What is left of a jump that goes nowhere any more, until it is told.
-		 */
-		TOptional<FPerihelionTransport> Left;
 
 		/**
 		 * Why the list that was asked for last was not taken.

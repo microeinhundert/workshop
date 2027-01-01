@@ -556,11 +556,6 @@ void APerihelionStage::LetTracksLand()
 		Land(*Landing);
 	}
 
-	if (const TOptional<FPerihelionTransport> Left = Tracks->TakeLeft())
-	{
-		SetTransport(*Left);
-	}
-
 	// A show that is over stays so, though its list may have grown.
 	TellNext(Desk->Now().IsOver());
 }
@@ -570,6 +565,18 @@ void APerihelionStage::Land(const FTrackLanding& Landing)
 	const bool bWasPause = Desk->Now().IsPause();
 	const bool bWaitsToPlay = Desk->WaitsToPlay();
 	const bool bPlays = bWaitsToPlay || Desk->State().bIsPlaying;
+
+	if (Landing.Jump && Landing.Jump->bStays && !bWasPause && !Desk->Now().IsOver())
+	{
+		// A show that waits for the flash warning goes on by itself once that is answered.
+		if (!Landing.Jump->bWaitsForWarning)
+		{
+			Desk->SetTransport({.bIsPlaying = Landing.Jump->Transport.bIsPlaying, .Rate = Landing.Jump->Transport.Rate});
+		}
+
+		return;
+	}
+
 	// The desk is to know what follows before it stands at a moment of the track: at its end that makes it a pause.
 	TellNext(false);
 	const FShowPart Part = PartOf(Landing.Track, Landing.bDoesFollow);

@@ -61,7 +61,6 @@ namespace Perihelion
 		Check.Reset();
 		Replacement.Reset();
 		Jumping.Reset();
-		Left.Reset();
 		Failure.Empty();
 		Prepare(INDEX_NONE);
 		PresentTrack.Reset();
@@ -231,26 +230,14 @@ namespace Perihelion
 		return Jumping->Place != INDEX_NONE;
 	}
 
-	TOptional<FPerihelionTransport> FShowLoader::TakeLeft()
-	{
-		TOptional<FPerihelionTransport> Taken = MoveTemp(Left);
-		Left.Reset();
-
-		return Taken;
-	}
-
 	void FShowLoader::TakeInPlace(TArray<FEntry>&& List, const int32 InPlace)
 	{
-		// The track plays on where it is, and only what the jump said of playing is left of it. What was to
-		// wait for the flash warning is not said: the desk waits for it by itself, or the show is over.
+		// The track is not to leave its moment for one of a track that is gone.
 		if (!TakeJumpAlong(List))
 		{
-			if (!Jumping->bWaitsForWarning)
-			{
-				Left = FPerihelionTransport{.bIsPlaying = Jumping->Transport.bIsPlaying, .Rate = Jumping->Transport.Rate};
-			}
-
-			Jumping.Reset();
+			Jumping->Place = InPlace;
+			Jumping->Transport.Seconds.Reset();
+			Jumping->bStays = true;
 		}
 
 		Replacement.Reset();
@@ -364,7 +351,7 @@ namespace Perihelion
 
 		FTrackJump Jump = MoveTemp(*Jumping);
 		Jumping.Reset();
-		bDoesFollow = Place > 0 && !Jump.Start;
+		bDoesFollow = Jump.bStays ? bDoesFollow : Place > 0 && !Jump.Start;
 
 		return FTrackLanding{.Track = *PresentTrack, .bDoesFollow = bDoesFollow, .Jump = MoveTemp(Jump)};
 	}
