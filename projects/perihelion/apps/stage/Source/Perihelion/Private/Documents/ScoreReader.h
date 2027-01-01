@@ -5,7 +5,9 @@
 #include "Templates/SharedPointer.h"
 #include "Templates/ValueOrError.h"
 
-#include "Clips/HeadLanes.h"
+#include "Clips/HeadPart.h"
+#include "Clips/PaletteChange.h"
+#include "Clips/RigClip.h"
 #include "Score/Music.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/Refusal.h"
@@ -35,7 +37,7 @@ namespace Perihelion
 		/**
 		 * Its Lanes that play heads, the lowest first: those of a group and those of Looks.
 		 */
-		TArray<FHeadLane> HeadLanes;
+		TArray<TRigLane<FHeadPart>> Heads;
 	};
 }
 

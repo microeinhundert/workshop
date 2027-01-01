@@ -63,7 +63,7 @@ void FScoreReaderSpec::Define()
 		TestEqual(TEXT("The verse's ride of the audience"), Score.Acts[0].AudienceRide, 0.5);
 		TestTrue(TEXT("The chorus opens with flames, the verse does not"), Score.Acts[1].FlamePhrases == TArray<int32>{0} && Score.Acts[0].FlamePhrases.IsEmpty());
 		TestEqual(TEXT("The chorus' palette comes in on its beat"), Score.Palettes[1].Beat, 16.0);
-		TestEqual(TEXT("The Lanes of the apron, the back row and the Looks"), Score.HeadLanes.Num(), 3);
+		TestEqual(TEXT("The Lanes of the apron, the back row and the Looks"), Score.Heads.Num(), 3);
 	});
 
 	It(TEXT("refuses another version for that alone, whatever else is wrong"), [this]() {
@@ -134,11 +134,11 @@ void FScoreReaderSpec::Define()
 		const auto HeadsIn = [](const FScoreDocument& Score) {
 			TArray<const FPreparedHeads*> Heads;
 
-			for (const FHeadLane& Lane : Score.HeadLanes)
+			for (const TRigLane<FHeadPart>& Lane : Score.Heads)
 			{
-				for (const FHeadClip& Clip : Lane)
+				for (const TRigClip<FHeadPart>& Clip : Lane)
 				{
-					Heads.Add(Clip.Heads.Get());
+					Heads.Add(Clip.Sets.Get());
 				}
 			}
 

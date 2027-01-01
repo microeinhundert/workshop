@@ -8,7 +8,8 @@
 namespace Perihelion
 {
 	FLoadedScore::FLoadedScore(TSharedRef<const FMeasuredMusic> Measured, FScoreDocument Document)
-		: Played(Measured->Tempos(), MoveTemp(Document.Acts), Measured->ShowSeconds()), SoundStart(-Measured->TrackSecondsAt(0.0)), Heads(MoveTemp(Measured), MoveTemp(Document.Colors), MoveTemp(Document.Palettes), MoveTemp(Document.HeadLanes))
+		: Played(Measured->Tempos(), MoveTemp(Document.Acts), Measured->ShowSeconds()), SoundStart(-Measured->TrackSecondsAt(0.0)), ClipMusic(MakeShared<const FClipMusic>(MoveTemp(Measured), MoveTemp(Document.Colors), MoveTemp(Document.Palettes))),
+		  Heads(ClipMusic, Document.Heads)
 	{
 	}
 
@@ -49,7 +50,7 @@ namespace Perihelion
 			.PhraseBeat = Moment.PhraseBeat,
 			.Act = Moment.Act,
 		};
-		State.Palette = Heads.PaletteAt(Beat);
+		State.Palette = ClipMusic->PaletteAt(Beat);
 		State.Screens.Primary = State.Palette.Primary;
 		State.Screens.Secondary = State.Palette.Secondary;
 		State.RoofBeat = Beat;
@@ -70,7 +71,7 @@ namespace Perihelion
 
 	void FLoadedScore::Light(FShowFrame& Frame, const TConstArrayView<TOptional<int32>> WaitingGobos) const
 	{
-		Frame.Fixtures = Heads.At(Frame.Show.Clock.Beat);
+		Heads.Show(Frame.Show.Clock.Beat, Frame.Fixtures);
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{

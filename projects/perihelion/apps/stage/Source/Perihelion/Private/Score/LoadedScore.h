@@ -2,7 +2,9 @@
 
 #include "CoreMinimal.h"
 
-#include "Clips/HeadLanes.h"
+#include "Clips/ClipMusic.h"
+#include "Clips/HeadPart.h"
+#include "Clips/RigLanes.h"
 #include "Documents/ScoreReader.h"
 #include "Score/MeasuredMusic.h"
 #include "Score/Music.h"
@@ -71,8 +73,13 @@ namespace Perihelion
 		double SoundStart;
 
 		/**
-		 * Its Lanes of heads.
+		 * What its Clips play by.
 		 */
-		FHeadLanes Heads;
+		TSharedRef<const FClipMusic> ClipMusic;
+
+		/**
+		 * Its Lanes that play heads.
+		 */
+		TRigLanes<FHeadPart> Heads;
 	};
 }

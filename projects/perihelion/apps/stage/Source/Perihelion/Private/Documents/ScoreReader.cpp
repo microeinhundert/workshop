@@ -413,6 +413,20 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
+		 * When a Clip plays. A kind of Clip that has no fade, no clock of its
+		 * own or no reaction leaves that out.
+		 */
+		FClipTiming TimingOf(const FJsonObject& Clip)
+		{
+			FClipTiming Timing{.StartBeat = Clip.GetNumberField(TEXT("StartBeat")), .LengthBeats = Clip.GetNumberField(TEXT("LengthBeats")), .Reaction = ReactionOf(Clip)};
+			Clip.TryGetNumberField(TEXT("FadeInBeats"), Timing.FadeInBeats);
+			Clip.TryGetNumberField(TEXT("FadeOutBeats"), Timing.FadeOutBeats);
+			Clip.TryGetNumberField(TEXT("OffsetBeats"), Timing.OffsetBeats);
+
+			return Timing;
+		}
+
+		/**
 		 * The Clips of a Score that were found right in the one before, in a Lane that plays the same.
 		 */
 		TSet<const FJsonObject*> KnownIn(const FJsonObject& Score, const FKeptClips& Kept)
@@ -485,9 +499,9 @@ namespace Perihelion::ScoreReader
 		/**
 		 * The Lanes of a Score that play heads, whose Clips are made ready.
 		 */
-		TArray<FHeadLane> HeadLanesIn(const FJsonObject& Score, const FKeptClips& Ready)
+		TArray<TRigLane<FHeadPart>> HeadLanesIn(const FJsonObject& Score, const FKeptClips& Ready)
 		{
-			TArray<FHeadLane> Lanes;
+			TArray<TRigLane<FHeadPart>> Lanes;
 
 			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Lanes")))
 			{
@@ -499,23 +513,12 @@ namespace Perihelion::ScoreReader
 					continue;
 				}
 
-				FHeadLane& Clips = Lanes.AddDefaulted_GetRef();
+				TRigLane<FHeadPart>& Clips = Lanes.AddDefaulted_GetRef();
 
 				for (const TSharedPtr<FJsonValue>& Played : JsonLists::In(Lane, TEXT("Clips")))
 				{
 					const FJsonObject& Clip = *Played->AsObject();
-					double OffsetBeats = 0.0;
-					Clip.TryGetNumberField(TEXT("OffsetBeats"), OffsetBeats);
-
-					Clips.Add({
-						.StartBeat = Clip.GetNumberField(TEXT("StartBeat")),
-						.LengthBeats = Clip.GetNumberField(TEXT("LengthBeats")),
-						.FadeInBeats = Clip.GetNumberField(TEXT("FadeInBeats")),
-						.FadeOutBeats = Clip.GetNumberField(TEXT("FadeOutBeats")),
-						.OffsetBeats = OffsetBeats,
-						.Reaction = ReactionOf(Clip),
-						.Heads = Ready[&Clip].Heads,
-					});
+					Clips.Add({.Timing = TimingOf(Clip), .Sets = Ready[&Clip].Heads});
 				}
 			}
 
@@ -595,7 +598,7 @@ namespace Perihelion::ScoreReader
 		{
 			FScoreDocument Played;
 			Played.Colors = Colors;
-			Played.HeadLanes = HeadLanesIn(Score, Clips);
+			Played.Heads = HeadLanesIn(Score, Clips);
 			const TArray<double> Flames = FlameBeats(Score);
 			int32 Beat = 0;
 
