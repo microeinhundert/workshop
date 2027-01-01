@@ -85,8 +85,11 @@ namespace
 				break;
 
 			case EEffect::SmokeColumns:
+				Add(MakeArrayView(Devices.SmokeMachines).Left(SmokeColumnCount));
+				break;
+
 			case EEffect::SmokeBed:
-				Add(Devices.SmokeMachines);
+				Add(MakeArrayView(Devices.SmokeMachines).RightChop(SmokeColumnCount));
 				break;
 
 			case EEffect::Confetti:
@@ -576,7 +579,7 @@ void FEffectClipsSpec::Define()
 		{
 			Desk.Advance(1.0 / 60.0);
 			const FEffectDevicesState Devices = Desk.Frame().Show.Effects.Devices;
-			Burning += EffectDevices::FlameAt(Devices.FlameUnits[0]).Level > 0.89 ? 1.0 / 60.0 : 0.0;
+			Burning += FMath::IsNearlyEqual(EffectDevices::FlameLightAt(Devices.FlameUnits[0]), 0.9, 0.01) ? 1.0 / 60.0 : 0.0;
 
 			for (int32 Effect = 0; Effect < Fired.Num(); ++Effect)
 			{
