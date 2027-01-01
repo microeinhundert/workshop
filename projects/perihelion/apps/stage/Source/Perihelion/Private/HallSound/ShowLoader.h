@@ -295,6 +295,12 @@ namespace Perihelion
 		void Adopt(TArray<FEntry>&& List, bool bStartsOver);
 
 		/**
+		 * Has a jump that waits go to the same track in a list that is about to be the show's, or, where that
+		 * list lacks it, to the start of the one that plays there, at a place. It plays or holds as it was told.
+		 */
+		void TakeJumpAlong(const TArray<FEntry>& List, int32 InPlace);
+
+		/**
 		 * Has a list be the show's at once, with the track that plays at a place of it.
 		 */
 		void TakeInPlace(TArray<FEntry>&& List, int32 InPlace);

@@ -198,16 +198,6 @@ namespace Perihelion
 			}
 		}
 
-		// The places of a list before mean nothing in this one. A new start is the first track's in any.
-		if (Jumping && !Jumping->Start)
-		{
-			Jumping.Reset();
-		}
-		else if (Jumping)
-		{
-			Jumping->Place = 0;
-		}
-
 		if (Found != INDEX_NONE)
 		{
 			TakeInPlace(MoveTemp(List), Found);
@@ -220,8 +210,36 @@ namespace Perihelion
 		AwaitFirst(0);
 	}
 
+	void FShowLoader::TakeJumpAlong(const TArray<FEntry>& List, const int32 InPlace)
+	{
+		if (!Jumping)
+		{
+			return;
+		}
+
+		// A new start is the first track's in any list.
+		if (Jumping->Start)
+		{
+			Jumping->Place = 0;
+			return;
+		}
+
+		const FString Track = Entries[Jumping->Place].Asked.Track;
+		Jumping->Place = List.IndexOfByPredicate([&Track](const FEntry& Entry) {
+			return Entry.Asked.Track == Track;
+		});
+
+		// Its moment was one of a track that is gone, but whether and how fast the show plays was said for any.
+		if (Jumping->Place == INDEX_NONE)
+		{
+			Jumping->Place = InPlace;
+			Jumping->Transport.Seconds.Reset();
+		}
+	}
+
 	void FShowLoader::TakeInPlace(TArray<FEntry>&& List, const int32 InPlace)
 	{
+		TakeJumpAlong(List, InPlace);
 		Replacement.Reset();
 		List[InPlace].Measure = {.SoundSeconds = PresentTrack->SoundSeconds, .StartsAt = PresentTrack->Sound.StartsAt};
 		Arrange(List);
@@ -260,18 +278,18 @@ namespace Perihelion
 
 			if (Replacement)
 			{
+				TakeJumpAlong(Replacement->Entries, Replacement->Place);
 				Entries = MoveTemp(Replacement->Entries);
 				Place = Replacement->Place;
 				bDoesFollow = false;
 				Replacement.Reset();
 
-				// A jump that came while this list waited went to a place of the old one.
-				if (Jumping && Jumping->Start)
+				// One to another track of the list goes on once that is there.
+				if (Jumping && (Jumping->Start || Jumping->Place == Place))
 				{
 					Landing.Jump = MoveTemp(*Jumping);
+					Jumping.Reset();
 				}
-
-				Jumping.Reset();
 			}
 
 			PresentTrack = MoveTemp(Track);
@@ -356,6 +374,11 @@ namespace Perihelion
 			}
 
 			ComingTrack.Reset();
+		}
+
+		// Another music alone leaves the track as it is, and is only to be named.
+		if (!bIsSame || ComingAsked->Music != Asked.Music)
+		{
 			Coming->Load(LoadOf(Asked), SampleRate);
 		}
 

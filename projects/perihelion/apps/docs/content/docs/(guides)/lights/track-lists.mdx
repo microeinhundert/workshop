@@ -91,6 +91,7 @@ Send the whole list again, with what you changed:
 
 - **If the Track that plays is in the new list,** it plays on without a break, and what comes after it is the new list's.
 - **If it is not,** the Show changes to the first Track of the new list once that is ready.
+- **If a jump still waits for its Track,** it goes to that Track in the new list, or to the start of the one that plays there where the new list lacks it.
 
 [`LoadTrack`](/docs/lights/tracks#load-it) puts one Track in place of the list, and [`UnloadTrack`](/docs/lights/tracks#go-back-to-the-built-in-show) goes back to the built-in Show.
 

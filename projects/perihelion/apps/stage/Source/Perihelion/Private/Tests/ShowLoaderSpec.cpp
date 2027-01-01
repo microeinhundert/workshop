@@ -73,6 +73,17 @@ static FPerihelionShowLoad ListOf(const TArray<int32>& Numbers, const TOptional<
 }
 
 /**
+ * A file that comes whole, of a sound that breaks off long before the end its head names.
+ */
+static TArray<uint8> BrokenOff()
+{
+	TArray<uint8> File = Perihelion::FStandInLauncher::Tone(440.0, 4.0);
+	File.SetNum(File.Num() / 2);
+
+	return File;
+}
+
+/**
  * Serves the tracks 1 to 4, each a tenth of a second longer than the one before, from 0.5 s on.
  */
 void ServeFour() const
@@ -203,11 +214,9 @@ void FShowLoaderSpec::Define()
 
 	It(TEXT("leaves out a track that fails once the show plays, says why, and tries it again for a jump"), [this]() {
 		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		AddExpectedMessagePlain(TEXT("Body stream read failed"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		AddExpectedMessagePlain(TEXT("body_stream_read_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
 		ServeFour();
-		// Its head says how long it is, and then it breaks off.
-		Launcher->ServeCut(PathOf(5), FStandInLauncher::Tone(440.0, 4.0), 1000000);
+		// Its head says how long it is, so the list is taken, and it fails once it is loaded.
+		Launcher->Serve(PathOf(5), BrokenOff());
 		Load(ListOf({1, 5, 2}));
 		TestStands(TEXT("with the second left out"), 0, 2);
 		TestFalse(TEXT("It says why"), Loader->State().Tracks[1].Failure.IsEmpty());
@@ -269,13 +278,11 @@ void FShowLoaderSpec::Define()
 
 	It(TEXT("starts a shorter list at its first track where it comes while a new start passes over tracks that failed"), [this]() {
 		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		AddExpectedMessagePlain(TEXT("Body stream read failed"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		AddExpectedMessagePlain(TEXT("body_stream_read_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
 		ServeFour();
 
 		for (const int32 Broken : {5, 6})
 		{
-			Launcher->ServeCut(PathOf(Broken), FStandInLauncher::Tone(440.0, 4.0), 1000000);
+			Launcher->Serve(PathOf(Broken), BrokenOff());
 		}
 
 		Load(ListOf({5, 6, 1}));
@@ -291,27 +298,63 @@ void FShowLoaderSpec::Define()
 		TestStands(TEXT("in the shorter list"), 0, INDEX_NONE);
 	});
 
-	It(TEXT("lets go of a jump into the old list as the first track of a new one comes in"), [this]() {
+	It(TEXT("takes a jump that waits along into a new list: to its track, or else to the start of the one that plays there"), [this]() {
 		ServeFour();
-		Load(ListOf({1, 2, 3}));
-		Loader->Load(ListOf({4, 2}), Rate);
+
+		// The track jumped to is the old list's third. The first
+		// new list holds the track that plays, the others do not.
+		for (const TArray<int32>& Tracks : TArray<TArray<int32>>{{1, 3}, {4, 3}, {4, 2}})
+		{
+			Loader->Unload();
+			Load(ListOf({1, 2, 3}));
+			Loader->Load(ListOf(Tracks), Rate);
+
+			if (Tracks[0] == 4)
+			{
+				Until([this]() {
+					return !Loader->TrackState().Fetching.IsEmpty();
+				});
+			}
+
+			TestTrue(TEXT("The jump is taken"), Loader->Jump({.TrackIndex = 2, .Seconds = 0.3, .bIsPlaying = false, .Rate = 0.5}));
+			const TOptional<FTrackLanding> Landing = Until([this]() {
+				return !Loader->State().bIsLoading && !Loader->IsJumping();
+			});
+			const bool bHoldsIt = Tracks[1] == 3;
+
+			if (TestTrue(TEXT("It lands"), Landing && Landing->Jump))
+			{
+				TestEqual(TEXT("The place"), Loader->State().TrackIndex.Get(INDEX_NONE), bHoldsIt ? 1 : 0);
+				TestTrue(TEXT("The moment"), Landing->Jump->Transport.Seconds == (bHoldsIt ? TOptional<double>(0.3) : TOptional<double>()));
+				TestFalse(TEXT("It plays"), Landing->Jump->Transport.bIsPlaying);
+				TestEqual(TEXT("The rate"), Landing->Jump->Transport.Rate.Get(1.0), 0.5);
+			}
+		}
+	});
+
+	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {
+		ServeFour();
+		FPerihelionShowLoad List = ListOf({1, 2});
+		List.Tracks[1].Music = IdOf(8);
+		Load(List);
 		Until([this]() {
-			return !Loader->TrackState().Fetching.IsEmpty();
+			return Loader->Next() && Loader->Next()->Track;
 		});
-		TestTrue(TEXT("A jump to the old list's third is taken"), Loader->Jump({.TrackIndex = 2, .Seconds = 0.3, .bIsPlaying = true}));
-		const TOptional<FTrackLanding> First = Settled();
-		TestTrue(TEXT("The new list's first lands, by no jump"), First && First->bIsOfNewList && !First->Jump);
-		TestStands(TEXT("in the new list"), 0, 1);
+		List.Tracks[1].Music = IdOf(9);
+		Load(List);
+		Loader->Jump({.TrackIndex = 1, .bIsPlaying = true});
+		Until([this]() {
+			return !Loader->IsJumping();
+		});
+		TestEqual(TEXT("The music"), Loader->State().Tracks[1].Music, IdOf(9));
 	});
 
 	It(TEXT("takes a list though the one before it failed while it was measured"), [this]() {
 		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		AddExpectedMessagePlain(TEXT("Body stream read failed"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		AddExpectedMessagePlain(TEXT("body_stream_read_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
 
 		for (const int32 Broken : {5, 6})
 		{
-			Launcher->ServeCut(PathOf(Broken), FStandInLauncher::Tone(440.0, 4.0), 1000000);
+			Launcher->Serve(PathOf(Broken), BrokenOff());
 		}
 
 		Launcher->Hold(PathOf(7));
