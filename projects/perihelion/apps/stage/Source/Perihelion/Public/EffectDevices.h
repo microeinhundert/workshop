@@ -597,11 +597,16 @@ namespace Perihelion::EffectDevices
 	PERIHELION_API bool IsSameShot(const FDeviceShot& Shot, const FDeviceShot& Other);
 
 	/**
-	 * The built-in show's program for the devices, from the score's cues: the jets of the blast (`BlastJets`, bit j for
-	 * jet j) blast 2 s of every blast, every flame unit fires 0.55 s at a flame burst (the fireball of the design,
-	 * rising in .19 s and dying by 1.06 s), every spark machine throws 0.5 s at full height with it, and the smoke
-	 * machines run as long as their cue does. A device is armed while its cue runs; its last shot stays its last shot
-	 * after the cue ends, so what it threw keeps flying and fading.
+	 * Programs the devices of one effect from its cue, and leaves the others as they are: the jets of the blast
+	 * (`BlastJets`, bit j for jet j), every flame unit, every spark machine at full height, the smoke machines of the
+	 * columns or of the bed, or the cannons. A device is armed while its cue runs, its valve open for the cue's time
+	 * (`FEffectCue::ValveSeconds`); its last shot stays its last shot after the cue ends, so what it threw keeps
+	 * flying and fading.
+	 */
+	PERIHELION_API void Program(EEffect Effect, const FEffectsState& Cues, uint8 BlastJets, FEffectDevicesState& Devices);
+
+	/**
+	 * The devices with every effect programmed.
 	 */
 	PERIHELION_API FEffectDevicesState Program(const FEffectsState& Cues, uint8 BlastJets);
 

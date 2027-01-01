@@ -24,26 +24,6 @@ namespace Perihelion::EffectDevices
 		constexpr double StefanBoltzmann = 5.670374419e-8;
 
 		/**
-		 * How long a shot of the built-in show keeps a CO2 jet's valve open, seconds.
-		 */
-		constexpr double BlastSeconds = 2.0;
-
-		/**
-		 * How long a shot of the built-in show keeps a flame unit's valve open, seconds.
-		 */
-		constexpr double FlameShotSeconds = 0.55;
-
-		/**
-		 * How long a shot of the built-in show keeps a spark machine throwing, seconds.
-		 */
-		constexpr double SparkShotSeconds = 0.5;
-
-		/**
-		 * How long a confetti cannon's valve stands open, seconds: its tank empties at once.
-		 */
-		constexpr double ConfettiShotSeconds = 0.2;
-
-		/**
 		 * How long after a shot the last pieces of confetti have
 		 * come down, seconds: warm air holds a few up for minutes.
 		 */
@@ -226,14 +206,25 @@ namespace Perihelion::EffectDevices
 		 * The shot a cue fired: its age since it started and the valve's time,
 		 * kept once the cue ends; none before it started or where no cue was set.
 		 */
-		FDeviceShot ShotOf(const FEffectCue& Cue, const double ValveSeconds)
+		FDeviceShot ShotOf(const FEffectCue& Cue)
 		{
 			if (Cue.DurationSeconds <= 0.0 || Cue.Elapsed < 0.0)
 			{
 				return {};
 			}
 
-			return FDeviceShot{.bHasFired = true, .SinceFiredSeconds = Cue.Elapsed, .DurationSeconds = ValveSeconds};
+			return FDeviceShot{.bHasFired = true, .SinceFiredSeconds = Cue.Elapsed, .DurationSeconds = Cue.ValveSeconds};
+		}
+
+		/**
+		 * Programs some of the smoke machines, which run alike, from their cue.
+		 */
+		void Program(const TArrayView<FSmokeMachineState> Machines, const FEffectCue& Cue)
+		{
+			for (FSmokeMachineState& Machine : Machines)
+			{
+				Machine = FSmokeMachineState{.bIsArmed = Cue.bIsRunning, .Shot = ShotOf(Cue)};
+			}
 		}
 
 		/**
@@ -525,33 +516,61 @@ namespace Perihelion::EffectDevices
 		return Shot.bHasFired == Other.bHasFired && Shot.SinceFiredSeconds == Other.SinceFiredSeconds && Shot.DurationSeconds == Other.DurationSeconds;
 	}
 
+	void Program(const EEffect Effect, const FEffectsState& Cues, const uint8 BlastJets, FEffectDevicesState& Devices)
+	{
+		switch (Effect)
+		{
+			case EEffect::Flames:
+				for (FFlameUnitState& Unit : Devices.FlameUnits)
+				{
+					Unit = FFlameUnitState{.bIsArmed = Cues.Flames.bIsRunning, .Shot = ShotOf(Cues.Flames)};
+				}
+
+				break;
+
+			case EEffect::Sparks:
+				for (FSparkMachineState& Machine : Devices.SparkMachines)
+				{
+					Machine = FSparkMachineState{.bIsArmed = Cues.Sparks.bIsRunning, .Shot = ShotOf(Cues.Sparks), .HeightMetres = SparkMachine.MaximumHeightMetres};
+				}
+
+				break;
+
+			case EEffect::Jets:
+				for (int32 Jet = 0; Jet < JetCount; ++Jet)
+				{
+					const bool bIsInBlast = (BlastJets & (1u << Jet)) != 0u;
+					Devices.Co2Jets[Jet] = FCo2JetState{.bIsArmed = bIsInBlast && Cues.Jets.bIsRunning, .Shot = bIsInBlast ? ShotOf(Cues.Jets) : FDeviceShot()};
+				}
+
+				break;
+
+			case EEffect::SmokeColumns:
+				Program(MakeArrayView(Devices.SmokeMachines).Left(SmokeColumnCount), Cues.SmokeColumns);
+				break;
+
+			case EEffect::SmokeBed:
+				Program(MakeArrayView(Devices.SmokeMachines).RightChop(SmokeColumnCount), Cues.SmokeBed);
+				break;
+
+			case EEffect::Confetti:
+				Devices.Confetti = FConfettiState{.bIsArmed = Cues.Confetti.bIsRunning, .Pieces = Cues.ConfettiPieces, .Shot = ShotOf(Cues.Confetti)};
+				break;
+
+			case EEffect::Count:
+				checkNoEntry();
+				break;
+		}
+	}
+
 	FEffectDevicesState Program(const FEffectsState& Cues, const uint8 BlastJets)
 	{
 		FEffectDevicesState Devices;
 
-		for (int32 Jet = 0; Jet < JetCount; ++Jet)
+		for (int32 Effect = 0; Effect < static_cast<int32>(EEffect::Count); ++Effect)
 		{
-			const bool bIsInBlast = (BlastJets & (1u << Jet)) != 0u;
-			Devices.Co2Jets[Jet] = FCo2JetState{.bIsArmed = bIsInBlast && Cues.Jets.bIsRunning, .Shot = bIsInBlast ? ShotOf(Cues.Jets, BlastSeconds) : FDeviceShot()};
+			Program(static_cast<EEffect>(Effect), Cues, BlastJets, Devices);
 		}
-
-		for (int32 Unit = 0; Unit < FlameUnitCount; ++Unit)
-		{
-			Devices.FlameUnits[Unit] = FFlameUnitState{.bIsArmed = Cues.Flames.bIsRunning, .Shot = ShotOf(Cues.Flames, FlameShotSeconds)};
-		}
-
-		for (int32 Machine = 0; Machine < SparkMachineCount; ++Machine)
-		{
-			Devices.SparkMachines[Machine] = FSparkMachineState{.bIsArmed = Cues.Sparks.bIsRunning, .Shot = ShotOf(Cues.Sparks, SparkShotSeconds), .HeightMetres = SparkMachine.MaximumHeightMetres};
-		}
-
-		for (int32 Machine = 0; Machine < SmokeMachineCount; ++Machine)
-		{
-			const FEffectCue& Cue = Machine < SmokeColumnCount ? Cues.SmokeColumns : Cues.SmokeBed;
-			Devices.SmokeMachines[Machine] = FSmokeMachineState{.bIsArmed = Cue.bIsRunning, .Shot = ShotOf(Cue, Cue.DurationSeconds)};
-		}
-
-		Devices.Confetti = FConfettiState{.bIsArmed = Cues.Confetti.bIsRunning, .Pieces = Cues.ConfettiPieces, .Shot = ShotOf(Cues.Confetti, ConfettiShotSeconds)};
 
 		return Devices;
 	}

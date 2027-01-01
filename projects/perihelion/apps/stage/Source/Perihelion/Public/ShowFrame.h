@@ -478,6 +478,47 @@ namespace Perihelion
 	};
 
 	/**
+	 * The special effects, each with a cue of its own (`FEffectsState`).
+	 */
+	enum class EEffect : uint8
+	{
+		/**
+		 * The fireballs of the flame units.
+		 */
+		Flames,
+
+		/**
+		 * The fountains of cold sparks.
+		 */
+		Sparks,
+
+		/**
+		 * The blasts of the CO2 jets.
+		 */
+		Jets,
+
+		/**
+		 * The columns of smoke that the machines throw up.
+		 */
+		SmokeColumns,
+
+		/**
+		 * The bed of smoke that they lay over the stage.
+		 */
+		SmokeBed,
+
+		/**
+		 * The paper of the confetti cannons.
+		 */
+		Confetti,
+
+		/**
+		 * How many there are.
+		 */
+		Count
+	};
+
+	/**
 	 * One firing of a special effect, for a particle system to start and follow.
 	 */
 	struct FEffectCue
@@ -501,6 +542,12 @@ namespace Perihelion
 		 * The seconds since it fired, 0 to the duration while it runs and negative before it fires.
 		 */
 		double Elapsed = 0.0;
+
+		/**
+		 * How long its devices' valves stand open once it has fired, seconds: they are
+		 * armed for as long as it runs, so that what a valve let out can burn out.
+		 */
+		double ValveSeconds = 0.0;
 	};
 
 	/**
