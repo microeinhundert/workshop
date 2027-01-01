@@ -1,5 +1,7 @@
 import { Array, Function, Match, Number, Option, pipe, Schema } from 'effect';
 
+import { LOUDEST_SAMPLE, wavFile } from '#src/shared/model/wav-file.ts';
+
 /**
  * What of a Track's music a sound is made from: how long it is, and what sounds in it when, and how strongly. Not the
  * schema of the Score's package, which would load the Remote Control client with it, as no command on files does.
@@ -29,16 +31,6 @@ type HeardOnset = HeardMusic['Onsets'][number];
  * How many samples a second of the sound has.
  */
 const SAMPLE_RATE = 48_000;
-
-/**
- * How many bytes a sample has.
- */
-const SAMPLE_BYTES = 2;
-
-/**
- * The largest sample: 16 bits with their sign.
- */
-const LOUDEST_SAMPLE = 32_767;
 
 /**
  * How loud one Onset is at most, so that several at once stay below the loudest sample.
@@ -160,42 +152,8 @@ const samplesOf = ({ LengthSeconds, Onsets }: HeardMusic) => {
 };
 
 /**
- * A word of a WAV file's head.
- */
-const word = (text: string): readonly number[] => {
-  return [...new TextEncoder().encode(text)];
-};
-
-/**
- * A number of a WAV file's head in so many bytes, its lowest first.
- */
-const numberIn = (bytes: number, value: number) => {
-  return Array.makeBy(bytes, (index) => {
-    return Math.floor(value / 256 ** index) % 256;
-  });
-};
-
-/**
- * The head of a WAV file of one channel of 16-bit samples, before so many bytes of them.
- */
-const headOf = (soundBytes: number): readonly number[] => {
-  const format = [...numberIn(2, 1), ...numberIn(2, 1), ...numberIn(4, SAMPLE_RATE), ...numberIn(4, SAMPLE_RATE * SAMPLE_BYTES), ...numberIn(2, SAMPLE_BYTES), ...numberIn(2, 8 * SAMPLE_BYTES)];
-  const parts = [...word('WAVEfmt '), ...numberIn(4, format.length), ...format, ...word('data'), ...numberIn(4, soundBytes)];
-
-  return [...word('RIFF'), ...numberIn(4, parts.length + soundBytes), ...parts];
-};
-
-/**
  * A sound made for a music, as a WAV file: each Onset sounds when and as strongly as the music says.
  */
 export const soundOf = (music: HeardMusic): Uint8Array => {
-  // Every machine the stage runs on keeps the lowest byte of a number first, as a WAV file does.
-  const samples = new Uint8Array(samplesOf(music).buffer);
-  const head = headOf(samples.length);
-  const file = new Uint8Array(head.length + samples.length);
-
-  file.set(head);
-  file.set(samples, head.length);
-
-  return file;
+  return wavFile(samplesOf(music), SAMPLE_RATE);
 };

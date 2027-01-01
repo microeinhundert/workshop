@@ -23,6 +23,7 @@
 #include "HallSound/FileFetch.h"
 #include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningCues.h"
+#include "HallSound/PictureDelay.h"
 #include "HallSound/ShowLoader.h"
 #include "HallSound/SoundConductor.h"
 #include "HallSound/TrackSound.h"
@@ -297,6 +298,7 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 	Names.Reset();
 	Tracks->Unload();
 	Conductor.Reset();
+	PictureDelay.Reset();
 
 	if (Sound)
 	{
@@ -321,6 +323,13 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	LetDrawingsLand();
 	LetTracksLand();
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
+
+	if (PictureDelay)
+	{
+		PictureDelay->Settle();
+		Conductor->GoAhead(PictureDelay->Seconds());
+	}
+
 	const uint32 TurnsBefore = Desk->Turns();
 	Desk->Advance(Conductor ? Conductor->Follow(*Desk, DeltaSeconds) : DeltaSeconds);
 	FollowTurn(TurnsBefore);
@@ -482,6 +491,12 @@ void APerihelionStage::OpenSound()
 	Sound->RegisterComponent();
 	Sound->Open();
 	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), FileFetch::Port(), OpeningCues::Answer());
+
+	// A sound that is rendered and not heard, as a capture's, belongs to the picture of its own frame.
+	if (!Device->IsNonRealtime())
+	{
+		PictureDelay = FPictureDelay::Measure();
+	}
 }
 
 void APerihelionStage::LetNameLand()

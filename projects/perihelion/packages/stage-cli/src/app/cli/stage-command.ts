@@ -18,6 +18,7 @@ import { mcpCommand } from '#src/app/cli/mcp-command.ts';
 import { profileCommand } from '#src/app/cli/profile-command.ts';
 import { sentryCommand } from '#src/app/cli/sentry-command.ts';
 import { shadersCommand } from '#src/app/cli/shaders-command.ts';
+import { syncCommand } from '#src/app/cli/sync-command.ts';
 import { testCommand } from '#src/app/cli/test-command.ts';
 
 /**
@@ -27,9 +28,9 @@ const root = Command.make('stage').pipe(Command.withDescription('Build, generate
 
 /**
  * The subcommands that drive no running stage, the fetching of Sentry's plugin, one per engine task, the example
- * Scores, the bench, the profiles, the comparisons, the films, the formatter, the checks of comments and shaders
- * and the C++ lint: every one but `sitting` and `remote`. None loads the Remote Control client, only its terms
- * (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
+ * Scores, the bench, the profiles, the comparisons, the films, the sync of light and sound, the formatter, the checks
+ * of comments and shaders and the C++ lint: every one but `sitting` and `remote`. None loads the Remote Control client,
+ * only its terms (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
  */
 const LOCAL_COMMANDS = Tuple.make(
   sentryCommand,
@@ -45,6 +46,7 @@ const LOCAL_COMMANDS = Tuple.make(
   benchCommand,
   compareCommand,
   filmCommand,
+  syncCommand,
   profileCommand,
   formatCommand,
   commentsCommand,

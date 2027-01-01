@@ -92,6 +92,13 @@ namespace Perihelion
 		void Turn();
 
 		/**
+		 * Has the light go ahead of what is heard by what a picture takes until it is seen, seconds (`FPictureDelay`),
+		 * so that both reach the viewer together. 0 until it is said, as where no picture is waited for. A run
+		 * starts as much before the moment the light stands at, and the light waits until the sound has come so far.
+		 */
+		void GoAhead(double Seconds);
+
+		/**
 		 * Has the sound follow what the desk does, and answers how far the desk
 		 * is to move on in a frame that lasted some seconds of the world's.
 		 */
@@ -178,6 +185,11 @@ namespace Perihelion
 		TWeakObjectPtr<UPerihelionHallSoundComponent> Sound;
 
 		/**
+		 * How far the light goes ahead of what is heard, seconds.
+		 */
+		double Ahead = 0.0;
+
+		/**
 		 * How often the desk had jumped when the sound last followed it.
 		 */
 		uint32 Jumps = 0;
@@ -206,6 +218,12 @@ namespace Perihelion
 		 * The track before, whose last samples may not be rendered yet as the light goes over; none once they are.
 		 */
 		TArray<FSoundCue> Ending;
+
+		/**
+		 * When the run that plays ends, on the sound's clock, seconds: with a
+		 * track the light has gone over from into one of no sound. None else.
+		 */
+		TOptional<double> RingsUntil;
 
 		/**
 		 * Whether the run that plays came out of the opening, whose cues lie in it.

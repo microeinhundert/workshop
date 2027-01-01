@@ -15,7 +15,7 @@ npx --no-install stage capture --view floor --time 7.9
 ## Reference
 
 - **The folder.** In a folder without `Perihelion.uproject`, each command fails and says so.
-- **Without the engine.** `stage fmt`, `stage comments` and `stage compare images` run on any computer. The other commands need a Mac or Linux, and most of them need Unreal Engine 5.9.
+- **Without the engine.** `stage fmt`, `stage comments`, `stage compare images`, `stage sync track` and `stage sync measure` run on any computer. The other commands need a Mac or Linux, and most of them need Unreal Engine 5.9.
 - **Exit codes.** If a program of the engine fails, `stage` ends with the exit code of that program.
 - **Output.** Standard output contains only the answer of a command. All other messages go to standard error.
 
