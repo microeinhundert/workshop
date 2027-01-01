@@ -1,20 +1,21 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { modelCheckOf } from '@microeinhundert/test-kit/model-checks';
 import { Effect } from 'effect';
 
-import { type BrokenVariant, CHECK_TIMEOUT, modelCheck } from '#tests/helpers/model-check.ts';
+import { type BrokenVariant, CHECK_TIMEOUT } from '#tests/helpers/model-check.ts';
 
 /**
- * The model of the step protocol of an npm target.
+ * The check of the model of an npm target's step protocol with one of its configurations.
  */
-const MODEL = 'ReleaseSteps.tla';
+const modelCheck = modelCheckOf(import.meta.dirname, '../../../../tooling/models/ReleaseSteps.tla');
 
 layer(NodeServices.layer)('The step protocol model', (it) => {
   it.effect(
     'every reachable state of the design keeps its promises, and releases converge, while no rejection is recorded between the publish guard and the stage',
     () => {
       return Effect.gen(function* () {
-        const run = yield* modelCheck(MODEL, 'ReleaseSteps.cfg');
+        const run = yield* modelCheck('ReleaseSteps.cfg');
 
         assert.strictEqual(run.exitCode, 0, run.stdout);
         assert.include(run.stdout, 'No error has been found');
@@ -70,7 +71,7 @@ layer(NodeServices.layer)('The step protocol model', (it) => {
     '$title ($configuration)',
     ({ configuration, exitCode, report }) => {
       return Effect.gen(function* () {
-        const run = yield* modelCheck(MODEL, configuration);
+        const run = yield* modelCheck(configuration);
 
         assert.strictEqual(run.exitCode, exitCode, run.stdout);
         assert.include(run.stdout, report);

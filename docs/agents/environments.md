@@ -43,6 +43,7 @@ A ticket's session works in a [worktree](worktree-agents.md) of its own, under t
 
 - **A saturating step** takes every core by itself: a root `npm run check`, a native build, a native lint run. Side by side, each takes as many times longer as there are of them, and a native compiler or linter takes up to 1.8 GiB a core, so two may get one of them killed without a message.
 - **How many at once.** At most three sessions and agents that build or test, whoever started them: add one while the one-minute load average of `uptime` is under twice the number of cores, and none above it. An agent that only reads does not count. Seven at once on 12 cores spent most of a night waiting for each other (#2521).
+- **Side by side in one session.** Lint and type checks run beside tests under that same load, but no two saturating steps. What measures time (a benchmark, a test that holds a duration) runs while the machine is quiet: on a busy one it fails or misleads.
 - **Disk.** Read what is free before a new worktree, and remove a finished one first ([Working in one](worktree-agents.md#working-in-one)). A project's build products come on top of its install (its `AGENTS.md` says how much).
 - **What takes a password or root** is the owner's: it gets an issue ([What is refused](commands-and-permissions.md#what-is-refused)).
 

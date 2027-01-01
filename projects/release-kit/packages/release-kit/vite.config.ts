@@ -47,6 +47,18 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // How many threads the machine has, which Effect offers no API for.
+    files: ['model-checks.config.ts'],
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:os'],
+        },
+      ],
+    },
+  },
+  {
     // What an upload holds in memory is read from Node, which no Effect service tells.
     files: ['tests/helpers/held-memory.ts'],
     rules: {

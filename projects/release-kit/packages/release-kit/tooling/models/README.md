@@ -19,11 +19,13 @@ For another configuration, use absolute paths, because everystate resolves a rel
 npx everystate -config "$PWD/projects/release-kit/packages/release-kit/tooling/models/ReleaseStepsStageGap.cfg" "$PWD/projects/release-kit/packages/release-kit/tooling/models/ReleaseSteps.tla"
 ```
 
+A value that no later step reads goes back to its first value (`Forget`). Otherwise the checker counts states apart that behave alike, and takes two to three times as long. Do the same with each variable that you add.
+
 In both models, a step that reads and then writes is two actions. There are two exceptions: the platform makes the write create-if-absent, or the concurrency group of the step keeps every other writer of that fact out.
 
 ## The model of an npm release
 
-`ReleaseSteps.cfg` covers two runs, two versions and two crashes (about 1,240,000 states, one to two minutes). It proves:
+`ReleaseSteps.cfg` covers two runs, two versions and two crashes (about 620,000 states, 20 seconds). It proves:
 
 - No version is offered with two different contents.
 - A rejected version is never deployed or published.
@@ -78,9 +80,9 @@ The last point has these assumptions:
 
 The configurations of the design differ in their files, cuts and deleted files. The tests check them all. A file from a person makes the state space much larger, so three larger checks were run once by hand. They passed:
 
-- one cut and one deleted file: 7,340,571 states, more than five minutes;
-- two cuts: 3,864,628 states;
-- two versions beside npm come to an end: two minutes.
+- one cut and one deleted file: 2,637,134 states, four and a half minutes;
+- two cuts: 875,165 states, one and a half minutes;
+- two versions beside npm come to an end: 906,996 states, three and a half minutes.
 
 Each of these configurations turns one choice off and fails:
 

@@ -59,7 +59,7 @@ CONSTANTS
   HandsOffAtPublish     \* TRUE: nobody deletes a file between the deploy job's last read and the publication
 
 Versions == 1..NumVersions
-Resting == {"idle", "cut", "failed"}
+Resting == {"idle", "failed"}
 
 VARIABLES
   merged,     \* versions 1..merged are on the default branch
@@ -93,15 +93,15 @@ VARIABLES
 vars == <<merged, removed, targets, pc, ver, lacks, seen, todo, cur, top, short, rel, lane, tag, rels, asset, pub, dep, npm, rejected, rejecting, latest, sending, looking, asked, crashes, deletes>>
 github == <<tag, rels, asset, pub, dep, rejected, latest>>
 attaching == <<sending, looking, asked>>
-settings == <<removed, targets>>
-people == <<merged, settings, npm, rejecting, attaching, crashes, deletes>>
+commit == <<ver, targets>>
+people == <<merged, removed, npm, rejecting, attaching, crashes, deletes>>
 deploying == <<todo, cur, top, short>>
 
 TypeOK ==
   /\ merged \in Versions
   /\ removed \in BOOLEAN
   /\ targets \in [Runs -> BOOLEAN]
-  /\ pc \in [Runs -> {"idle", "stage", "release", "create", "attach", "upload", "deploy", "next", "look", "wait", "ensure", "gate", "progress", "publish", "record", "close", "cut", "failed"}]
+  /\ pc \in [Runs -> {"idle", "stage", "release", "create", "attach", "upload", "deploy", "next", "look", "wait", "ensure", "gate", "progress", "publish", "record", "close", "failed"}]
   /\ ver \in [Runs -> Versions]
   /\ lacks \in [Runs -> SUBSET Files]
   /\ seen \in [Runs -> BOOLEAN]
@@ -180,6 +180,17 @@ Holding(r, v) == {u \in Known(v) : dep[u] = "success" \/ (SeesPublished /\ pub[u
 WithFiles(r, v) == targets[r] \/ (AsksDeployment /\ dep[v] # "none")
 
 ----
+\* What a run forgets when it ends, fails or is cut off: everything it read and the commit it was on. No later
+\* run reads any of it, so a run at rest is one state and not one for every way it came to rest.
+Forget(r) ==
+  /\ ver' = [ver EXCEPT ![r] = 1]
+  /\ targets' = [targets EXCEPT ![r] = TRUE]
+  /\ lacks' = [lacks EXCEPT ![r] = {}]
+  /\ todo' = [todo EXCEPT ![r] = {}]
+  /\ cur' = [cur EXCEPT ![r] = 0]
+  /\ top' = [top EXCEPT ![r] = 0]
+  /\ short' = [short EXCEPT ![r] = FALSE]
+
 \* A run: a push, a manual run or a rerun on the commit of any version merged so far.
 
 Begin(r, v) ==
@@ -187,14 +198,8 @@ Begin(r, v) ==
   /\ v <= merged
   /\ pc' = [pc EXCEPT ![r] = IF Npm THEN "stage" ELSE "release"]
   /\ ver' = [ver EXCEPT ![r] = v]
-  /\ lacks' = [lacks EXCEPT ![r] = {}]
-  /\ seen' = [seen EXCEPT ![r] = FALSE]
-  /\ todo' = [todo EXCEPT ![r] = {}]
-  /\ cur' = [cur EXCEPT ![r] = 0]
-  /\ top' = [top EXCEPT ![r] = 0]
-  /\ short' = [short EXCEPT ![r] = FALSE]
   /\ \E now \in (IF removed THEN BOOLEAN ELSE {TRUE}) : targets' = [targets EXCEPT ![r] = now]
-  /\ UNCHANGED <<github, merged, removed, npm, rejecting, sending, looking, crashes, deletes, rel, lane>>
+  /\ UNCHANGED <<github, deploying, merged, removed, npm, lacks, seen, rejecting, sending, looking, crashes, deletes, rel, lane>>
 
 Start(r, v) == Begin(r, v) /\ UNCHANGED asked
 
@@ -208,7 +213,7 @@ Stage(r) ==
   /\ pc[r] = "stage"
   /\ npm' = IF npm[v] \in {"none", "freed"} /\ ~tag[v] /\ ~rejected[v] THEN [npm EXCEPT ![v] = "staged"] ELSE npm
   /\ pc' = [pc EXCEPT ![r] = "release"]
-  /\ UNCHANGED <<github, deploying, merged, settings, ver, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, removed, commit, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
 
 \* The release job enters its group, plans afresh, tags the version and probes for its draft. A
 \* version that is published or rejected, or whose draft has every file of the workflow, needs
@@ -224,7 +229,7 @@ RelRead(r) ==
           /\ seen' = [seen EXCEPT ![r] = rels[v] > 0]
           /\ tag' = [tag EXCEPT ![v] = TRUE]
           /\ rel' = IF Serialized THEN r ELSE rel
-  /\ UNCHANGED <<people, deploying, ver, lacks, lane, rels, asset, pub, dep, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, lane, rels, asset, pub, dep, rejected, latest>>
 
 \* The draft is made where the probe found none, which GitHub accepts a second time on one tag; the
 \* job then goes on with the files of the workflow it lacks.
@@ -234,8 +239,9 @@ RelCreate(r) ==
   /\ rels[v] < 2
   /\ rels' = IF seen[r] THEN rels ELSE [rels EXCEPT ![v] = @ + 1]
   /\ lacks' = [lacks EXCEPT ![r] = IF targets[r] THEN Buildable(v) ELSE {}]
+  /\ seen' = [seen EXCEPT ![r] = FALSE]
   /\ pc' = [pc EXCEPT ![r] = "attach"]
-  /\ UNCHANGED <<people, deploying, ver, seen, rel, lane, tag, asset, pub, dep, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, rel, lane, tag, asset, pub, dep, rejected, latest>>
 
 LeaveRelease(r) == rel' = IF rel = r THEN None ELSE rel
 
@@ -248,15 +254,16 @@ RelAttach(r) ==
   /\ IF lacks[r] = {}
      THEN /\ pc' = [pc EXCEPT ![r] = "deploy"]
           /\ LeaveRelease(r)
-          /\ UNCHANGED asset
+          /\ UNCHANGED <<asset, commit, lacks, deploying>>
      ELSE IF rels[v] = 0 \/ (asset[v][f] = "half" /\ ~ReplacesHalf)
      THEN /\ pc' = [pc EXCEPT ![r] = "failed"]
           /\ LeaveRelease(r)
+          /\ Forget(r)
           /\ UNCHANGED asset
      ELSE /\ pc' = [pc EXCEPT ![r] = "upload"]
           /\ asset' = [asset EXCEPT ![v][f] = "half"]
-          /\ UNCHANGED rel
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, lane, tag, rels, pub, dep, rejected, latest>>
+          /\ UNCHANGED <<rel, commit, lacks, deploying>>
+  /\ UNCHANGED <<people, seen, lane, tag, rels, pub, dep, rejected, latest>>
 
 RelUploaded(r) ==
   LET v == ver[r]
@@ -265,12 +272,13 @@ RelUploaded(r) ==
   /\ IF rels[v] = 0
      THEN /\ pc' = [pc EXCEPT ![r] = "failed"]
           /\ LeaveRelease(r)
-          /\ UNCHANGED <<asset, lacks>>
+          /\ Forget(r)
+          /\ UNCHANGED asset
      ELSE /\ pc' = [pc EXCEPT ![r] = "attach"]
           /\ asset' = [asset EXCEPT ![v][f] = "whole"]
           /\ lacks' = [lacks EXCEPT ![r] = @ \ {f}]
-          /\ UNCHANGED rel
-  /\ UNCHANGED <<people, deploying, ver, seen, lane, tag, rels, pub, dep, rejected, latest>>
+          /\ UNCHANGED <<rel, commit, deploying>>
+  /\ UNCHANGED <<people, seen, lane, tag, rels, pub, dep, rejected, latest>>
 
 ----
 \* The deploy job.
@@ -301,7 +309,7 @@ DepPlan(r) ==
   /\ pub' = [u \in Versions |-> pub[u] \/ u \in finished]
   /\ latest' = Newest({latest} \cup finished)
   /\ pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<people, ver, lacks, seen, cur, rel, tag, rejected>>
+  /\ UNCHANGED <<people, commit, lacks, seen, cur, rel, tag, rejected>>
 
 Ensured(v) == IF dep[v] = "none" THEN [dep EXCEPT ![v] = "new"] ELSE dep
 
@@ -317,17 +325,17 @@ DepNext(r) ==
           /\ short' = [short EXCEPT ![r] = FALSE]
           /\ dep' = Ensured(v)
           /\ pc' = [pc EXCEPT ![r] = "look"]
-          /\ UNCHANGED <<todo, lane>>
+          /\ UNCHANGED <<commit, lacks, todo, top, lane>>
      ELSE IF left # {}
      THEN /\ cur' = [cur EXCEPT ![r] = Oldest(left)]
           /\ todo' = [todo EXCEPT ![r] = @ \ {Oldest(left)}]
           /\ pc' = [pc EXCEPT ![r] = "ensure"]
-          /\ UNCHANGED <<short, dep, lane>>
-     ELSE /\ cur' = [cur EXCEPT ![r] = 0]
-          /\ pc' = [pc EXCEPT ![r] = "idle"]
+          /\ UNCHANGED <<commit, lacks, top, short, dep, lane>>
+     ELSE /\ pc' = [pc EXCEPT ![r] = "idle"]
           /\ LeaveLane(r)
-          /\ UNCHANGED <<todo, short, dep>>
-  /\ UNCHANGED <<people, ver, lacks, seen, top, rel, tag, rels, asset, pub, rejected, latest>>
+          /\ Forget(r)
+          /\ UNCHANGED dep
+  /\ UNCHANGED <<people, seen, rel, tag, rels, asset, pub, rejected, latest>>
 
 \* All the gate asks of the incomplete version read again. It is published where it got its last file and
 \* npm's approval meanwhile, and swept where npm's rejection was recorded; else it waits, which `DepWait`
@@ -344,7 +352,7 @@ DepLook(r) ==
           /\ UNCHANGED <<dep, rels, asset>>
      ELSE /\ pc' = [pc EXCEPT ![r] = IF dep[v] = "new" THEN "wait" ELSE "next"]
           /\ UNCHANGED <<dep, rels, asset>>
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, rel, lane, tag, pub, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, seen, rel, lane, tag, pub, rejected, latest>>
 
 \* `pending` on the Deployment as the job read it: npm's rejection, in no group, may have closed it since,
 \* and is written over then. The job goes on with the next version; whether it ends green, where the version
@@ -354,13 +362,13 @@ DepWait(r) ==
   /\ pc[r] = "wait"
   /\ dep' = [dep EXCEPT ![v] = IF @ = "rejected" THEN "reopened" ELSE "pending"]
   /\ pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
 
 DepEnsure(r) ==
   /\ pc[r] = "ensure"
   /\ dep' = IF DeploymentFirst THEN Ensured(cur[r]) ELSE dep
   /\ pc' = [pc EXCEPT ![r] = "gate"]
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
 
 \* `completeRelease`: the release read once more. A file gone since the plan fails the version, and the
 \* job goes on with the next one.
@@ -369,13 +377,13 @@ DepGate(r) ==
   /\ IF ~RereadsGate \/ (Lacking(cur[r]) = {} /\ rels[cur[r]] = 1)
      THEN pc' = [pc EXCEPT ![r] = "progress"]
      ELSE pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<github, people, deploying, ver, lacks, seen, rel, lane>>
+  /\ UNCHANGED <<github, people, deploying, commit, lacks, seen, rel, lane>>
 
 DepProgress(r) ==
   /\ pc[r] = "progress"
   /\ dep' = IF dep[cur[r]] \in {"new", "pending"} THEN [dep EXCEPT ![cur[r]] = "in_progress"] ELSE dep
   /\ pc' = [pc EXCEPT ![r] = "publish"]
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
 
 DepPublish(r) ==
   LET v == cur[r] IN
@@ -383,21 +391,21 @@ DepPublish(r) ==
   /\ pub' = [pub EXCEPT ![v] = TRUE]
   /\ latest' = IF pub[v] \/ top[r] > v THEN latest ELSE v
   /\ pc' = [pc EXCEPT ![r] = IF DeploymentFirst THEN "close" ELSE "record"]
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, rel, lane, tag, rels, asset, dep, rejected>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, seen, rel, lane, tag, rels, asset, dep, rejected>>
 
 \* The mutation's late Deployment (`DeploymentFirst` = FALSE).
 DepRecord(r) ==
   /\ pc[r] = "record"
   /\ dep' = Ensured(cur[r])
   /\ pc' = [pc EXCEPT ![r] = "close"]
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
 
 DepClose(r) ==
   LET v == cur[r] IN
   /\ pc[r] = "close"
   /\ dep' = IF Released(v) THEN dep ELSE [dep EXCEPT ![v] = IF top[r] > v THEN "inactive" ELSE "success"]
   /\ pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<people, deploying, ver, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
+  /\ UNCHANGED <<people, deploying, commit, lacks, seen, rel, lane, tag, rels, asset, pub, rejected, latest>>
 
 ----
 \* `release-kit attach`, in no group.
@@ -413,7 +421,7 @@ Send(v, f) ==
   /\ IF KeepsWhole THEN asset[v][f] # "whole" ELSE TRUE
   /\ asset' = [asset EXCEPT ![v][f] = "half"]
   /\ sending' = sending \cup {<<v, f>>}
-  /\ UNCHANGED <<deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, tag, rels, pub, dep, rejected, rejecting, latest, looking, asked, crashes, deletes>>
+  /\ UNCHANGED <<deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, tag, rels, pub, dep, rejected, rejecting, latest, looking, asked, crashes, deletes>>
 
 \* The upload ends; one whose draft was swept meanwhile fails.
 Sent(v, f) ==
@@ -423,7 +431,7 @@ Sent(v, f) ==
      THEN UNCHANGED <<asset, looking>>
      ELSE /\ asset' = [asset EXCEPT ![v][f] = "whole"]
           /\ looking' = looking \cup {v}
-  /\ UNCHANGED <<deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, tag, rels, pub, dep, rejected, rejecting, latest, asked, crashes, deletes>>
+  /\ UNCHANGED <<deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, tag, rels, pub, dep, rejected, rejecting, latest, asked, crashes, deletes>>
 
 \* The version read after the upload: a complete one that is not published yet has a run started, if
 \* a Deployment says which workflow; without one, the run that drafted it has its deploy job to come.
@@ -431,7 +439,7 @@ Finish(v) ==
   /\ v \in looking
   /\ looking' = looking \ {v}
   /\ asked' = (asked \/ (OpensGate(v) /\ ~pub[v] /\ dep[v] # "none"))
-  /\ UNCHANGED <<github, deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, rejecting, sending, crashes, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, rejecting, sending, crashes, deletes>>
 
 \* An `attach` cut off in its upload, whose file stays half uploaded, or before it looks.
 CutAttach ==
@@ -439,7 +447,7 @@ CutAttach ==
   /\ crashes' = crashes + 1
   /\ \/ \E upload \in sending : sending' = sending \ {upload} /\ UNCHANGED looking
      \/ \E v \in looking : looking' = looking \ {v} /\ UNCHANGED sending
-  /\ UNCHANGED <<github, deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, rejecting, asked, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, rejecting, asked, deletes>>
 
 ----
 \* The rest of the world.
@@ -449,22 +457,24 @@ Crash(r) ==
   /\ pc[r] \notin Resting
   /\ crashes < MaxCrashes
   /\ crashes' = crashes + 1
-  /\ pc' = [pc EXCEPT ![r] = "cut"]
+  /\ pc' = [pc EXCEPT ![r] = "idle"]
   /\ LeaveRelease(r)
   /\ LeaveLane(r)
-  /\ UNCHANGED <<github, deploying, merged, settings, npm, rejecting, attaching, deletes, ver, lacks, seen>>
+  /\ Forget(r)
+  /\ seen' = [seen EXCEPT ![r] = FALSE]
+  /\ UNCHANGED <<github, merged, removed, npm, rejecting, attaching, deletes>>
 
 \* A commit removes the `files` target; the runs of older commits, rerun or still going, have it.
 RemoveTarget ==
   /\ Removes
   /\ ~removed
   /\ removed' = TRUE
-  /\ UNCHANGED <<github, deploying, merged, targets, npm, pc, ver, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, npm, pc, commit, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
 
 Merge ==
   /\ merged < NumVersions
   /\ merged' = merged + 1
-  /\ UNCHANGED <<github, deploying, settings, npm, pc, ver, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
+  /\ UNCHANGED <<github, deploying, removed, npm, pc, commit, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
 
 \* A person deletes a file from a draft; its upload, where one is in progress, fails.
 DeleteFile(v, f) ==
@@ -476,7 +486,7 @@ DeleteFile(v, f) ==
   /\ deletes' = deletes + 1
   /\ asset' = [asset EXCEPT ![v][f] = "absent"]
   /\ sending' = sending \ {<<v, f>>}
-  /\ UNCHANGED <<deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, tag, rels, pub, dep, rejected, rejecting, latest, looking, asked, crashes>>
+  /\ UNCHANGED <<deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, tag, rels, pub, dep, rejected, rejecting, latest, looking, asked, crashes>>
 
 \* A manual run's `reject` input, recorded by its deploy job before it plans: allowed for a tagged
 \* version that is not published, then the marker is written. In the lane group no deploy job is
@@ -490,7 +500,7 @@ RejectRead(v) ==
   /\ ~Released(v)
   /\ ~rejected[v]
   /\ rejecting' = v
-  /\ UNCHANGED <<github, deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, attaching, crashes, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, attaching, crashes, deletes>>
 
 RejectMark ==
   /\ ~Npm
@@ -498,7 +508,7 @@ RejectMark ==
   /\ dep' = Ensured(rejecting)
   /\ rejected' = [rejected EXCEPT ![rejecting] = TRUE]
   /\ rejecting' = 0
-  /\ UNCHANGED <<deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, tag, rels, asset, pub, latest, attaching, crashes, deletes>>
+  /\ UNCHANGED <<deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, tag, rels, asset, pub, latest, attaching, crashes, deletes>>
 
 \* A person approves the staged version, which starts a run where a Deployment says which workflow; without
 \* one, the run that staged it has its deploy job to come.
@@ -506,13 +516,13 @@ Approve(v) ==
   /\ npm[v] = "staged"
   /\ npm' = [npm EXCEPT ![v] = "published"]
   /\ asked' = (asked \/ dep[v] # "none")
-  /\ UNCHANGED <<github, deploying, merged, settings, pc, ver, lacks, seen, rel, lane, rejecting, sending, looking, crashes, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, removed, pc, commit, lacks, seen, rel, lane, rejecting, sending, looking, crashes, deletes>>
 
 \* A person rejects it, on npmjs.com or by the first half of `release-kit reject`: npm frees the version.
 RejectOnNpm(v) ==
   /\ npm[v] = "staged"
   /\ npm' = [npm EXCEPT ![v] = "freed"]
-  /\ UNCHANGED <<github, deploying, merged, settings, pc, ver, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, removed, pc, commit, lacks, seen, rel, lane, rejecting, attaching, crashes, deletes>>
 
 \* The rest of `release-kit reject`, in no group: the rejection recorded on npm's Deployment while npm
 \* lacks the version, then the Deployment of the files closed and the draft deleted.
@@ -522,7 +532,7 @@ RecordReject(v) ==
   /\ ~rejected[v]
   /\ rejected' = [rejected EXCEPT ![v] = TRUE]
   /\ rejecting' = v
-  /\ UNCHANGED <<deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, tag, rels, asset, pub, dep, latest, attaching, crashes, deletes>>
+  /\ UNCHANGED <<deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, tag, rels, asset, pub, dep, latest, attaching, crashes, deletes>>
 
 SweepReject ==
   /\ Npm
@@ -530,7 +540,7 @@ SweepReject ==
   /\ dep' = Closed({rejecting})
   /\ Swept({rejecting})
   /\ rejecting' = 0
-  /\ UNCHANGED <<deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, tag, pub, rejected, latest, attaching, crashes, deletes>>
+  /\ UNCHANGED <<deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, tag, pub, rejected, latest, attaching, crashes, deletes>>
 
 \* A `reject` cut off once the rejection is recorded: the next deploy job sweeps the version.
 CutReject ==
@@ -539,7 +549,7 @@ CutReject ==
   /\ crashes < MaxCrashes
   /\ crashes' = crashes + 1
   /\ rejecting' = 0
-  /\ UNCHANGED <<github, deploying, merged, settings, npm, pc, ver, lacks, seen, rel, lane, attaching, deletes>>
+  /\ UNCHANGED <<github, deploying, merged, removed, npm, pc, commit, lacks, seen, rel, lane, attaching, deletes>>
 
 ----
 Release(r) == Stage(r) \/ RelRead(r) \/ RelCreate(r) \/ RelAttach(r) \/ RelUploaded(r)

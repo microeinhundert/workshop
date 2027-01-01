@@ -30,9 +30,11 @@ Search with the Grep tool or `git grep`; `grep` in the agent's Bash is ugrep, wh
 ## Waiting
 
 - **A long run goes in the background** (`run_in_background`), which reports when it exits; wait on a condition with the Monitor tool over a loop that counts its rounds, and bound a command with `timeout <seconds>`. A foreground call that runs long is moved to the background and returns early: wait for its report and read no result before it. In a subagent that happens after about 180 s, whatever `timeout` it asked for.
+- **Work on while it runs**, at what does not change the files it reads: the pull request's text, a document, the note for the next ticket, the code you read next, and on a machine with room the checks that run beside it ([Local sessions](environments.md#local-sessions)). End your turn only once nothing of that is left.
 - **Wait for a process by its PID** (`kill -0 <pid>`). A waiter on `pgrep -f <pattern>` matches other waiters, so two wait for each other without end.
 - **Stop what you started**, by its task or process id, and only your own. Its address dies with it, so none goes into a pull request.
 - **Measure with the repository's own tool** where it has one: numbers from two tools do not compare.
+- **Measure short before you measure long**: one short run first, which shows that the measuring works and can tell the two sides apart, then only as many long ones as the decision needs. Five rounds of 11 to 14 minutes once began with one that was useless, since the show ran at a third of its speed.
 - **The scratchpad is emptied at a restart**: what a pull request rests on is kept in the checkout's git-ignored output folder or in the pull request.
 
 ## Editing
