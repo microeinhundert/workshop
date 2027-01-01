@@ -16,7 +16,7 @@ private:
 /**
  * The port a test serves files on: each its own, since the system holds one back for a while after its use.
  */
-int32 Port = 47960;
+int32 Port = 47880;
 
 /**
  * The ID of the first version of the Score.

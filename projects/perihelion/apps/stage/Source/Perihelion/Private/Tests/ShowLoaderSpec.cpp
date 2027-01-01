@@ -29,7 +29,7 @@ static constexpr int32 Rate = 48000;
 /**
  * The port a test serves tracks on: each its own, since the system holds one back for a while after its use.
  */
-int32 Port = 47820;
+int32 Port = 47810;
 
 /**
  * What answers in the Launcher's place, while a test runs.
