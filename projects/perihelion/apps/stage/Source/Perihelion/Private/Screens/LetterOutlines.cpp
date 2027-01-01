@@ -17,26 +17,37 @@ THIRD_PARTY_INCLUDES_START
 THIRD_PARTY_INCLUDES_END
 
 #if !IS_MONOLITHIC
-// The memory HarfBuzz works in, which the engine's build of it asks its user for:
-// taken, taken as so many items of 0, taken in place of other, and given back. In
-// a program of one piece Slate's own (`FontCacheHarfBuzz.cpp`) serve every module.
+// The engine's build of HarfBuzz asks its user for the memory it works in. In a
+// program of one piece Slate's own (`FontCacheHarfBuzz.cpp`) serve every module.
 extern "C"
 {
+	/**
+	 * Takes memory for HarfBuzz.
+	 */
 	void* HarfBuzzMalloc(const size_t Bytes)
 	{
 		return FMemory::Malloc(Bytes);
 	}
 
+	/**
+	 * Takes memory for so many items, each of them 0.
+	 */
 	void* HarfBuzzCalloc(const size_t Items, const size_t Bytes)
 	{
 		return Items * Bytes > 0 ? FMemory::MallocZeroed(Items * Bytes) : nullptr;
 	}
 
+	/**
+	 * Takes memory in place of what is held, whose content it keeps.
+	 */
 	void* HarfBuzzRealloc(void* const Held, const size_t Bytes)
 	{
 		return FMemory::Realloc(Held, Bytes);
 	}
 
+	/**
+	 * Gives memory of HarfBuzz back.
+	 */
 	void HarfBuzzFree(void* const Held)
 	{
 		FMemory::Free(Held);
