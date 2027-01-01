@@ -1,6 +1,6 @@
 # Work tracking
 
-Every change to the repository runs through an issue and ends in a pull request. The issue holds the state and the session does not, so any other session can go on from it.
+The issue holds the state and the session does not, so any other session can go on from it.
 
 **One ticket, one session.** A [planning session](../../.agents/agents/orchestrator.md) settles a piece of work with the owner, publishes a spec with its tickets, and ends. Each ticket is then built by a session of its own, and so is a change whose decisions are all made (a bug with a known cause, a papercut).
 
@@ -27,11 +27,13 @@ A subagent takes none of these steps but the building and checking it was briefe
    - For work judged by eye, look at each picture yourself and rework what falls short.
    - Every call the ticket leaves open and that is no [reason to ask](#when-to-ask) is yours: decide it, and list it in the pull request.
    - Tick a box once a passing check proves it, and comment when the plan or the scope changes.
-3. **Check.** Run the **ticket's checks**, each under `time`: the tests of what you changed, the lint and type checks of the files you changed, and what the project's `AGENTS.md` adds. Run `npm run -s workspace:check` at the root before each commit, on the tree to be committed. The root check is CI's to run.
+3. **Check.** Before each commit, a small fix included, run the **ticket's checks** on the tree to be committed, each under `time`: the tests of what you changed, the lint and type checks of the files you changed, what the project's `AGENTS.md` adds, and `npm run -s workspace:check` at the root. The root check is CI's to run.
+   - **A wide check** (a project's whole suite or whole lint, where its `AGENTS.md` asks for one that CI cannot run) runs once, after a review with no finding left: each fix after it puts its result out of date.
+   - **A fix after it** takes the ticket's checks and a review of that fix alone. Only on the way into `main` does one that changes behaviour take the wide checks again.
 4. **Open the pull request** against the base, ready for review, since CI skips a draft. Its title has [the form of a commit's subject](../conventions/commits.md). Its body (the `pr` skill) lists the decisions you made, what is unverified, and each check's last line with its time; the slowest gets a ticket.
-   - **Every visual change shows a screenshot before and one after**, of the same screen at the same size, however small it is and also below the first screen. The one before comes from the base.
+   - **Every visual change shows a screenshot before, from the base, and one after**, of the same screen at the same size, however small it is and also below the first screen.
      - `npx --no-install repository-checks screenshots <folder> <n>` puts them into the pull request's "Artifacts" tab, from a folder of `before-<what>.png` and `after-<what>.png`; the body names the tab. Commit no picture for it.
-   - **Where a public surface changed and no docs page has to**, a line of its own says why, `No docs change: <reason>`. CI reads it there, and "Ready to merge" repeats the reason, so that the owner sees it before the merge.
+   - **Where a public surface changed and no docs page has to**, a line of its own says why, `No docs change: <reason>`. CI reads it there, and "Ready to merge" repeats the reason.
    - **It links the Claude session that made it**, where it has an address (`https://claude.ai/code/session_…`).
    - **It ends with a line for every issue it touches**: `Closes #<n>`, or `Part of #<n>: <what is still missing>`.
 5. **Watch the pull request until it is merged or closed.** End your turn while you wait, and be woken, never poll.
@@ -47,11 +49,11 @@ A subagent takes none of these steps but the building and checking it was briefe
    - **Into `main`, a [low-risk](#a-low-risk-pull-request) one**: merge it yourself, and put the same comment on the ticket.
    - **Into `main`, any other** is the owner's to merge: say so on the ticket with ["Ready to merge"](issue-tracker.md#a-sessions-comments), and wait.
 7. **Clean up after the merge, and end.** Do what [After a merge into main](#after-a-merge-into-main) says, [start the sessions](#starting-a-tickets-session) of the issues that are free now and name them in your `## Session` comment, and leave nothing of yours behind: no worktree, no remote branch, no background command, no `in-progress`. A pull request closed unmerged gets a comment on its ticket saying so, and the same clean-up.
-   - **Archive yourself as the last act** (the owner agreed to this for every session that finished its ticket or asked its question, #3342): in a local session `mcp__ccd_session_mgmt__archive_session` with `"self"`, in the cloud `archive_session` with your own id from `get_session`.
+   - **Archive yourself as the last act** (the owner agreed, also for one that asked its question, #3342): in a local session `mcp__ccd_session_mgmt__archive_session` with `"self"`, in the cloud `archive_session` with your own id from `get_session`.
 
 ### A low-risk pull request
 
-A ticket's session merges its own pull request into `main` when both of these hold. The owner merges every other one.
+A ticket's session merges its own pull request into `main` when both of these hold.
 
 **The `merge-target` Policy finds it low-risk.** `LOW_RISK` in `tooling/harness/low-risk-merge.ts` holds the limits and the guarded paths, and a refusal names the first rule that is broken. The branch must hold `main`'s tip and its checks must have passed on the head commit: mend that and merge the new head commit. Where it is any other rule, the pull request is the owner's.
 
@@ -71,14 +73,14 @@ A test-only follow-up, for code already committed, proves each test's sensitivit
 
 ## When to ask
 
-A session asks only when it is **blocked**: the ticket and the spec leave a product decision open, the change cannot be proven, three rounds of CI have failed, or a step is denied. Finish and push what does not hang on it, then ask once, on the ticket, in [the form of a question](issue-tracker.md#a-sessions-comments), and end. The owner reads issues and no session's conversation.
+A session asks only when it is **blocked**: the ticket and the spec leave a product decision open, the change cannot be proven, three rounds of CI have failed, or a step is denied. Finish and push what does not hang on it, then ask once, on the ticket, in [the form of a question](issue-tracker.md#a-sessions-comments), and end.
 
 ## Starting a ticket's session
 
 The planning session starts the first ones, and every ticket's session the next at its end; the owner has asked for these sessions (#3342).
 
 - **Which.** The spec's open tickets with no open blocker and without `in-progress`, and after a merge into `main` the `ready-for-agent` issues that waited for what it closed: all that run in the cloud, and of those for the machine you run on as many as it carries ([Local sessions](environments.md#local-sessions)). Several start together only where they pass [the test for side by side](delegation.md#side-by-side-or-one-after-another).
-- **Say so first.** Put `in-progress` on the ticket before you start its session, so nothing starts a second one.
+- **Say so first.** Put `in-progress` on the ticket before you start its session.
 - **The brief** names the ticket, the base, the research notes and maps, and the earlier commits that matter.
 - **In the cloud**, with `create_session`: `source_url` the repository, `source_revision` the base, pushed before, `environment_id` a cloud environment of `list_environments` where you run locally yourself, and `model` the one of `.claude/settings.json`, since the session otherwise inherits yours.
 - **On the machine you run on**, with `start_session`: a worktree of its own, `source_branch` the base, whose local copy you bring to the tip before (`git fetch origin <branch>:<branch>`), and the same `model`.
@@ -91,7 +93,7 @@ Every spec ends in a ticket that all its others block. Its session works on the 
 - **Review the whole branch** with Claude Code's own `code-review` skill at its default level, and fix the findings that hold.
 - **Hold the whole against the repository**: do the projects, packages and modules still have one job each, does each new module's name say what it holds ([Modules](../conventions.md#generic-code-apart-from-one-vendors-or-cases)), and do the borders still match what the work has made clear? What is wrong is fixed here, or gets an issue where it reaches further.
 - **Clear the documents**: what the work wrote down to get here, such as a plan or a research note whose decision has landed, goes ([Documentation](../conventions/documentation.md#keeping-it-small)).
-- **Run what CI cannot**, where a project's `AGENTS.md` names such checks.
+- **Run the wide checks**, once all of the above is done.
 - **Open the spec's pull request**: it closes the spec, gathers the decisions and what is unverified from the tickets' pull requests, says plainly what is unfinished, and shows pictures before words where the work is judged by eye.
 - **Sweep the open issues.** Done when no open issue of the spec describes work that is finished, abandoned or out of date, but for what the pull request will close. One that will not be done closes as `wontfix` with a comment saying why.
 
@@ -101,7 +103,7 @@ Whenever an issue is closed, find the open ones that name it or wait for it (sea
 
 ## After a merge into main
 
-The session that opened the pull request does this when the merge wakes it. Where that session is gone, the owner's word that a pull request has merged, or the start of a planning session, brings it about. It comes before any other work.
+The session that opened the pull request does this when the merge wakes it. Where that session is gone, the owner's word that a pull request has merged, or the start of a planning session, brings it about.
 
 - Run `npm run -s issues:stale`, which lists the open issues that look finished or left behind, each with its reason. Read each before closing it, and close it with a comment linking the pull request. One that stays open says what the merge changed, and loses the blocker that will not come. One that a merged pull request was to close and that is open on purpose is closed and opened again, which takes it off the list.
 - Read the parent of each closed issue, up to the top one, and every issue that waited for it, and correct each sentence that has stopped being true.
@@ -113,6 +115,5 @@ Done when the command lists nothing of the merged pull request's, and no parent 
 
 A papercut is any small flaw met along the way that is not the task itself but costs the next person time: a flaky or slow check, a misleading message or name, a document that repeats the code or has gone stale, a rough edge in the tooling or these instructions.
 
-- **File it the moment you notice it, and go on**: one issue each, after checking for a duplicate, labelled `ready-for-agent` with its project label. Its body holds where it is, why it hurts, what done looks like, and the issue it was found in. It is built in a session of its own.
+- **File it the moment you notice it, and go on**: one issue each, after checking for a duplicate, labelled `ready-for-agent` with its project label. Its body holds where it is, why it hurts, what done looks like, and the issue it was found in. The session that started a subagent files those of its report.
 - **One that stands in the ticket's way** is part of the ticket: fix it there and say so in the pull request.
-- **A subagent** lists its papercuts in its report; the session that started it files them.

@@ -18,7 +18,9 @@ For a change to `Source/`, `Shaders/` or `Config/` ([Work tracking](../../../../
   - its pictures.
 - **On which system.** One is enough for a change that says nothing of either. What is under `#if PLATFORM_…`, in a section of `Config/` for one system, or in `engine-platform.ts` is run on the system it is for, and a change to HLSL compiled on both before a pull request into `main`, since Metal and Vulkan refuse different things. Say in the pull request what was run on one alone.
 - **While `unreal:test` runs, edit nothing in `Shaders/`**: the binary is built, but the engine reads the shaders from the checkout as it runs, so Specs fail that the change has nothing to do with.
-- **The whole stage's checks**, once before a pull request into `main`; for a spec its last ticket runs them: `unreal:build`, `unreal:global-shaders`, `unreal:generate -- --twice` where the Generator changed, `unreal:test`, the whole `unreal:lint`, and `compare:reaches` where a light, a mesh or the ray-traced scene changed.
+- **The wide checks** run once each and after the review, as [Work tracking](../../../../docs/agents/work-tracking.md#the-steps-of-a-tickets-session) says:
+  - **For a pull request into a spec's branch**, of one ticket or a group: the whole `unreal:test`, beside the ticket's checks. Its lint stays `--since <base>`.
+  - **The whole stage's checks**, for a pull request into `main`; for a spec its last ticket runs them: `unreal:build`, `unreal:global-shaders`, `unreal:generate -- --twice` where the Generator changed, `unreal:test`, the whole `unreal:lint`, and `compare:reaches` where a light, a mesh or the ray-traced scene changed.
 
 ## What the harness does
 
