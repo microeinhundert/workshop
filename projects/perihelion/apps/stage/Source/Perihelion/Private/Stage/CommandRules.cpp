@@ -5,6 +5,7 @@
 #include "UObject/PropertyOptional.h"
 #include "UObject/UnrealType.h"
 
+#include "Score/ShowLimits.h"
 #include "Screens/WallNames.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
@@ -715,6 +716,29 @@ namespace Perihelion::CommandRules
 		}
 
 		return RefusalOfRoom(Names, Presets);
+	}
+
+	TOptional<FRefusal> RefusalOfTrack(const FPerihelionTrackLoad& Track, const FString& Path, const FStoredPresets& Presets)
+	{
+		if (Track.Score && !Track.Music)
+		{
+			return Refused(Path + TEXT(".Music"), TEXT(" is missing: a Score lies over the music of its Track, so it comes with the music."));
+		}
+
+		// A track that is given was checked as a field; one that is left out names none.
+		return RefusalOfText(Track.Track, Path + TEXT(".Track"), TEXT("LoadTrack.Command.Track"), Presets);
+	}
+
+	TOptional<FRefusal> RefusalOfShow(const FPerihelionShowLoad& Show, const FStoredPresets& Presets)
+	{
+		if (Show.Tracks.IsEmpty() || Show.Tracks.Num() > ShowLimits::MostTracks)
+		{
+			return Refused(TEXT("Command.Tracks"), FString::Printf(TEXT(" lists %d Tracks; a Show is played to 1 to %d."), Show.Tracks.Num(), ShowLimits::MostTracks));
+		}
+
+		return RefusalAmong(Show.Tracks, TEXT("Tracks"), [&Presets](const FPerihelionShowTrack& Each, const FString& Path) {
+			return RefusalOfTrack({.Track = Each.Track, .Music = Each.Music, .Score = Each.Score}, Path, Presets);
+		});
 	}
 
 	bool IsChannel(const UStruct* const Struct)

@@ -33,6 +33,7 @@ export interface StageSources {
   readonly screenPanels: string;
   readonly screenPresets: string;
   readonly showFrame: string;
+  readonly showLimits: string;
   readonly spreadLimits: string;
   readonly stageActor: string;
   readonly svgLimits: string;
@@ -74,6 +75,7 @@ const SOURCE_FILES: readonly SourceFile[] = [
   { file: 'ScreenDrawings.h', source: 'screenDrawings' },
   { file: 'Score.h', source: 'score' },
   { file: 'ScoreLimits.h', source: 'scoreLimits' },
+  { file: 'ShowLimits.h', source: 'showLimits' },
   { file: 'Backdrop.h', source: 'backdrop' },
   { file: 'ShowFrame.h', source: 'showFrame' },
   { file: 'Flash.h', source: 'flash' },

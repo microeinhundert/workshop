@@ -372,7 +372,7 @@ namespace Perihelion::RemoteControlGuard
 
 			const bool bIsStoring = Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenDrawings);
 			// Every other command that is left out stands as its struct starts, which the desk takes.
-			const bool bNeedsCommand = bIsStoring || Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadTrack);
+			const bool bNeedsCommand = bIsStoring || Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadTrack) || Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadShow);
 			const TSharedPtr<FJsonObject>* Parameters = nullptr;
 
 			if (!bNeedsCommand && !Request.HasField(TEXT("parameters")))
@@ -390,6 +390,16 @@ namespace Perihelion::RemoteControlGuard
 			if (TOptional<FRefusal> Refusal = RefusalOf(*Function, **Parameters, Stage.StoredPresets()))
 			{
 				return MakeError(MoveTemp(*Refusal));
+			}
+
+			if (Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetTransport))
+			{
+				const TOptional<int32> TrackIndex = CommandOf<FPerihelionTransport>(**Parameters).TrackIndex;
+
+				if (TrackIndex && *TrackIndex >= Stage.TrackCount())
+				{
+					return MakeError(Refused(TEXT("Command.TrackIndex"), FString::Printf(TEXT(" is %d, and the Show is played to %d Tracks, counted from 0."), *TrackIndex, Stage.TrackCount())));
+				}
 			}
 
 			if (!bIsStoring)
@@ -734,15 +744,12 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadTrack))
 		{
-			const FPerihelionTrackLoad Command = CommandOf<FPerihelionTrackLoad>(Parameters);
+			return CommandRules::RefusalOfTrack(CommandOf<FPerihelionTrackLoad>(Parameters), TEXT("Command"), Presets);
+		}
 
-			if (Command.Score && !Command.Music)
-			{
-				return FRefusal{.Message = TEXT("Command.Music is missing: a Score lies over the music of its Track, so it comes with the music."), .Field = FString(TEXT("Command.Music"))};
-			}
-
-			// A track that is given was checked as a field; one that is left out names none.
-			return CommandRules::RefusalOfText(Command.Track, TEXT("Command.Track"), TEXT("LoadTrack.Command.Track"), Presets);
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, LoadShow))
+		{
+			return CommandRules::RefusalOfShow(CommandOf<FPerihelionShowLoad>(Parameters), Presets);
 		}
 
 		return {};

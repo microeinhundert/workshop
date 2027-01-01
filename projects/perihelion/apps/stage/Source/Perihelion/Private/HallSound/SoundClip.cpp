@@ -6,8 +6,6 @@
 #include "Interfaces/IAudioFormat.h"
 #include "Sound/SoundWave.h"
 
-#include "HallSound/SoundTimeline.h"
-
 namespace Perihelion
 {
 	int32 FSoundClip::FrameSamples() const
@@ -96,31 +94,22 @@ namespace Perihelion
 			}
 
 			/**
-			 * What the first chunk of a name holds, among the chunks of a WAV file; none where there is none before
-			 * the file ends or a chunk says to hold more than is left of it.
+			 * The channels and the rate that the format of a WAV file names, or why it is none of a clip.
 			 */
-			TOptional<TConstArrayView<uint8>> ChunkOf(TConstArrayView<uint8> Chunks, const FAnsiStringView Name)
+			TValueOrError<FWavHead, FString> FormatOf(const TConstArrayView<uint8> Format)
 			{
-				while (Chunks.Num() >= ChunkHeadBytes)
+				const uint32 Kind = NumberAt(Format, 0, 2);
+				const uint32 Count = NumberAt(Format, 2, 2);
+				const TOptional<ESoundChannels> Channels = ChannelsOf(static_cast<int32>(Count));
+				const uint32 Rate = NumberAt(Format, 4, 4);
+				const uint32 Bits = NumberAt(Format, 14, 2);
+
+				if (Kind != PlainFormat || Bits != SampleBits || !Channels || !SampleRates.Contains(static_cast<int32>(Rate)))
 				{
-					const uint32 Length = NumberAt(Chunks, 4, 4);
-					const TConstArrayView<uint8> Rest = Chunks.RightChop(ChunkHeadBytes);
-
-					if (Length > static_cast<uint32>(Rest.Num()))
-					{
-						return {};
-					}
-
-					if (IsNamed(Chunks, 0, Name))
-					{
-						return Rest.Left(static_cast<int32>(Length));
-					}
-
-					// A chunk of an odd length is followed by a byte that belongs to none.
-					Chunks = Rest.RightChop(static_cast<int32>(FMath::Min<uint32>(Length + Length % 2, Rest.Num())));
+					return MakeError(FString::Printf(TEXT("It holds format %u of %u bits and %u channels at %u Hz, not 16-bit PCM of one or two channels."), Kind, Bits, Count, Rate));
 				}
 
-				return {};
+				return MakeValue(FWavHead{.Channels = *Channels, .SampleRate = static_cast<int32>(Rate)});
 			}
 
 			/**
@@ -214,61 +203,119 @@ namespace Perihelion
 			return static_cast<int16>(FMath::Clamp(FMath::RoundToInt32(Level * FSoundClip::FullScale), MIN_int16, MAX_int16));
 		}
 
+		double FWavHead::Seconds() const
+		{
+			return static_cast<double>(Frames) / SampleRate;
+		}
+
+		TOptional<TValueOrError<FWavHead, FString>> WavHeadOf(const TConstArrayView<uint8> Bytes, const double LongestSeconds)
+		{
+			/**
+			 * What the bytes say once there are enough of them: the head, or why the file cannot be played.
+			 */
+			using FOutcome = TValueOrError<FWavHead, FString>;
+
+			if (Bytes.Num() < WavHeadBytes)
+			{
+				return {};
+			}
+
+			if (!IsNamed(Bytes, 0, ANSITEXTVIEW("RIFF")) || !IsNamed(Bytes, 8, ANSITEXTVIEW("WAVE")))
+			{
+				return FOutcome(MakeError(FString(TEXT("It is no WAV file."))));
+			}
+
+			TOptional<FWavHead> Head;
+			int64 At = WavHeadBytes;
+
+			while (At + ChunkHeadBytes <= Bytes.Num())
+			{
+				const int32 Chunk = static_cast<int32>(At);
+				const int64 Length = NumberAt(Bytes, Chunk + 4, 4);
+
+				if (IsNamed(Bytes, Chunk, ANSITEXTVIEW("data")))
+				{
+					if (!Head)
+					{
+						return FOutcome(MakeError(FString(CutOff)));
+					}
+
+					const int64 Frames = Length / (static_cast<int64>(Head->Channels) * static_cast<int64>(sizeof(int16)));
+
+					if (Frames <= 0 || Frames > static_cast<int64>(LongestSeconds * Head->SampleRate))
+					{
+						return FOutcome(MakeError(FString::Printf(TEXT("It holds %lld frames at %d Hz, not between one and %.0f seconds' worth."), Frames, Head->SampleRate, LongestSeconds)));
+					}
+
+					Head->Frames = static_cast<int32>(Frames);
+					Head->SamplesAt = Chunk + ChunkHeadBytes;
+
+					return FOutcome(MakeValue(*Head));
+				}
+
+				if (IsNamed(Bytes, Chunk, ANSITEXTVIEW("fmt ")))
+				{
+					if (Length < FormatBytes)
+					{
+						return FOutcome(MakeError(FString(CutOff)));
+					}
+
+					if (At + ChunkHeadBytes + FormatBytes > Bytes.Num())
+					{
+						return {};
+					}
+
+					FOutcome Format = FormatOf(Bytes.Mid(Chunk + ChunkHeadBytes, FormatBytes));
+
+					if (Format.HasError())
+					{
+						return Format;
+					}
+
+					Head = Format.GetValue();
+				}
+
+				// A chunk of an odd length is followed by a byte that belongs to none.
+				At += ChunkHeadBytes + Length + Length % 2;
+			}
+
+			return {};
+		}
+
 		TValueOrError<FSoundClip, FString> OfWav(const TConstArrayView<uint8> Bytes, const double LongestSeconds)
 		{
-			if (const int32 Most = MostWavBytes(LongestSeconds); Bytes.Num() < WavHeadBytes || Bytes.Num() > Most || !IsNamed(Bytes, 0, ANSITEXTVIEW("RIFF")) || !IsNamed(Bytes, 8, ANSITEXTVIEW("WAVE")))
+			if (const int32 Most = MostWavBytes(LongestSeconds); Bytes.Num() > Most)
 			{
-				return MakeError(FString::Printf(TEXT("Its %d bytes are no WAV file of at most %d."), Bytes.Num(), Most));
+				return MakeError(FString::Printf(TEXT("Its %d bytes are more than the %d of the longest file."), Bytes.Num(), Most));
 			}
 
-			const TConstArrayView<uint8> Chunks = Bytes.RightChop(WavHeadBytes);
-			const TOptional<TConstArrayView<uint8>> Format = ChunkOf(Chunks, ANSITEXTVIEW("fmt "));
-			const TOptional<TConstArrayView<uint8>> Data = ChunkOf(Chunks, ANSITEXTVIEW("data"));
+			TOptional<TValueOrError<FWavHead, FString>> Read = WavHeadOf(Bytes, LongestSeconds);
 
-			if (!Format || Format->Num() < FormatBytes || !Data)
+			if (Read && Read->HasError())
 			{
-				return MakeError(FString(TEXT("It is a WAV file without its format or its samples, or one that is cut off.")));
+				return MakeError(Read->StealError());
 			}
 
-			const uint32 Kind = NumberAt(*Format, 0, 2);
-			const TOptional<ESoundChannels> Channels = ChannelsOf(static_cast<int32>(NumberAt(*Format, 2, 2)));
-			const uint32 Rate = NumberAt(*Format, 4, 4);
-			const uint32 Bits = NumberAt(*Format, 14, 2);
+			FSoundClip Clip;
 
-			if (Kind != PlainFormat || Bits != SampleBits || !Channels || !SampleRates.Contains(static_cast<int32>(Rate)))
+			if (Read)
 			{
-				return MakeError(FString::Printf(TEXT("It holds format %u of %u bits and %u channels at %u Hz, not 16-bit PCM of one or two channels."), Kind, Bits, NumberAt(*Format, 2, 2), Rate));
+				Clip.Channels = Read->GetValue().Channels;
+				Clip.SampleRate = Read->GetValue().SampleRate;
 			}
 
-			FSoundClip Clip{.Channels = *Channels, .SampleRate = static_cast<int32>(Rate)};
-			const int32 Frames = Data->Num() / (Clip.FrameSamples() * static_cast<int32>(sizeof(int16)));
+			const int32 Samples = Read ? Read->GetValue().Frames * Clip.FrameSamples() : 0;
 
-			if (Frames <= 0 || Frames > static_cast<int64>(LongestSeconds * Clip.SampleRate))
+			if (!Read || static_cast<int64>(Samples) * static_cast<int64>(sizeof(int16)) > Bytes.Num() - Read->GetValue().SamplesAt)
 			{
-				return MakeError(FString::Printf(TEXT("It holds %d frames at %d Hz, not between one and %.0f seconds' worth."), Frames, Clip.SampleRate, LongestSeconds));
+				return MakeError(FString(CutOff));
 			}
 
 			static_assert(PLATFORM_LITTLE_ENDIAN, "A WAV file spells its samples the lowest byte first, as the machine does.");
-			Clip.Samples.SetNumUninitialized(Frames * Clip.FrameSamples());
-			FMemory::Memcpy(Clip.Samples.GetData(), Data->GetData(), Clip.Samples.NumBytes());
+			Clip.Samples.SetNumUninitialized(Samples);
+			FMemory::Memcpy(Clip.Samples.GetData(), Bytes.GetData() + Read->GetValue().SamplesAt, Clip.Samples.NumBytes());
 
 			return MakeValue(MoveTemp(Clip));
-		}
-
-		void FadeOut(FSoundClip& Clip)
-		{
-			const int32 Fade = FMath::Min(FMath::CeilToInt32(FSoundTimeline::FadeSeconds * Clip.SampleRate), Clip.Frames());
-
-			for (int32 Left = 0; Left < Fade; ++Left)
-			{
-				const int32 Frame = (Clip.Frames() - 1 - Left) * Clip.FrameSamples();
-
-				for (int32 Channel = 0; Channel < Clip.FrameSamples(); ++Channel)
-				{
-					int16& Sample = Clip.Samples[Frame + Channel];
-					Sample = static_cast<int16>(Sample * Left / Fade);
-				}
-			}
 		}
 
 		TSharedRef<const FSoundClip> AtRate(const TSharedRef<const FSoundClip>& Clip, const int32 SampleRate)

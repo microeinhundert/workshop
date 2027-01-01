@@ -1,4 +1,4 @@
-import { BEATS_PER_BAR, between, FASTEST_TEMPO, LONGEST_SHOW, MOST_BEATS } from '@microeinhundert/perihelion-remote-control';
+import { BEATS_PER_BAR, between, FASTEST_TEMPO, LONGEST_SCORE, MOST_BEATS } from '@microeinhundert/perihelion-remote-control';
 import { Array, Function, Number, Option, Schema } from 'effect';
 
 import { refusalsOf, refusedBy, refusedUnless } from '#src/shared/model/refusal.ts';
@@ -22,7 +22,7 @@ const LONGEST_LEAD = (BEATS_PER_BAR * 60) / SLOWEST_TEMPO;
 /**
  * When a beat falls in the sound of a Track, seconds from its start; under 0 before it.
  */
-export const AnchorSeconds = Schema.Finite.check(between(-LONGEST_LEAD, LONGEST_SHOW)).pipe(Schema.brand('AnchorSeconds'));
+export const AnchorSeconds = Schema.Finite.check(between(-LONGEST_LEAD, LONGEST_SCORE)).pipe(Schema.brand('AnchorSeconds'));
 
 /**
  * A beat whose time in the sound is known.

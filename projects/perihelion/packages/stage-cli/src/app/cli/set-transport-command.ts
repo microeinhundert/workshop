@@ -1,7 +1,7 @@
 // @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
 
-import { Rate, StageTransport, TransportSeconds } from '@microeinhundert/perihelion-remote-control';
-import { Console, Effect, Option, Schema } from 'effect';
+import { Rate, StageTransport, TrackIndex, TransportSeconds } from '@microeinhundert/perihelion-remote-control';
+import { Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { given } from '#src/app/cli/given-flag.ts';
@@ -15,6 +15,7 @@ const TransportChoice = Schema.Struct({
   isPlaying: Schema.toType(StageTransport.fields.isPlaying),
   rate: given(Rate),
   seconds: given(TransportSeconds),
+  trackIndex: given(TrackIndex),
 });
 
 /**
@@ -25,7 +26,13 @@ const transportOf = Schema.encodeEffect(TransportChoice);
 /**
  * What the transport did, as a person reads it.
  */
-const transportLine = ({ isPlaying, seconds }: typeof TransportChoice.Type) => {
+const transportLine = ({ isPlaying, seconds, trackIndex }: typeof TransportChoice.Type) => {
+  if (Option.isSome(trackIndex)) {
+    const moment = Option.getOrElse(seconds, Function.constant(0));
+
+    return `asked for ${moment} s of the Track at ${trackIndex.value}: get-state says when it is there`;
+  }
+
   if (Option.isSome(seconds)) {
     return `moved to ${seconds.value} s`;
   }
@@ -38,7 +45,7 @@ const transportLine = ({ isPlaying, seconds }: typeof TransportChoice.Type) => {
 };
 
 /**
- * Holds the transport or plays it on, where it stands or from a moment of the Score.
+ * Holds the transport or plays it on, where it stands or from a moment of a Track.
  */
 const setTransport = Effect.fn('setTransport')(function* ({ webSocket, ...choice }: ConnectionFlags & typeof TransportChoice.Type) {
   const command = yield* transportOf(choice).pipe(Effect.orDie);
@@ -61,10 +68,15 @@ export const setTransportCommand = Command.make(
       Flag.optional,
       Flag.withMetavar('seconds'),
       Flag.withDescription(
-        'The moment of the Show to jump to, in seconds; one outside the built-in Show is wrapped into its loop, and one past the end of a Show with a Track is its end. A jump ends an Opening that plays. The transport stays where it is where none is given, in the Opening or in the Show, and --playing starts a Show that is over again',
+        'The moment to jump to, in seconds from the start of the Track; one outside the built-in Show is wrapped into its loop, and one past the end of a Track is its end. A jump ends an Opening that plays. Without it and --track-index the transport stays where it is, in the Opening or in the Show, and --playing starts a Show that is over again',
       ),
+    ),
+    trackIndex: schemaFlag(Primitive.Int, 'track-index', TrackIndex).pipe(
+      Flag.optional,
+      Flag.withMetavar('place'),
+      Flag.withDescription('The Track of the Show to jump to, by its place in the list of load-show, counted from 0; its start where no --time is given. What plays goes on until that Track is ready'),
     ),
     webSocket: webSocketFlag,
   },
   setTransport,
-).pipe(Command.withDescription('Hold the transport, or play it on with --playing, where it stands or from a moment of the Score'));
+).pipe(Command.withDescription('Hold the transport, or play it on with --playing, where it stands or from a moment of a Track'));

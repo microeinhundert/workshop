@@ -35,6 +35,7 @@ import { giveTheScreensBack } from '#examples/client/give-the-screens-back.ts';
 import { glowInColour } from '#examples/client/glow-in-colour.ts';
 import { hangAnAurora } from '#examples/client/hang-an-aurora.ts';
 import { holdAMoment } from '#examples/client/hold-a-moment.ts';
+import { jumpToATrack } from '#examples/client/jump-to-a-track.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { layAGradient } from '#examples/client/lay-a-gradient.ts';
 import { leavesOnTheDeck } from '#examples/client/leaves-on-the-deck.ts';
@@ -50,6 +51,7 @@ import { playAtTheTracksTempo } from '#examples/client/play-at-the-tracks-tempo.
 import { playFromTheStart } from '#examples/client/play-from-the-start.ts';
 import { playTheFifthAct } from '#examples/client/play-the-fifth-act.ts';
 import { playTheNextAct } from '#examples/client/play-the-next-act.ts';
+import { playTwoTracks } from '#examples/client/play-two-tracks.ts';
 import { readTheApi } from '#examples/client/read-the-api.ts';
 import { readTheMoment } from '#examples/client/read-the-moment.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
@@ -123,6 +125,7 @@ const PROGRAMS = LookupTable.make({
   'client/glow-in-colour.ts': Effect.asVoid(glowInColour),
   'client/hang-an-aurora.ts': Effect.asVoid(hangAnAurora),
   'client/hold-a-moment.ts': Effect.asVoid(holdAMoment),
+  'client/jump-to-a-track.ts': Effect.asVoid(jumpToATrack),
   'client/laser-fan.ts': Effect.asVoid(laserFan),
   'client/lay-a-gradient.ts': Effect.asVoid(layAGradient),
   'client/leaves-on-the-deck.ts': Effect.asVoid(leavesOnTheDeck),
@@ -138,6 +141,7 @@ const PROGRAMS = LookupTable.make({
   'client/play-from-the-start.ts': Effect.asVoid(playFromTheStart),
   'client/play-the-fifth-act.ts': Effect.asVoid(playTheFifthAct),
   'client/play-the-next-act.ts': Effect.asVoid(playTheNextAct),
+  'client/play-two-tracks.ts': Effect.asVoid(playTwoTracks),
   'client/read-the-api.ts': Effect.asVoid(readTheApi),
   'client/read-the-moment.ts': Effect.asVoid(readTheMoment),
   'client/read-the-stage.ts': Effect.asVoid(readTheStage),

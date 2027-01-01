@@ -75,6 +75,10 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'remote-control/state',
     says: 'Read and follow the state',
   },
+  LoadShow: {
+    page: 'lights/track-lists',
+    says: 'Play several tracks in a row',
+  },
   LoadTrack: TRACKS_GUIDE,
   NextAct: TRANSPORT_GUIDE,
   Release: {

@@ -34,7 +34,7 @@ namespace Perihelion
 	{
 		const FShowMoment Moment = Playback.MomentInShow(From, ShowSteps::MomentOf(Step));
 
-		if (Moment.IsOver())
+		if (Moment.IsDark())
 		{
 			return {};
 		}

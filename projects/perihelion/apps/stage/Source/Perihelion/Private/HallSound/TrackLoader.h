@@ -23,6 +23,11 @@ namespace Perihelion
 		double Seconds = 0.0;
 
 		/**
+		 * How long its sound is, seconds, to the frame of its file.
+		 */
+		double SoundSeconds = 0.0;
+
+		/**
 		 * Its sound.
 		 */
 		FTrackSound Sound;
@@ -31,6 +36,11 @@ namespace Perihelion
 		 * The Score the show plays over it; null for the built-in one.
 		 */
 		TSharedPtr<const FLoadedScore> Score;
+
+		/**
+		 * Whether two are the same.
+		 */
+		bool operator==(const FTrack& Other) const = default;
 	};
 
 	/**
@@ -98,11 +108,6 @@ namespace Perihelion
 		 * Score, which is the loaded one from here on; none where none has. The stage asks every frame.
 		 */
 		TOptional<FTrack> Take();
-
-		/**
-		 * Has what is on its way come before anything else goes on, for a run that starts with a track.
-		 */
-		TOptional<FTrack> Wait();
 
 		/**
 		 * What the stage says of its track.

@@ -161,7 +161,8 @@ const PIXEL_LINE_SOURCES = LookupTable.make<typeof PixelLineSource.Type, string>
  */
 const SHOW_PHASES = LookupTable.make<ShowPhase, string>({
   opening: 'The Opening. The Show stands at its beginning until it ends.',
-  over: 'Nothing: the Show has ended with its Track, and the Stage is dark until it is played again.',
+  over: 'Nothing: the Show has ended with its last Track, and the Stage is dark until it is played again.',
+  pause: 'Nothing for now: the Stage waits in the dark between two Tracks, and goes on by itself.',
   show: 'The Show.',
 });
 

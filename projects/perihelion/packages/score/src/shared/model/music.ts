@@ -1,4 +1,4 @@
-import { between, Level, LONGEST_SHOW, TrackId } from '@microeinhundert/perihelion-remote-control';
+import { between, Level, LONGEST_SCORE, TrackId } from '@microeinhundert/perihelion-remote-control';
 import { Array, Number, Option, Schema } from 'effect';
 
 import { formatVersion } from '#src/shared/model/format-version.ts';
@@ -72,14 +72,14 @@ const mostEnergyValues = (length: number) => {
  */
 export const Music = Schema.Struct({
   energy: Schema.Array(Level)
-    .check(Schema.isMinLength(FEWEST_ENERGY_VALUES), Schema.isMaxLength(mostEnergyValues(LONGEST_SHOW)))
+    .check(Schema.isMinLength(FEWEST_ENERGY_VALUES), Schema.isMaxLength(mostEnergyValues(LONGEST_SCORE)))
     .annotate({
       description: 'How much energy the music has, evenly spaced in time: the first value is at the start of the sound, the last at its end, and between two of them it goes over in proportion. It has at most four values a second.',
     }),
   grid: Grid.annotate({
     description: 'Where every beat falls.',
   }),
-  lengthSeconds: Schema.Finite.check(between(SHORTEST_SOUND, LONGEST_SHOW)).annotate({
+  lengthSeconds: Schema.Finite.check(between(SHORTEST_SOUND, LONGEST_SCORE)).annotate({
     description: 'How long the sound is, seconds. The Show ends with it.',
   }),
   onsets: Schema.Array(Onset).check(Schema.isMaxLength(MOST_ONSETS)).annotate({
@@ -107,9 +107,9 @@ export const Music = Schema.Struct({
       const lead = -trackSecondsAt(grid, 0);
 
       return (
-        Number.sum(lead, lengthSeconds) <= LONGEST_SHOW ||
+        Number.sum(lead, lengthSeconds) <= LONGEST_SCORE ||
         refusedBy('sound-length', {
-          issue: `the sound ends within ${LONGEST_SHOW} seconds of the Show’s start, and starts ${lead} seconds into it`,
+          issue: `the sound ends within ${LONGEST_SCORE} seconds of the Show’s start, and starts ${lead} seconds into it`,
           path: ['lengthSeconds'],
         })
       );

@@ -22,4 +22,4 @@ export const WireShowStart = ShowStart.mapFields(
 /**
  * `EPerihelionPhase` by the names Remote Control writes.
  */
-export const WireShowPhase = Schema.Literals(['Opening', 'Show', 'Over']).transform(ShowPhase.literals);
+export const WireShowPhase = Schema.Literals(['Opening', 'Show', 'Pause', 'Over']).transform(ShowPhase.literals);

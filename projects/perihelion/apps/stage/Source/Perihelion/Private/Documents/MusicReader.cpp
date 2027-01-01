@@ -161,9 +161,9 @@ namespace Perihelion::MusicReader
 				return Breaking(TEXT("sound-start"), TEXT("Grid.Anchors[0].Seconds"), FString::Printf(TEXT(" is %.10g; the sound starts within the first %d beats of the Show"), Start, Score::BeatsPerBar));
 			}
 
-			if (Music.ShowSeconds() > ScoreLimits::LongestSeconds)
+			if (Music.ShowSeconds() > ScoreLimits::LongestScoreSeconds)
 			{
-				return Breaking(TEXT("sound-length"), TEXT("LengthSeconds"), FString::Printf(TEXT(" has the sound end %.10g seconds after the Show's start, and a Show lasts %.10g at most"), Music.ShowSeconds(), ScoreLimits::LongestSeconds));
+				return Breaking(TEXT("sound-length"), TEXT("LengthSeconds"), FString::Printf(TEXT(" has the sound end %.10g seconds after the Show's start, and a Score lasts %.10g at most"), Music.ShowSeconds(), ScoreLimits::LongestScoreSeconds));
 			}
 
 			return {};

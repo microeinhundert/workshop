@@ -1,6 +1,6 @@
 // @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
 
-import { ActIndex, Beat, ClockTempo, ConfettiPieces, FASTEST_TEMPO, JetMask, Level, LONGEST_SHOW, MOST_ACTS, MOST_BEATS, ScreenLook, ScreenMotif, type ShowParameters, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
+import { ActIndex, Beat, ClockTempo, ConfettiPieces, FASTEST_TEMPO, JetMask, Level, LONGEST_SCORE, MOST_ACTS, MOST_BEATS, ScoreSeconds, ScreenLook, ScreenMotif, type ShowParameters } from '@microeinhundert/perihelion-remote-control';
 import { Array, Effect, Option } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -65,7 +65,7 @@ const flyBaffles = (areBafflesFlownIn: boolean): SetField => {
  * The flag of the show time an effect fires at, which gives the effect's firing.
  */
 const firedAtFlag = (name: string, effect: string) => {
-  return schemaFlag(Primitive.Finite, name, ShowSeconds).pipe(
+  return schemaFlag(Primitive.Finite, name, ScoreSeconds).pipe(
     Flag.withMetavar('seconds'),
     Flag.map((startSeconds) => {
       return {
@@ -73,7 +73,7 @@ const firedAtFlag = (name: string, effect: string) => {
       };
     }),
     Flag.optional,
-    Flag.withDescription(`Fire the ${effect} at this show time, 0 to ${LONGEST_SHOW} seconds, for playback’s length; past the Score’s end it does not fire`),
+    Flag.withDescription(`Fire the ${effect} at this show time, 0 to ${LONGEST_SCORE} seconds, for playback’s length; past the Score’s end it does not fire`),
   );
 };
 

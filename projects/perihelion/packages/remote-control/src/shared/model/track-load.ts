@@ -16,7 +16,7 @@ interface Naming {
  * Whether a load names all its Score needs, or why not: the beats of
  * a Score lie on those of the music, so there is none without it.
  */
-const musicRefusal = ({ music, score }: Naming) => {
+export const musicRefusal = ({ music, score }: Naming) => {
   if (Predicate.isUndefined(score) || Predicate.isNotUndefined(music)) {
     return true;
   }
@@ -28,8 +28,8 @@ const musicRefusal = ({ music, score }: Naming) => {
 };
 
 /**
- * Which Track the Stage loads (`loadTrack`), and which Score it plays over it, by the
- * IDs of their files. The stage takes no path and no address.
+ * Which Track the Stage loads (`loadTrack`), and which Score it plays over it, by the IDs of
+ * their files: a Show to this one Track. The stage takes no path and no address.
  */
 export const TrackLoad = Schema.Struct({
   music: MusicId.annotate({

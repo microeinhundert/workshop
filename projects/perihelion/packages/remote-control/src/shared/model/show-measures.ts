@@ -3,7 +3,7 @@
 import { Duration, Schema } from 'effect';
 
 import { atLeast, between } from '#src/shared/model/measure-range.ts';
-import { BEATS_PER_BAR, FASTEST_TEMPO, LONGEST_SHOW, MOST_ACTS, MOST_BEATS } from '#src/shared/model/show-limits.ts';
+import { BEATS_PER_BAR, FASTEST_TEMPO, LONGEST_SCORE, LONGEST_SHOW, MOST_ACTS, MOST_BEATS, MOST_TRACKS } from '#src/shared/model/show-limits.ts';
 
 /**
  * How long the built-in Score lasts before it loops: 90 seconds, six Acts of 32 beats at 128 BPM.
@@ -13,12 +13,33 @@ export const SHOW_LENGTH = Duration.seconds(90);
 /**
  * A moment of the Score in seconds from its start, 0 to the 900 of the longest one, both ends included.
  */
-export const ShowSeconds = Schema.Finite.check(between(0, LONGEST_SHOW)).pipe(Schema.brand('ShowSeconds'));
+export const ScoreSeconds = Schema.Finite.check(between(0, LONGEST_SCORE)).pipe(Schema.brand('ScoreSeconds'));
 
 /**
  * A moment of the Score in seconds.
  */
+export type ScoreSeconds = typeof ScoreSeconds.Type;
+
+/**
+ * A moment or a length of time in the whole Show, its Tracks and the pauses between
+ * them, seconds, 0 to the 5400 of the longest one, both ends included.
+ */
+export const ShowSeconds = Schema.Finite.check(between(0, LONGEST_SHOW)).pipe(Schema.brand('ShowSeconds'));
+
+/**
+ * A moment or a length of time in the whole Show, in seconds.
+ */
 export type ShowSeconds = typeof ShowSeconds.Type;
+
+/**
+ * A Track's place in the Show, 0 to 99.
+ */
+export const TrackIndex = Schema.Int.check(between(0, MOST_TRACKS - 1)).pipe(Schema.brand('TrackIndex'));
+
+/**
+ * A Track's place in the Show.
+ */
+export type TrackIndex = typeof TrackIndex.Type;
 
 /**
  * The moment the transport moves to, seconds, any finite number: the stage wraps a moment
@@ -35,7 +56,7 @@ export type TransportSeconds = typeof TransportSeconds.Type;
  * A length of time within the Score, seconds, 0 to the 900 of
  * the longest one: how long an effect runs, how long since it fired.
  */
-export const Seconds = Schema.Finite.check(between(0, LONGEST_SHOW)).pipe(Schema.brand('Seconds'));
+export const Seconds = Schema.Finite.check(between(0, LONGEST_SCORE)).pipe(Schema.brand('Seconds'));
 
 /**
  * A length of time within the Score, in seconds.

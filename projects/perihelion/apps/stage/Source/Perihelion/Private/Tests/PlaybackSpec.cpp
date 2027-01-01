@@ -791,7 +791,7 @@ void FPlaybackSpec::Define()
 
 			FPlayback Playback(MakeShared<FSmallScore>());
 			Playback.NameOpening(Name);
-			Playback.Play(Next);
+			Playback.Play({.Score = Next});
 			TestTrue(TEXT("The name stays"), Playback.OpeningName() == Name);
 		});
 

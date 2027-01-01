@@ -21,7 +21,13 @@ enum class EPerihelionPhase : uint8
 	Opening,
 
 	/**
-	 * Nothing any more: the show was played to a track and ended with it, and the stage is dark until it is played on.
+	 * Nothing any more: the show ended with its last track, and the stage is dark until it is played on.
 	 */
 	Over,
+
+	/**
+	 * The dark between two tracks of the show, which goes on by itself: for the
+	 * pause that was asked for there, or until the next track is ready.
+	 */
+	Pause,
 };

@@ -10,6 +10,7 @@
 #include "PerihelionScreenDrawingState.h"
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUseState.h"
+#include "PerihelionShowState.h"
 #include "PerihelionTrackState.h"
 #include "Views.h"
 
@@ -25,7 +26,8 @@ struct PERIHELION_API FPerihelionStageState
 	GENERATED_BODY()
 
 	/**
-	 * What the stage plays: the show, the opening before it, or nothing once a show has ended with its track.
+	 * What the stage plays: the show, the opening before it, nothing in a pause
+	 * between two of its tracks, or nothing once it has ended with the last.
 	 */
 	UPROPERTY()
 	EPerihelionPhase Phase = EPerihelionPhase::Show;
@@ -37,20 +39,39 @@ struct PERIHELION_API FPerihelionStageState
 	double OpeningSecondsLeft = 0.0;
 
 	/**
-	 * The transport's moment in the show, seconds, from 0 up to its length,
-	 * where it stands once the show is over; 0 all through the opening.
+	 * The transport's moment in the track that plays, seconds, from 0 up to its length, where it stands
+	 * in the pause after it and once the show is over; 0 all through the opening.
 	 */
 	UPROPERTY()
 	double Seconds = 0.0;
 
 	/**
-	 * How long the show lasts, seconds: as long as the track it is played to, or as its score without one.
+	 * How long that track lasts, seconds: as long as its score without one.
 	 */
 	UPROPERTY()
 	double LengthSeconds = 0.0;
 
 	/**
-	 * The track the show is played to, the one on its way and the one that could not be loaded.
+	 * The transport's moment in the whole show, seconds, with the tracks before this
+	 * one and their pauses; the same as `Seconds` in a show to one track or none.
+	 */
+	UPROPERTY()
+	double ShowSeconds = 0.0;
+
+	/**
+	 * How long the whole show lasts, seconds, with its pauses; the same as `LengthSeconds` in a show to one or none.
+	 */
+	UPROPERTY()
+	double ShowLengthSeconds = 0.0;
+
+	/**
+	 * The tracks the show is played to, and which of them plays.
+	 */
+	UPROPERTY()
+	FPerihelionShowState Show;
+
+	/**
+	 * The track that plays, the one on its way in its place and the one that could not be loaded.
 	 */
 	UPROPERTY()
 	FPerihelionTrackState Track;

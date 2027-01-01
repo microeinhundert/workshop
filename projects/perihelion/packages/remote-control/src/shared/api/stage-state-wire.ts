@@ -7,19 +7,22 @@ import { reported } from '#src/shared/api/reported-fields.ts';
 import { WireStoredDrawing } from '#src/shared/api/screen-drawings-wire.ts';
 import { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
 import { WireShowPhase } from '#src/shared/api/show-start-wire.ts';
-import { WireTrackState } from '#src/shared/api/track-wire.ts';
+import { WireShowState, WireTrackState } from '#src/shared/api/track-wire.ts';
 import { UnrealView } from '#src/shared/api/view-wire.ts';
 import type { ScreenPreset } from '#src/shared/model/screen-preset.ts';
 import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
 import type { ScreenUse } from '#src/shared/model/screens-command.ts';
+import type { ShowState } from '#src/shared/model/show-state.ts';
 import { StageState } from '#src/shared/model/stage-state.ts';
 import type { TrackState } from '#src/shared/model/track-state.ts';
 
 /**
- * How the parts of the stage's state are read that have fields to leave out: the screens' content and the Track.
+ * How the parts of the stage's state are read that have fields
+ * to leave out: the screens' content, the Show and the Track.
  */
-interface PartsRead<Preset, Use, Track> {
+interface PartsRead<Preset, Use, Show, Track> {
   readonly preset: Schema.Codec<ScreenPreset, Preset>;
+  readonly show: Schema.Codec<ShowState, Show>;
   readonly track: Schema.Codec<TrackState, Track>;
   readonly use: Schema.Codec<ScreenUse, Use>;
 }
@@ -54,6 +57,9 @@ const STATE_NAMES = {
   screens: 'Screens',
   screensSource: 'ScreensSource',
   seconds: 'Seconds',
+  show: 'Show',
+  showLengthSeconds: 'ShowLengthSeconds',
+  showSeconds: 'ShowSeconds',
   showSource: 'ShowSource',
   strobesSource: 'StrobesSource',
   tempo: 'Tempo',
@@ -84,9 +90,9 @@ const STATE_FIELDS = {
 };
 
 /**
- * `FPerihelionStageState` with the screens' content and the Track read as given.
+ * `FPerihelionStageState` with the screens' content, the Show and the Track read as given.
  */
-const stateWith = <Preset, Use, Track>({ preset, track, use }: PartsRead<Preset, Use, Track>) => {
+const stateWith = <Preset, Use, Show, Track>({ preset, show, track, use }: PartsRead<Preset, Use, Show, Track>) => {
   const useState = ScreenUseState.mapFields(
     Struct.evolve({
       use: Function.constant(use),
@@ -103,6 +109,7 @@ const stateWith = <Preset, Use, Track>({ preset, track, use }: PartsRead<Preset,
       ...STATE_FIELDS,
       screenPresets: Function.constant(Schema.Array(preset)),
       screens: Function.constant(Schema.Array(useState)),
+      show: Function.constant(show),
       track: Function.constant(track),
     }),
   ).pipe(Schema.encodeKeys(STATE_NAMES));
@@ -113,16 +120,18 @@ const stateWith = <Preset, Use, Track>({ preset, track, use }: PartsRead<Preset,
  */
 export const WireStageState = stateWith({
   preset: WireScreenPreset,
+  show: WireShowState,
   track: WireTrackState,
   use: WireScreenUse,
 });
 
 /**
  * `FPerihelionStageState` as `GetState` answers it and as each push of the stage's state
- * carries it, where the screens' content and the Track are written with every field.
+ * carries it, where the screens' content, the Show and the Track are written with every field.
  */
 export const WireReportedState = stateWith({
   preset: reported(WireScreenPreset),
+  show: reported(WireShowState),
   track: reported(WireTrackState),
   use: reported(WireScreenUse),
 });

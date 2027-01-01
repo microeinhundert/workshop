@@ -139,7 +139,42 @@ void UPerihelionHallSoundComponent::LayOver(const TConstArrayView<Perihelion::FS
 
 	if (StartedAt && !bIsAlone)
 	{
-		Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = Run, .Sheet = SheetAt(*DeviceRate), .Seconds = *StartedAt}));
+		Order(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = Run, .Sheet = SheetAt(*DeviceRate), .Seconds = *StartedAt}));
+	}
+}
+
+void UPerihelionHallSoundComponent::LayAnew(const TConstArrayView<Perihelion::FSoundCue> Cues)
+{
+	using namespace Perihelion;
+
+	const TOptional<int32> DeviceRate = Rate();
+
+	if (StartedAt && bIsAlone && DeviceRate)
+	{
+		Order(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = Run, .Sheet = MakeShared<const FSoundCueSheet>(OfRate(Cues, *DeviceRate), *DeviceRate), .Seconds = *StartedAt}));
+
+		return;
+	}
+
+	Lift();
+	LayOver(Cues);
+	// NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the check loses the count of the engine's shared pointers, which let go of what they hold here.
+}
+
+void UPerihelionHallSoundComponent::Order(Perihelion::FSoundOrder&& Asked)
+{
+	Latest = MoveTemp(Asked);
+	Line->Orders.WriteAndSwap(Latest);
+	OrdersToRepeat = Perihelion::FSoundLine::OrderPlaces - 1;
+}
+
+void UPerihelionHallSoundComponent::LetGoOfOldOrders()
+{
+	// Written over one that was not taken yet, an order would leave the one the rendering thread holds where it is.
+	if (OrdersToRepeat > 0 && !Line->Orders.IsDirty())
+	{
+		--OrdersToRepeat;
+		Line->Orders.WriteAndSwap(Latest);
 	}
 }
 
@@ -158,6 +193,14 @@ void UPerihelionHallSoundComponent::Lift()
 
 TOptional<double> UPerihelionHallSoundComponent::Reachable() const
 {
+	// A run that was asked for and has said nothing yet may have begun all the same, so it gets the margin too.
+	const TOptional<double> Moment = Rendered();
+
+	return Moment ? *Moment + LaysAheadSeconds : Moment;
+}
+
+TOptional<double> UPerihelionHallSoundComponent::Rendered() const
+{
 	if (!GetAudioDevice() || !StartedAt)
 	{
 		return {};
@@ -166,8 +209,7 @@ TOptional<double> UPerihelionHallSoundComponent::Reachable() const
 	Line->Readings.SwapReadBuffers();
 	const Perihelion::FSoundReading Reading = Line->Readings.Read();
 
-	// A run that was asked for and has said nothing yet may have begun all the same, so it gets the margin too.
-	return (Reading.Run == Run ? Reading.Moment : *StartedAt) + LaysAheadSeconds;
+	return Reading.Run == Run ? Reading.Moment : *StartedAt;
 }
 
 void UPerihelionHallSoundComponent::Play(const double Seconds)
@@ -193,7 +235,7 @@ void UPerihelionHallSoundComponent::Begin(const FAudioDevice& Device, const TSha
 {
 	using namespace Perihelion;
 
-	Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = ++Run, .Sheet = Played, .Seconds = Seconds}));
+	Order(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = ++Run, .Sheet = Played, .Seconds = Seconds}));
 	StartedAt = Seconds;
 
 	// Asked on the game thread, of the audio server: the log keeps what it said and how long it took to say it.
@@ -213,7 +255,7 @@ void UPerihelionHallSoundComponent::Silence()
 {
 	if (StartedAt)
 	{
-		Line->Orders.WriteAndSwap(Perihelion::FSoundOrder());
+		Order(Perihelion::FSoundOrder());
 		StartedAt.Reset();
 	}
 }

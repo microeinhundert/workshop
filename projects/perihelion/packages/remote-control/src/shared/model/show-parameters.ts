@@ -4,7 +4,7 @@ import { Schema } from 'effect';
 
 import { Level } from '#src/shared/model/desk-measures.ts';
 import { between } from '#src/shared/model/measure-range.ts';
-import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, ScoreSeconds, Seconds } from '#src/shared/model/show-measures.ts';
 import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
@@ -82,7 +82,7 @@ export const ShowClock = Schema.Struct({
   pulse: Level.annotate({
     description: 'The kick: 1 on each beat, falling toward 0 until the next.',
   }).pipe(Schema.optionalKey),
-  seconds: ShowSeconds.annotate({
+  seconds: ScoreSeconds.annotate({
     description: 'The show time the Looks animate on, seconds. A time past the end of the Score is its end.',
   }).pipe(Schema.optionalKey),
   tempo: ClockTempo.annotate({
@@ -178,7 +178,7 @@ export const EffectCue = Schema.Struct({
   isRunning: Schema.Boolean.annotate({
     description: 'Whether it runs now. Left out, it follows the show time.',
   }).pipe(Schema.optionalKey),
-  startSeconds: ShowSeconds.annotate({
+  startSeconds: ScoreSeconds.annotate({
     description: 'The show time it fires at, seconds. This one field is enough to fire it. At a time past the end of the Score that plays it does not fire.',
   }).pipe(Schema.optionalKey),
 });

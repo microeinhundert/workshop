@@ -26,7 +26,7 @@ namespace Perihelion::DocumentShapes
 	{
 		// `packages/score/tests/files/stage-shapes.test.ts` reads the tables below as text and holds them to the
 		// Schemas, so they give their numbers as they are. These hold the ones that the stage has a name for to it.
-		static_assert(ScoreLimits::LongestSeconds == 900.0);
+		static_assert(ScoreLimits::LongestScoreSeconds == 900.0);
 		static_assert(ScoreLimits::FastestTempo == 300.0);
 		static_assert(ScoreLimits::MostBeats == 4500.0);
 		static_assert(ScoreLimits::MostActs == 64);

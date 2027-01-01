@@ -4,22 +4,46 @@
   "State": {
     "Phase": "Show",
     "OpeningSecondsLeft": 0,
-    "Seconds": 24,
+    "Seconds": 1.048711711769996,
     "LengthSeconds": 32.909090909090907,
+    "ShowSeconds": 1.048711711769996,
+    "ShowLengthSeconds": 52.700000000000003,
+    "Show": {
+      "Tracks": [
+        {
+          "Track": "9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c",
+          "Music": "e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3",
+          "Score": "c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3",
+          "StartSeconds": 0,
+          "LengthSeconds": 32.899999999999999,
+          "PauseSeconds": 4
+        },
+        {
+          "Track": "4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930",
+          "StartSeconds": 36.899999999999999,
+          "LengthSeconds": 15.800000000000001,
+          "PauseSeconds": 0
+        }
+      ],
+      "TrackIndex": { "TrackIndex": 0 },
+      "NextIndex": { "NextIndex": 1 },
+      "bIsNextReady": true,
+      "bIsLoading": false
+    },
     "Track": {
       "Loaded": "9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c",
       "Music": "e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3",
-      "Score": "0d5a3df1dec077f328ecf4a8d2b5614fdf62ecc27b5b8c662f0c93854b4fe7bd"
+      "Score": "c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3"
     },
-    "bIsPlaying": false,
+    "bIsPlaying": true,
     "Rate": 1,
-    "Tempo": 140,
-    "Beat": 43.200000000000003,
-    "Act": 1,
-    "View": "Crane",
+    "Tempo": 100,
+    "Beat": 1.7478528529499933,
+    "Act": 0,
+    "View": "Floor",
     "Yaw": 0,
     "Pitch": 0,
-    "Zoom": 1.5,
+    "Zoom": 1,
     "ControlSource": "Playback",
     "ShowSource": "Playback",
     "FixturesSource": "Playback",
@@ -35,8 +59,8 @@
     "bAreFlashesSoftened": false,
     "bIsFlashWarningGiven": true,
     "ColorPresets": [
-      { "Name": "Key", "Color": { "R": 0.10000000149011612, "G": 1, "B": 0.60000002384185791 } },
-      { "Name": "Accent", "Color": { "R": 0.10000000149011612, "G": 0.20000000298023224, "B": 1 } }
+      { "Name": "Key", "Color": { "R": 0.89999997615814209, "G": 0.60000002384185791, "B": 0.30000001192092896 } },
+      { "Name": "Accent", "Color": { "R": 0.30000001192092896, "G": 0.10000000149011612, "B": 0.5 } }
     ],
     "ScreenPresets": [],
     "ScreenDrawings": [],

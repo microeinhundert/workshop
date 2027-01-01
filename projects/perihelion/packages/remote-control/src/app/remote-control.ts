@@ -120,13 +120,17 @@ export { PanelSelection, ScreensCommand, ScreenUse } from '#src/shared/model/scr
 
 export { Selection, SelectionCount, SelectionGroups, SelectionOffset, SelectionOrder } from '#src/shared/model/selection.ts';
 
-export { BEATS_PER_BAR, FASTEST_TEMPO, LONGEST_SHOW, MOST_ACTS, MOST_BEATS } from '#src/shared/model/show-limits.ts';
+export { BEATS_PER_BAR, FASTEST_TEMPO, LONGEST_SCORE, LONGEST_SHOW, MOST_ACTS, MOST_BEATS, MOST_TRACKS } from '#src/shared/model/show-limits.ts';
 
-export { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TransportSeconds } from '#src/shared/model/show-measures.ts';
+export { ShowLoad, ShowTrack } from '#src/shared/model/show-load.ts';
+
+export { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, ScoreSeconds, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TrackIndex, TransportSeconds } from '#src/shared/model/show-measures.ts';
 
 export { AnswerCue, ConfettiPieces, CueFocus, CueState, EffectCue, EffectsState, JetMask, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
 export { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME, OPENING_LENGTH, OpeningSeconds, ShowPhase, ShowStart } from '#src/shared/model/show-start.ts';
+
+export { ShowState, ShowTrackState } from '#src/shared/model/show-state.ts';
 
 export { picturesRefusal } from '#src/shared/model/stack-pictures.ts';
 
