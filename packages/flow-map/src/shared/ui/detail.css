@@ -1,0 +1,8 @@
+.detail {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  margin-block: var(--space-line) 0;
+  max-inline-size: var(--text-width);
+  text-wrap: pretty;
+}

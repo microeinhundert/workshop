@@ -1,0 +1,57 @@
+.short-messages {
+  inset-block-end: max(var(--space-block), env(safe-area-inset-bottom));
+  inset-inline: var(--space-entry);
+  margin-inline: auto;
+  max-inline-size: min(var(--message-width), calc(100% - 2 * var(--space-entry)));
+  outline: none;
+  inline-size: fit-content;
+  position: fixed;
+  z-index: 2;
+}
+
+.short-message {
+  align-items: center;
+  background: var(--color-ink);
+  border-radius: var(--radius-block);
+  box-shadow: var(--shadow-message);
+  color: var(--color-ground);
+  display: flex;
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  gap: var(--space-part);
+  min-block-size: var(--message-height);
+  padding-block: var(--space-word);
+  padding-inline: var(--space-entry);
+
+  &:has(> .short-message-undo) {
+    padding-inline-end: var(--space-word);
+  }
+}
+
+.short-message-undo {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border: var(--stroke-line) solid transparent;
+  border-radius: var(--radius-control);
+  color: inherit;
+  cursor: pointer;
+  font: 500 var(--text-detail) / var(--line-detail) var(--font-face);
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-part);
+
+  &[data-hovered] {
+    border-color: currentColor;
+  }
+}
+
+/**
+ * Blue is hard to see on the ink of a message, so its undo shows the focus in the colour of its words.
+ */
+.short-message-undo[data-focus-visible] {
+  outline: var(--stroke-focus) solid currentColor;
+  outline-offset: calc(-1 * var(--stroke-focus));
+}
+
+.short-message[data-focus-visible] {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus);
+}

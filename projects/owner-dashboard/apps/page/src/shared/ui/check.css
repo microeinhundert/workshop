@@ -1,0 +1,79 @@
+.check-field {
+  flex: none;
+}
+
+.check {
+  block-size: var(--target);
+  cursor: pointer;
+  display: grid;
+  inline-size: var(--target);
+
+  /**
+   * The box stands in the line of the text, and what takes the press reaches past it.
+   */
+  margin: calc((var(--mark-size) - var(--target)) / 2);
+  place-items: center;
+  position: relative;
+
+  /**
+   * React Aria keeps the real control on one hidden pixel, with a style of its own on the element around it. Here it
+   * lies over the whole box and cannot be seen, so that a finger that explores with a screen reader finds it.
+   */
+  > :has(> input) {
+    block-size: auto !important;
+    clip: auto !important;
+    clip-path: none !important;
+    inline-size: auto !important;
+    inset: 0;
+    margin: 0 !important;
+    opacity: 0;
+  }
+
+  input {
+    block-size: 100%;
+    cursor: pointer;
+    display: block;
+    inline-size: 100%;
+    margin: 0;
+  }
+}
+
+.check-box {
+  background: var(--color-surface);
+  block-size: var(--mark-size);
+  border: var(--stroke-control) solid var(--color-control);
+  border-radius: var(--radius-mark);
+  display: grid;
+  inline-size: var(--mark-size);
+  place-items: center;
+  transition:
+    background-color var(--time-answer),
+    border-color var(--time-answer);
+
+  .check[data-hovered] & {
+    border-color: var(--color-ink);
+  }
+
+  .check[data-focus-visible] & {
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--stroke-focus);
+  }
+
+  .check[data-selected] & {
+    background: var(--color-working);
+    border-color: var(--color-working);
+
+    /**
+     * A tick drawn with two borders.
+     */
+    &::before {
+      block-size: 60%;
+      border: solid var(--color-on-working);
+      border-width: 0 var(--stroke-tick) var(--stroke-tick) 0;
+      content: '';
+      inline-size: 36%;
+      rotate: 45deg;
+      translate: 0 -10%;
+    }
+  }
+}

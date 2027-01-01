@@ -125,7 +125,7 @@
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",
-    "oxc-parser": "0.164.0",
+    "oxc-parser": "0.165.1",
     "typescript": "7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
     "vite-plus": "1.12.0",

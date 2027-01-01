@@ -1,0 +1,159 @@
+- banner:
+  - heading "1 merge and 1 step for you" [level=1]
+  - paragraph: 2 sessions are at work.
+  - status: Checked 18 minutes ago, at 11:12. I check every half hour while sessions work, and when you write to me.
+  - list:
+    - listitem:
+      - 'checkbox "I merged: The basket keeps its bread"'
+      - heading "The basket keeps its bread" [level=2]
+      - 'link "Open 34, the pull request of: The basket keeps its bread"':
+        - /url: https://github.com/microeinhundert/workshop/pull/34
+        - text: Open 34
+- navigation "Parts of the dashboard":
+  - link "Merge 1":
+    - /url: "#merges"
+  - link "Do 1":
+    - /url: "#tasks"
+  - link "Decisions":
+    - /url: "#decisions"
+  - link "Map":
+    - /url: "#map"
+  - link "Log":
+    - /url: "#log"
+- region "At a glance":
+  - term: The whole line is done
+  - definition: Tomorrow afternoon to tomorrow evening
+  - definition: Four sessions are left, one after another.
+  - term: Weekly budget
+  - definition: 41% used
+  - definition: It lasts until Sunday.
+- main:
+  - region "Merge":
+    - heading "Merge" [level=2]
+    - paragraph: The next one stands at the top of the page.
+    - heading "Later, in this order" [level=3]
+    - list:
+      - listitem:
+        - text: "1"
+        - heading "The oven is hot" [level=4]
+        - 'link "Open 36, the pull request of: The oven is hot"':
+          - /url: https://github.com/microeinhundert/workshop/pull/36
+          - text: Open 36
+  - region "Do":
+    - heading "Do" [level=2]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Choose a basket"'
+        - heading "Choose a basket" [level=3]
+    - heading "Not planned yet" [level=3]
+    - list:
+      - listitem:
+        - 'checkbox "Mark done: Clean the oven"'
+        - heading "Clean the oven" [level=4]:
+          - button "Clean the oven"
+  - region "Decided without you":
+    - heading "Decided without you" [level=2]
+    - paragraph: If one is wrong, object. I read it at my next check.
+    - list:
+      - listitem:
+        - heading "Bread is shown by weight." [level=3]
+        - paragraph: Two loaves of one name can differ by half. The price of a loaf alone would mislead.
+        - paragraph:
+          - text: 08:20,
+          - link "Issue 12":
+            - /url: https://github.com/microeinhundert/workshop/issues/12
+        - 'button "Object: Bread is shown by weight."': Object
+      - listitem:
+        - heading "Orders close at six in the evening." [level=3]
+        - paragraph: You objected. I look at it at my next check.
+        - paragraph: The dough for the next day is made then.
+        - 'button "Take back: Orders close at six in the evening."': Take back
+  - region "Map of the work":
+    - heading "Map of the work" [level=2]
+    - paragraph: Blue is at work now, yellow is where you come in. One session at a time can use the engine, so most of the work stands in one line.
+    - heading "Everything else" [level=3]
+    - paragraph: These belong to none of the streams.
+    - heading "Answers to the first letters" [level=4]
+    - paragraph: Whenever nothing else waits.
+    - paragraph:
+      - link "Issue 30":
+        - /url: https://github.com/microeinhundert/workshop/issues/30
+        - text: "30"
+    - heading "Ordering" [level=3]
+    - paragraph: 1 of 4 done
+    - paragraph: Whoever orders in the morning has their bread at noon.
+    - button "Show 4 tickets"
+    - heading "Photographs of cakes" [level=4]
+    - paragraph: "Needed for: Orders for the same day"
+    - paragraph:
+      - link "Issue 18":
+        - /url: https://github.com/microeinhundert/workshop/issues/18
+        - text: "18"
+    - paragraph: Has the engine, last active 11:26
+    - heading "The basket on a phone" [level=4]
+    - paragraph: Trying the basket with a hundred kinds of bread.
+    - paragraph: "Then: the basket on a phone without a network"
+    - paragraph: 1 h 25 min on it, usual is 1 h 30 min.
+    - paragraph: "Needed for: Orders for the same day"
+    - paragraph:
+      - link "Issue 12":
+        - /url: https://github.com/microeinhundert/workshop/issues/12
+        - text: "12"
+      - link "Pull request 34":
+        - /url: https://github.com/microeinhundert/workshop/pull/34
+        - text: "34"
+    - paragraph: Your turn later
+    - 'button "Merge: The oven is hot"'
+    - heading "Orders for the same day" [level=4]
+    - paragraph:
+      - link "Issue 21":
+        - /url: https://github.com/microeinhundert/workshop/issues/21
+        - text: "21"
+    - heading "Receipts" [level=3]
+    - paragraph: 0 of 2 done
+    - paragraph: A receipt that an office accepts.
+    - button "Show 2 tickets"
+    - paragraph: At work, last active 10:58
+    - heading "Receipts as a file" [level=4]
+    - paragraph: Writing a receipt as a file.
+    - paragraph: 3 h on it, usual is 1 h.
+    - paragraph: "Needed for: Taxes on a receipt"
+    - paragraph: Takes much longer than usual
+    - paragraph:
+      - link "Issue 25":
+        - /url: https://github.com/microeinhundert/workshop/issues/25
+        - text: "25"
+    - heading "Taxes on a receipt" [level=4]
+    - paragraph:
+      - link "Issue 26":
+        - /url: https://github.com/microeinhundert/workshop/issues/26
+        - text: "26"
+  - region "Log":
+    - heading "Log" [level=2]
+    - list:
+      - listitem:
+        - text: 10:42
+        - paragraph: The basket keeps its bread overnight.
+        - paragraph:
+          - link "Pull request 34":
+            - /url: https://github.com/microeinhundert/workshop/pull/34
+          - text: ","
+          - link "Issue 12":
+            - /url: https://github.com/microeinhundert/workshop/issues/12
+      - listitem:
+        - text: 09:05
+        - paragraph: The first order went through from a phone.
+      - listitem:
+        - text: 14 Apr, 18:10
+        - paragraph: Opening hours can differ on a holiday.
+        - paragraph:
+          - link "Issue 9":
+            - /url: https://github.com/microeinhundert/workshop/issues/9
+      - listitem:
+        - text: 14 Apr, 11:55
+        - paragraph: Pictures of cakes load in half the time.
+      - listitem:
+        - text: 13 Apr, 20:30
+        - paragraph: A receipt can be read aloud by a screen reader.
+    - button "Show earlier"
+# read out by itself: Checked 18 minutes ago, at 11:12. I check every half hour while sessions work, and when you write to me.

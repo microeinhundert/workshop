@@ -1,0 +1,2 @@
+- heading "All merged" [level=3]
+- paragraph: Next comes Pictures of cakes. I notify you when it is ready.

@@ -1,0 +1,69 @@
+.folded-label {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: 500 var(--text-detail) / var(--line-detail) var(--font-face);
+  gap: var(--space-word);
+  margin-block: var(--space-word);
+  min-block-size: var(--mark-size);
+
+  /**
+   * A button is as wide as its longest word, unless that may break.
+   */
+  overflow-wrap: anywhere;
+
+  /**
+   * The arrow is a square on its corner, which is wider than its box.
+   */
+  padding: 0 calc(var(--arrow-size) / 4) 0 0;
+  position: relative;
+  text-align: start;
+
+  /**
+   * Takes the press of a finger on more than it shows.
+   */
+  &::before {
+    block-size: max(100%, var(--target));
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  /**
+   * An arrow drawn with two borders, which points down, and up when it is open.
+   */
+  &::after {
+    block-size: var(--arrow-size);
+    border: solid var(--color-ink-quiet);
+    border-width: 0 var(--stroke-arrow) var(--stroke-arrow) 0;
+    content: '';
+    flex: none;
+    inline-size: var(--arrow-size);
+    rotate: 45deg;
+    transition: rotate var(--time-answer);
+    translate: 0 -25%;
+  }
+
+  &[aria-expanded='true']::after {
+    rotate: 225deg;
+    translate: 0 25%;
+  }
+
+  &:focus-visible {
+    border-radius: var(--radius-mark);
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--space-focus);
+  }
+
+  :is(h2, h3, h4, h5, h6) > & {
+    font: inherit;
+    letter-spacing: inherit;
+    margin-block: 0;
+    text-decoration: inherit;
+  }
+}

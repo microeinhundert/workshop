@@ -1,0 +1,4 @@
+- banner:
+  - heading "2 merges and 1 step for you" [level=1]
+  - paragraph: 3 sessions are at work.
+  - status: This may be out of date. Checked 5 hours ago, at 06:30.

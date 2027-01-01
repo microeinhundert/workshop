@@ -136,6 +136,15 @@ export const Faded = meta.story({
 });
 
 /**
+ * Its words follow the reader's scheme, and the ground of its contributor does not.
+ */
+export const Unlit = meta.story({
+  render: () => {
+    return <p className="follows">Follows</p>;
+  },
+});
+
+/**
  * Two buttons no finger tells apart.
  */
 export const Small = meta.story({
@@ -320,5 +329,23 @@ export const Refused = meta.story({
   },
   render: () => {
     return <button type="button">Go</button>;
+  },
+});
+
+/**
+ * It is read out as it comes.
+ */
+export const Told = meta.story({
+  render: () => {
+    return <p role="alert">Told once</p>;
+  },
+});
+
+/**
+ * It says what the story before says, whose words are still there as it begins.
+ */
+export const ToldAgain = meta.story({
+  render: () => {
+    return <p role="alert">Told once</p>;
   },
 });

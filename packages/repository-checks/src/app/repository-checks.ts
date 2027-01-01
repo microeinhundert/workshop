@@ -23,6 +23,7 @@ import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/covera
 import { ES_MODULES_CONSTRUCTOR } from '#src/features/workspace/lib/es-modules-constructor.ts';
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
+import { JSON_CONFIGURATION_CONSTRUCTOR } from '#src/features/workspace/lib/json-configuration-constructor.ts';
 import { KIT_LAUNCHERS_CONSTRUCTOR } from '#src/features/workspace/lib/kit-launchers-constructor.ts';
 import { LINT_OVERRIDES_CONSTRUCTOR } from '#src/features/workspace/lib/lint-overrides-constructor.ts';
 import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/published-repository-constructor.ts';
@@ -76,6 +77,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   REACT_DOCTOR_CONSTRUCTOR,
   SUPPRESSION_REASONS_CONSTRUCTOR,
   STYLESHEET_COMMENTS_CONSTRUCTOR,
+  JSON_CONFIGURATION_CONSTRUCTOR,
 ];
 
 /**

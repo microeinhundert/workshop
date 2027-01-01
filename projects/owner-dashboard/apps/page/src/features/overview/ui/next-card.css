@@ -1,0 +1,34 @@
+.next-card {
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-block);
+
+  @media (max-width: 560px) {
+    padding-inline: var(--space-entry);
+  }
+
+  .entry {
+    padding: 0;
+  }
+
+  .entry-name {
+    font-size: var(--text-title);
+    letter-spacing: var(--spacing-title);
+    line-height: var(--line-title);
+  }
+
+  .detail {
+    font-size: var(--text-body);
+    line-height: var(--line-body);
+  }
+
+  /**
+   * The next thing to press on the whole page.
+   */
+  .entry > .action-button {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-ground);
+  }
+}

@@ -1,7 +1,7 @@
 import addonA11y from '@storybook/addon-a11y';
 import addonDocs from '@storybook/addon-docs';
 import { type Decorator, definePreview as defineStorybookPreview, type ReactRenderer } from '@storybook/react-vite';
-import { Effect, Option, Record, String } from 'effect';
+import { Array, Effect, Option, Record } from 'effect';
 import type { ProjectAnnotations } from 'storybook/internal/types';
 
 import { FITTED_HEIGHT } from '#src/shared/lib/fitted-stories.ts';
@@ -35,7 +35,8 @@ interface WindowSize {
  */
 interface ContributorPreview {
   /**
-   * The colour its parts stand on, as a CSS colour.
+   * The colour its parts stand on, as a CSS colour. Where the stylesheet follows the reader's scheme, this is the token
+   * of its ground: a colour written out stays as it is under words that turn light.
    */
   readonly ground: string;
   /**
@@ -96,6 +97,11 @@ const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string): Glob
  * The menus the toolbar gets.
  */
 const GLOBAL_TYPES = {
+  // Without a menu, as the forced colours below: a page follows
+  // the reader's own system, and only the tests set another.
+  colorScheme: {
+    description: 'Dark system',
+  },
   contrast: featureMenu('Higher contrast', 'contrast', 'more'),
   // Without a menu: a page cannot make its browser take the reader's own palette, so only the tests show it.
   forcedColors: {
@@ -118,10 +124,23 @@ const viewportOf = ({ height, name, width }: WindowSize) => {
 };
 
 /**
- * Lays a contributor's ground behind its story, whatever its stylesheet gives the page.
+ * Lays a contributor's ground behind its story, whatever its stylesheet gives the page. It names the element and no
+ * class of Storybook's, which the page of a test does not have: a test would then see another ground than a reader.
  */
 const groundStyles = (ground: string): string => {
-  return `.sb-show-main { background: ${ground} !important; }\n`;
+  return `body { background: ${ground} !important; }\n`;
+};
+
+/**
+ * The room round a story with Storybook's layout `padded`: that of a part that brings none, whose words would touch the
+ * edge of the window. Storybook's own hangs on a class the page of a test does not have, as its ground would.
+ */
+const roomStyles = ({ layout }: TestedStory['parameters']): string => {
+  if (layout !== 'padded') {
+    return '';
+  }
+
+  return 'body { padding: 24px !important; }\n';
 };
 
 /**
@@ -179,7 +198,7 @@ const beforeStory = ({ ground, styles }: ContributorPreview) => {
         yield* emulateInBrowser(features);
       }
 
-      return yield* mountedStyles(String.concat(groundStyles(ground), styles));
+      return yield* mountedStyles(Array.join([groundStyles(ground), roomStyles(story.parameters), styles], ''));
     }).pipe(Effect.runPromise);
   };
 };
@@ -205,7 +224,7 @@ export const definePreview = (contributor: ContributorPreview) => {
         options: AXE_OPTIONS,
         test: 'error',
       },
-      // Without Storybook's own margin, which would stand round a contributor's window too.
+      // Without a margin, which would stand round a contributor's window too. A part that needs one asks for `padded`.
       layout: 'fullscreen',
       undecidedAnywhere: contributor.undecided ?? [],
     },

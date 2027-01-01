@@ -1,0 +1,7 @@
+- region "Messages":
+  - list:
+    - listitem:
+      - 'alertdialog "Done: Choose the colour of the awning"':
+        - alert: "Done: Choose the colour of the awning"
+        - button "Undo"
+# read out by itself: Done: Choose the colour of the awning

@@ -1,0 +1,29 @@
+.merge-place {
+  background: var(--color-ground-tinted);
+  block-size: var(--mark-size);
+  border-radius: 50%;
+  color: var(--color-ink-quiet);
+  display: grid;
+  flex: none;
+  font-size: var(--text-caption);
+  line-height: var(--line-caption);
+  font-weight: 600;
+  inline-size: var(--mark-size);
+  place-items: center;
+}
+
+.merge-link-verb {
+  margin-inline-end: 0.3em;
+
+  @media (max-width: 560px) {
+    display: none;
+  }
+}
+
+.merge-untested {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  margin-block: 0 var(--space-word);
+  padding-inline-start: var(--space-block);
+}

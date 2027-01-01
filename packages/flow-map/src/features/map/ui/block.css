@@ -1,0 +1,150 @@
+.block {
+  display: grid;
+
+  /**
+   * The marks stand beside the title, although they come last.
+   */
+  grid-auto-flow: row dense;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  row-gap: var(--space-part);
+
+  > * {
+    grid-column: 1 / -1;
+  }
+
+  &[data-active='false'] {
+    /**
+     * The ground of a warning is that of this block, so it takes the colour of its words here, and they take its.
+     */
+    .block-warning {
+      background: var(--color-on-alarm);
+      color: var(--color-alarm);
+    }
+
+    .block-heading {
+      grid-column: 1;
+    }
+
+    /**
+     * In the middle of the title's first line, which is lower than a mark.
+     */
+    .block-marks {
+      align-self: start;
+      grid-column: 2;
+      margin-block: calc((var(--line-body) - var(--line-caption) - 2 * var(--space-line)) / 2);
+      margin-inline-start: var(--space-entry);
+    }
+  }
+
+  &[data-active='true'] {
+    --color-chip: var(--color-chip-on-working);
+    --color-focus: var(--color-on-working);
+    --color-ink: var(--color-on-working);
+    --color-ink-quiet: var(--color-on-working-quiet);
+
+    background: var(--color-working);
+    box-shadow: var(--shadow-working);
+    color: var(--color-on-working);
+
+    .map-block-name {
+      font-size: var(--text-name);
+      line-height: var(--line-name);
+    }
+
+    .block-mark {
+      color: var(--color-ink);
+    }
+  }
+}
+
+.block-status {
+  align-items: center;
+  display: flex;
+  font-size: var(--text-detail);
+  font-weight: 500;
+  gap: var(--space-word);
+  line-height: var(--line-detail);
+  margin: 0;
+
+  &::before {
+    background: currentColor;
+    block-size: var(--dot-size);
+    border-radius: 50%;
+    content: '';
+    inline-size: var(--dot-size);
+  }
+}
+
+.block-lead {
+  font-size: var(--text-detail);
+  line-height: var(--line-detail);
+  margin-block: var(--space-line) 0;
+}
+
+.block-warning {
+  background: var(--color-alarm);
+  border-radius: var(--radius-mark);
+  color: var(--color-on-alarm);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  inline-size: fit-content;
+  line-height: var(--line-caption);
+  margin: 0;
+  padding: var(--space-line) var(--space-word);
+}
+
+/**
+ * The line says it to whoever sees it, and this to whoever does not.
+ */
+.block-next {
+  clip-path: inset(50%);
+  position: absolute;
+}
+
+/**
+ * The distance to what stands above is that of the block.
+ */
+.block-facts > :first-child {
+  margin-block-start: 0;
+}
+
+.block-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-chip);
+  margin: 0;
+}
+
+.block-mark {
+  background: var(--color-chip);
+  border-radius: var(--radius-mark);
+  color: var(--color-ink-quiet);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: var(--line-caption);
+  padding: var(--space-line) var(--space-word);
+  position: relative;
+  text-decoration: none;
+
+  /**
+   * Takes the press of a finger on more than it shows.
+   */
+  &::before {
+    block-size: max(100%, var(--target));
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  &:hover {
+    color: var(--color-ink);
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--stroke-focus);
+  }
+}

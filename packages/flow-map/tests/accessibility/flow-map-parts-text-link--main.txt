@@ -1,0 +1,2 @@
+- link "The order of the day":
+  - /url: https://example.com/pages/12

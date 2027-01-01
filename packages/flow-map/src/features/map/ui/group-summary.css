@@ -1,0 +1,55 @@
+.group-summary {
+  /**
+   * Covers the lines that run past it, a bit further than its words reach.
+   */
+  background: var(--color-ground-tinted);
+  margin: calc(-1 * var(--space-line));
+  padding: var(--space-line);
+}
+
+.group-name {
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: var(--spacing-title);
+  line-height: var(--line-title);
+  margin: 0;
+}
+
+.group-count {
+  font-size: var(--text-detail);
+  font-weight: 500;
+  line-height: var(--line-detail);
+  margin-block: var(--space-word) 0;
+}
+
+.group-bar {
+  border-radius: var(--meter-height);
+  display: flex;
+  gap: var(--space-piece);
+  margin-block: var(--space-word) var(--space-part);
+  overflow: hidden;
+}
+
+.group-bar-piece {
+  background: var(--color-track);
+  block-size: var(--meter-height);
+  flex: 1;
+
+  &[data-progress='done'] {
+    background: var(--color-ink);
+  }
+
+  &[data-progress='active'] {
+    background: var(--color-working);
+  }
+}
+
+.group-steps {
+  display: grid;
+  font-size: var(--text-detail);
+  gap: var(--space-word);
+  line-height: var(--line-detail);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

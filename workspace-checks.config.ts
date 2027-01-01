@@ -1,5 +1,16 @@
 import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
 import { defineConfig } from '@microeinhundert/workspace-checks';
+import { Array } from 'effect';
+
+/**
+ * What a screen reader is told of the Dashboard's whole page, story by story.
+ */
+const WHOLE_PAGE_PLACES = Array.map(['page--calm', 'page--dark', 'page--hours-later', 'page--incomplete', 'page--main', 'page--not-saved', 'page--nothing-decided', 'page--phone', 'page-long-texts--main', 'page-same-names--main'], (story) => {
+  return {
+    file: `projects/owner-dashboard/apps/page/tests/accessibility/owner-dashboard-page-${story}.txt`,
+    reason: 'What a screen reader is told of the whole page, whose links carry the address of the repository.',
+  };
+});
 
 /**
  * The repository's workspace-checks configuration: the layout of its monorepo of projects, the naming rule,
@@ -106,7 +117,7 @@ export default defineConfig({
     consumptionPoints: [
       {
         file: '.changeset/',
-        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'owner-dashboard', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: 'The pending changesets name the published packages they bump, as the release tool reads them, and those of the docs site the projects whose docs they change.',
       },
       {
@@ -155,6 +166,11 @@ export default defineConfig({
         reason: "The Sentry server's address of the one project it may read, which is all of the organisation an agent sees.",
       },
       {
+        file: 'AGENTS.md',
+        projects: ['owner-dashboard'],
+        reason: "Every session stores what it changes on the owner's Dashboard, by the project's own instructions.",
+      },
+      {
         file: 'docs/agents/repository-structure.md',
         projects: ['workspace-checks'],
         reason: 'The agent instructions link the package that checks the boundary rule.',
@@ -166,12 +182,12 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/CHANGELOG.md',
-        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'owner-dashboard', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: "The release tool writes the docs site's changelog: it names each package the site follows with the release it was built after, and carries the notes of the site's changesets, which name the packages whose docs they change.",
       },
       {
         file: 'apps/docs/release.config.ts',
-        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'owner-dashboard', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents and bundles the workspaces whose stories the site shows, by their package names.",
       },
       {
@@ -181,7 +197,7 @@ export default defineConfig({
       },
       {
         file: 'GLOSSARY-MAP.md',
-        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'owner-dashboard', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',
       },
       {
@@ -197,7 +213,7 @@ export default defineConfig({
       },
       {
         file: 'package-lock.json',
-        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'owner-dashboard', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: 'The lockfile names every workspace.',
       },
       {
@@ -284,6 +300,11 @@ export default defineConfig({
           file: 'package.json',
           reason: "The root package takes the repository's name.",
         },
+        {
+          file: 'projects/owner-dashboard/packages/documents/src/shared/model/github-reference.ts',
+          reason: "The address every link of the Dashboard leads into: its documents hold only an issue's or a pull request's path.",
+        },
+        ...WHOLE_PAGE_PLACES,
         {
           file: 'projects/harness-kit/packages/harness-kit/docs/agents/releasing.md',
           reason: "The kit's release steps name the repository npm's trusted publisher must name.",

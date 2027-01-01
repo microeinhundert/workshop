@@ -1,0 +1,24 @@
+#!/bin/sh
+# The external Policy that keeps the Dashboard up to date: `dashboard-keeper <operation>`, by the protocol of the harness.
+# Most calls of the shell do nothing the owner sees, so only one that may have is worth the start of Node: the commands
+# of src/features/keeping/model/visible-events.ts, a write of the page, and the end of a turn.
+case $1 in
+  capabilities)
+    echo '{"protocol": 1, "output": {"operations": ["decide"]}}'
+    ;;
+  decide)
+    asked=$(cat)
+    case $asked in
+      *'"Stop"'* | *'gh pr '* | *'gh issue '* | *'gh api '* | *db_write*)
+        printf '%s' "$asked" | "$(dirname "$0")/../src/app/cli.ts" decide
+        ;;
+      *)
+        echo '{"protocol": 1, "output": {"decision": {"_tag": "Allow"}}}'
+        ;;
+    esac
+    ;;
+  *)
+    echo "dashboard-keeper has no operation $1" >&2
+    exit 2
+    ;;
+esac

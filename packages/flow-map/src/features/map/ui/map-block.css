@@ -1,0 +1,16 @@
+.map-block {
+  background: var(--color-surface);
+  border-radius: var(--radius-block);
+  box-shadow:
+    0 0 0 var(--stroke-line) var(--color-line),
+    var(--shadow-block);
+  padding: var(--space-entry);
+}
+
+.map-block-name {
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: var(--spacing-name);
+  line-height: var(--line-body);
+  margin: 0;
+}

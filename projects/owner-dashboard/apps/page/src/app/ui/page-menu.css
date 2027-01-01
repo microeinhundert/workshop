@@ -1,0 +1,64 @@
+.page-menu {
+  backdrop-filter: blur(14px);
+  background: var(--color-menu);
+  block-size: var(--menu-height);
+  border-block-end: var(--stroke-line) solid var(--color-line);
+  inset-block-start: 0;
+  padding-inline: var(--space-page);
+  position: sticky;
+  z-index: 1;
+}
+
+.page-menu-content {
+  align-items: center;
+  block-size: 100%;
+  display: flex;
+  gap: var(--space-menu);
+  margin-inline: auto;
+  max-inline-size: var(--page-width);
+}
+
+.page-menu-link {
+  align-items: center;
+  color: var(--color-ink-quiet);
+  display: flex;
+  flex: none;
+  font-weight: 500;
+  gap: var(--space-word);
+  position: relative;
+  text-decoration: none;
+
+  /**
+   * Takes the press of a finger on more than it shows.
+   */
+  &::before {
+    block-size: max(100%, var(--target));
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  &[data-hovered] {
+    color: var(--color-ink);
+  }
+
+  &[data-focus-visible] {
+    border-radius: var(--radius-mark);
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--space-focus);
+  }
+}
+
+.page-menu-count {
+  background: var(--color-due);
+  border-radius: var(--count-height);
+  color: var(--color-on-due);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  line-height: var(--count-height);
+  min-inline-size: var(--count-height);
+  padding-inline: var(--space-line);
+  text-align: center;
+}

@@ -50,6 +50,7 @@ Each kind of work has one file, which holds its rules in full; the line says whe
 - **What depends on the machine or on where the session runs** (a program that is missing or fails, a heavy step or parallel work on the owner's machine, a script or an instruction that names a system, the label of a ticket that needs a machine): [Environments](docs/agents/environments.md), local macOS, local Linux and cloud sessions.
 - **Git in a worktree, or an agent's worktree**: [Worktrees](docs/agents/worktree-agents.md).
 - **Reading or writing an issue, asking the owner anything or telling them anything, or merging a pull request**: [Issue tracker](docs/agents/issue-tracker.md), since the owner works through issues alone: the states and labels, the form of a question, and the `gh api` command for each step.
+- **Taking, finishing or handing over a ticket, opening or merging a pull request, or deciding something for the owner, on a machine that has `~/.config/owner-dashboard/page`**: [Writing the Dashboard](projects/owner-dashboard/docs/writing.md), the owner's private page, where you store it at once.
 - **Running as the dispatcher**: [The loop](docs/agents/loop.md).
 - **A domain term, a glossary or an ADR**: [Domain docs](docs/agents/domain.md), one context per project.
 - **A documentation host that a cloud session cannot reach**: [Research sources](docs/agents/research-sources.md).
