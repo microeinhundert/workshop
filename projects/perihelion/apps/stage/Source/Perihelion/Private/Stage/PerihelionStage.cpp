@@ -551,7 +551,7 @@ int32 APerihelionStage::TrackCount() const
 
 void APerihelionStage::LetTracksLand()
 {
-	if (const TOptional<FTrackLanding> Landing = Tracks->Take(Desk->Now().IsOver()))
+	if (const TOptional<FTrackLanding> Landing = Tracks->Take(Desk->Now().IsOver(), Desk->Now().IsPause()))
 	{
 		Land(*Landing);
 	}
@@ -566,7 +566,7 @@ void APerihelionStage::Land(const FTrackLanding& Landing)
 	const bool bWaitsToPlay = Desk->WaitsToPlay();
 	const bool bPlays = bWaitsToPlay || Desk->State().bIsPlaying;
 
-	if (Landing.Jump && Landing.Jump->bStays && !bWasPause && !Desk->Now().IsOver())
+	if (Landing.Jump && Landing.Jump->bStays)
 	{
 		// A show that waits for the flash warning goes on by itself once that is answered.
 		if (!Landing.Jump->bWaitsForWarning)

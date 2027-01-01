@@ -383,6 +383,23 @@ void FStageShowSpec::Define()
 		}
 	});
 
+	It(TEXT("goes on from a pause to what follows it where a jump to a track that is gone comes in it"), [this]() {
+		LoadThree();
+		Stage->SetTransport({.TrackIndex = 1, .Seconds = TrackSeconds - 0.25, .bIsPlaying = true});
+		Settle();
+		Run(1.0);
+		Stage->SetTransport({.TrackIndex = 0, .bIsPlaying = true});
+		FPerihelionShowLoad List = Three();
+		List.Tracks.RemoveAt(0);
+		Stage->LoadShow(List);
+		Settle();
+		Run(0.5);
+		TestTrue(TEXT("The pause goes on"), Stage->GetState().Phase == EPerihelionPhase::Pause);
+		TestEqual(TEXT("The place"), Stage->GetState().Show.TrackIndex.Get(INDEX_NONE), 0);
+		Run(4.0);
+		TestEqual(TEXT("The place after it"), Stage->GetState().Show.TrackIndex.Get(INDEX_NONE), 1);
+	});
+
 	It(TEXT("plays the first track of a new list from its start where the show stands past its end"), [this]() {
 		LoadThree();
 		Serve(3, FStandInLauncher::Tone(Pitches[0], 1.0));

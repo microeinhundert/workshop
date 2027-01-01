@@ -285,6 +285,11 @@ namespace Perihelion
 					Jumping->Transport.Seconds.Reset();
 				}
 
+				if (Jumping)
+				{
+					Jumping->bStays = false;
+				}
+
 				Entries = MoveTemp(Replacement->Entries);
 				Place = Replacement->Place;
 				bDoesFollow = false;
@@ -315,7 +320,7 @@ namespace Perihelion
 		return {};
 	}
 
-	TOptional<FTrackLanding> FShowLoader::TakeJump()
+	TOptional<FTrackLanding> FShowLoader::TakeJump(const bool bIsOver, const bool bIsPause)
 	{
 		if (!Jumping || Replacement)
 		{
@@ -351,6 +356,8 @@ namespace Perihelion
 
 		FTrackJump Jump = MoveTemp(*Jumping);
 		Jumping.Reset();
+		// At the end, and in a pause that nothing follows, there is no moment to stay at.
+		Jump.bStays = Jump.bStays && !bIsOver && (!bIsPause || NextPlace() != INDEX_NONE);
 		bDoesFollow = Jump.bStays ? bDoesFollow : Place > 0 && !Jump.Start;
 
 		return FTrackLanding{.Track = *PresentTrack, .bDoesFollow = bDoesFollow, .Jump = MoveTemp(Jump)};
@@ -416,7 +423,7 @@ namespace Perihelion
 		return INDEX_NONE;
 	}
 
-	TOptional<FTrackLanding> FShowLoader::Take(const bool bIsOver)
+	TOptional<FTrackLanding> FShowLoader::Take(const bool bIsOver, const bool bIsPause)
 	{
 		TakeCheck();
 
@@ -425,7 +432,7 @@ namespace Perihelion
 			return Landing;
 		}
 
-		if (TOptional<FTrackLanding> Landing = TakeJump())
+		if (TOptional<FTrackLanding> Landing = TakeJump(bIsOver, bIsPause))
 		{
 			return Landing;
 		}

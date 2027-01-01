@@ -370,6 +370,26 @@ void FShowLoaderSpec::Define()
 		}
 	});
 
+	It(TEXT("has a jump that was to stay go to the first track of a list that comes after that one"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		Loader->Jump({.TrackIndex = 2, .Seconds = 0.3, .bIsPlaying = true});
+		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(1)}, Rate);
+		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(4)}, Rate);
+		const TOptional<FTrackLanding> Landing = Settled();
+		TestTrue(TEXT("It lands, and does not stay"), Landing && Landing->bIsOfNewList && Landing->Jump && !Landing->Jump->bStays);
+	});
+
+	It(TEXT("begins with the first beat of the score where a track that followed stands first as the show is over"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2}));
+		Loader->Turn();
+		Loader->Jump({.TrackIndex = 0, .bIsPlaying = true});
+		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(2)}, Rate);
+		const TOptional<FTrackLanding> Landing = Settled(true);
+		TestTrue(TEXT("It starts again, as no track that follows"), Landing && Landing->Jump && !Landing->Jump->bStays && !Landing->bDoesFollow);
+	});
+
 	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {
 		ServeFour();
 		FPerihelionShowLoad List = ListOf({1, 2});

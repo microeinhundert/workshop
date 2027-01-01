@@ -36,8 +36,7 @@ namespace Perihelion
 		bool bWaitsForWarning = false;
 
 		/**
-		 * Whether its track is gone with the list before, and the one that plays stays: it only
-		 * plays or holds then, from where the show is, or from the track's start outside of it.
+		 * Whether its track is gone with the list before, and the show stays where it is: it only plays or holds then.
 		 */
 		bool bStays = false;
 
@@ -154,10 +153,11 @@ namespace Perihelion
 		void Turn();
 
 		/**
-		 * The track that plays from now on where that changed by a command, once for each; none otherwise. It also has
-		 * the next one made ready, which is the first again once the show is over, so the stage asks every frame.
+		 * The track that plays from now on where that changed by a command, once for each; none
+		 * otherwise. It also has the next one made ready, which is the first again once the show
+		 * is over, so the stage asks every frame, and says whether the show is over or in a pause.
 		 */
-		TOptional<FTrackLanding> Take(bool bIsOver);
+		TOptional<FTrackLanding> Take(bool bIsOver, bool bIsPause = false);
 
 		/**
 		 * Has the track a command asked for come before anything else goes on, for a run that starts with one.
@@ -330,7 +330,7 @@ namespace Perihelion
 		/**
 		 * The track that was jumped to, once it is there.
 		 */
-		TOptional<FTrackLanding> TakeJump();
+		TOptional<FTrackLanding> TakeJump(bool bIsOver, bool bIsPause);
 
 		/**
 		 * Makes the track at a place ready as the one that comes, or none.
