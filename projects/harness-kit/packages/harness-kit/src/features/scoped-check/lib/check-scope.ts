@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Option, pipe, Stream } from 'effect';
 
-import { changedSince, diffBaseCommit, repositoryHead } from '#src/features/scoped-check/api/change-scope.ts';
+import { type BaseCommits, changedSince, diffBaseCommits, repositoryHead } from '#src/features/scoped-check/api/change-scope.ts';
 import type { DiffBase } from '#src/features/scoped-check/model/scoped-check-options.ts';
 import { sessionStartTime, START_LINES } from '#src/features/scoped-check/model/transcript-start-time.ts';
 import { type StopInput, stoppingTranscript } from '#src/features/session/lib/stop-check.ts';
@@ -18,36 +18,38 @@ const transcriptStart = Effect.fnUntraced(function* (transcript: string) {
 });
 
 /**
- * The diff base of a stop: the commit the first of the given ways finds in the folder,
+ * The commits a stop counts changes from: those the first of the given ways finds in the folder,
  * `session-start` read from the transcript of the agent that stops (`stoppingTranscript`), so
  * that a subagent answers for no commit from before it started; none when no way finds one.
  */
-export const stopDiffBase = Effect.fnUntraced(function* (root: string, bases: readonly DiffBase[], input: StopInput) {
+export const stopBaseCommits = Effect.fnUntraced(function* (root: string, bases: readonly DiffBase[], input: StopInput) {
   const start = yield* pipe(stoppingTranscript(input), Option.map(transcriptStart), Effect.transposeOption, Effect.map(Option.flatten));
 
-  return yield* diffBaseCommit(root, bases, start);
+  return yield* diffBaseCommits(root, bases, start);
 });
 
 /**
- * What a stop check judges: the commit the changes are counted from, and the changed files.
+ * What a stop check judges: the diff base, which `{diff_base}` stands for, and the changed files.
  */
 interface StopChanges {
   readonly commit: string;
   /**
-   * The files changed since the commit, relative to the folder: committed, uncommitted and untracked.
+   * The files changed since the commits the changes are counted from,
+   * relative to the folder: committed, uncommitted and untracked.
    */
   readonly files: readonly string[];
 }
 
 /**
- * The changes a stop check judges in the folder: those since the diff base, or since `HEAD` where none was found.
+ * The changes a stop check judges in the folder: those since the given
+ * commits ({@link BaseCommits}), or since `HEAD` where none was found.
  */
-export const stopChanges = Effect.fnUntraced(function* (root: string, base: Option.Option<string>) {
-  const commit = Option.isSome(base) ? base.value : yield* repositoryHead(root);
-  const files = yield* changedSince(root, commit);
+export const stopChanges = Effect.fnUntraced(function* (root: string, found: Option.Option<BaseCommits>) {
+  const commits = Option.isSome(found) ? found.value : yield* Effect.map(repositoryHead(root), Array.of);
+  const files = yield* changedSince(root, commits);
 
   const changes: StopChanges = {
-    commit,
+    commit: Array.headNonEmpty(commits),
     files,
   };
 

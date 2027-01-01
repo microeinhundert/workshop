@@ -4,8 +4,9 @@ import { Effect, Schema } from 'effect';
 
 /**
  * Where the commits a stop check judges start from, tried in the order written: `session-start`, the last commit of
- * `HEAD` before the session's first transcript timestamp; `{ mergeBase: <ref> }`, the fork point of `HEAD` from a
- * branch such as `origin/main` (the ref itself when they share none); `{ ref: <ref> }`, a commit by name.
+ * `HEAD` before the session's first transcript timestamp, or the last one that is on the default branch of `origin`
+ * too where that is later; `{ mergeBase: <ref> }`, the fork point of `HEAD` from a branch such as
+ * `origin/main` (the ref itself when they share none); `{ ref: <ref> }`, a commit by name.
  */
 const DiffBaseSchema = Schema.Union([
   Schema.Literal('session-start'),
@@ -33,7 +34,7 @@ export type DiffBase = typeof DiffBaseSchema.Type;
  */
 export const DiffBasesSchema = DiffBaseSchema.pipe(Schema.Array)
   .annotate({
-    description: 'The ways to find the diff base, the first found winning: `session-start` (the commit `HEAD` was on when the session began), `{ mergeBase }` or `{ ref }`.',
+    description: 'The ways to find the diff base, the first found winning: `session-start` (the commit `HEAD` was on when the session began, or the last one that is on the default branch of `origin` too where that is later), `{ mergeBase }` or `{ ref }`.',
   })
   .pipe(Schema.withDecodingDefaultKey(Effect.succeed<readonly DiffBase[]>(['session-start'])));
 

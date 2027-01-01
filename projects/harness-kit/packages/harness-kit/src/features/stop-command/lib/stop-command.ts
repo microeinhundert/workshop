@@ -4,7 +4,7 @@ import { Array, type Duration, Effect, Function, Match, Option, pipe, Predicate 
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { FailMode } from '#src/features/hook/model/policy.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { stopChanges, stopDiffBase } from '#src/features/scoped-check/lib/check-scope.ts';
+import { stopBaseCommits, stopChanges } from '#src/features/scoped-check/lib/check-scope.ts';
 import { keepOutput, outputLog } from '#src/features/scoped-check/lib/output-log.ts';
 import { commandsTime } from '#src/features/scoped-check/model/check-timeout.ts';
 import { DIFF_BASE_PLACEHOLDER } from '#src/features/scoped-check/model/scoped-check-options.ts';
@@ -23,13 +23,13 @@ import { fillPlaceholder } from '#src/shared/model/placeholder.ts';
  * Without a diff base or a fallback, the changes since `HEAD` are judged.
  */
 const plannedCommand = Effect.fnUntraced(function* (root: string, options: StopCommandOptions, input: StopInput) {
-  const base = yield* stopDiffBase(root, options.diffBase, input);
+  const found = yield* stopBaseCommits(root, options.diffBase, input);
 
-  if (Option.isNone(base) && Predicate.isNotUndefined(options.fallbackRun)) {
+  if (Option.isNone(found) && Predicate.isNotUndefined(options.fallbackRun)) {
     return Option.some(options.fallbackRun);
   }
 
-  const { commit, files } = yield* stopChanges(root, base);
+  const { commit, files } = yield* stopChanges(root, found);
 
   return pipe(options.run, fillPlaceholder(DIFF_BASE_PLACEHOLDER, commit), Option.liftPredicate(Function.constant(coversAny(options, files))));
 });

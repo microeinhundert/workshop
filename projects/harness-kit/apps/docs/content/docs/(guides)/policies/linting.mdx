@@ -42,7 +42,7 @@ A linter without a preset has a `run`, the program and its arguments, and a `glo
 <include meta='title="harness.config.ts"'>../../../../examples/policies/linting/written-out.config.ts</include>
 
 - **`{files}`** stands for the changed files. Leave it out for a tool that checks the whole project, like `tsc`: it then runs once when any file of its `glob` changed.
-- **`{diff_base}`** stands for the commit the changes are counted from, for a tool that finds them itself: `['golangci-lint', 'run', '--new-from-rev={diff_base}']`.
+- **`{diff_base}`** stands for [the commit the changes are counted from](/docs/policies/stop-checks#what-counts-as-the-sessions-change), for a tool that finds them itself: `['golangci-lint', 'run', '--new-from-rev={diff_base}']`.
 - **`findingsExitCode`** is the exit code for "found something". Any other one but 0 then means that the linter could not run, and the agent is told so.
 - **`rerunOn`** names files the result also depends on. A linter that passed is not run again in the session until its command, one of its files or one of these changes.
 - **`findings`** says how the tool prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once.
