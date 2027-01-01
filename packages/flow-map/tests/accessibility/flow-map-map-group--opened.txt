@@ -1,0 +1,12 @@
+- heading "The morning" [level=3]
+- paragraph: 1 of 3 done
+- paragraph: Whoever comes at seven finds warm bread.
+- button "Show 3 steps" [expanded]
+- group "Show 3 steps":
+  - list:
+    - listitem:
+      - text: "Done:"
+      - link "Buy the flour":
+        - /url: https://example.com/pages/12
+    - listitem: "Goes on: Make the dough"
+    - listitem: "To do: Heat the ovens"

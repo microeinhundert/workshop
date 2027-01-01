@@ -1,0 +1,3 @@
+- list:
+  - listitem:
+    - heading "A receipt by mail" [level=3]

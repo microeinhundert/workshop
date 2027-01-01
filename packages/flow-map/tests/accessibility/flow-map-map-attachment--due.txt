@@ -1,0 +1,8 @@
+- paragraph: To sign now
+- button "Taste the first loaf" [expanded]
+- group "Taste the first loaf":
+  - paragraph: Expected at noon.
+  - paragraph: Only the baker knows how it should taste.
+  - paragraph:
+    - 'link "Page 12: the order of the day"':
+      - /url: https://example.com/pages/12

@@ -1,0 +1,3 @@
+- text: bakery labels --check bakery labels --print bread --size large --copies 200 --printer the-one-beside-the-oven --paper thick
+- 'button "Copy: bakery labels --check bakery labels --print bread --size large --copies 200 --printer the-one-beside-the-oven --paper thick"': Copy
+- status

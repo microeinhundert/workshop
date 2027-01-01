@@ -1,0 +1,11 @@
+- region "Do":
+  - heading "Do" [level=2]
+  - list:
+    - listitem:
+      - 'checkbox "Mark done: Choose the colour of the awning"'
+      - heading "Choose the colour of the awning" [level=3]
+      - paragraph: "Until then this stands still: the pictures of the shop."
+      - paragraph: The page takes its first colour from it.
+      - paragraph:
+        - link "Issue 12":
+          - /url: https://github.com/example/bakery/issues/12

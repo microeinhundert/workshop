@@ -27,7 +27,7 @@ import { defineMain } from '@microeinhundert/storybook/main';
 export default defineMain(import.meta.dirname);
 ```
 
-`.storybook/preview.ts`, with the stylesheet, the background and the window sizes of the workspace:
+`.storybook/preview.ts`, with the stylesheet, the background and the window sizes of the workspace. If the stylesheet has a light and a dark scheme, give the token of the background and not a fixed colour:
 
 ```ts
 import { definePreview } from '@microeinhundert/storybook/preview';
@@ -35,7 +35,7 @@ import { definePreview } from '@microeinhundert/storybook/preview';
 import styles from '#src/app/app.css?inline';
 
 export default definePreview({
-  ground: '#ffffff',
+  ground: 'var(--color-ground)',
   styles,
   tags: ['autodocs'],
   windows: { small: { height: 600, name: 'Smallest window', width: 960 } },
@@ -58,6 +58,8 @@ import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/v
 "storybook:tools": "STORYBOOK_DISABLE_TELEMETRY=1 storybook tools",
 "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test"
 ```
+
+If a part has no space of its own around it, give its `meta` the parameter `layout: 'padded'`. Its text then does not touch the edge of the window. Do not use it for a part that fills the window.
 
 Put a story beside its part, in `<part>.stories.tsx`. Put a page that belongs to no part, such as one about the tokens, in `.storybook/pages/`. Storybook reads the `title` from the source text:
 
@@ -117,7 +119,7 @@ No story can block the run. Each request of the shell to the browser has 10 seco
 `storiesProject` brings all these checks. The workspace adds nothing. A failure names the rule, the place and the setting.
 
 - **[axe](https://github.com/dequelabs/axe-core) finds no problem**, in each story and each `.test()`. If axe cannot decide, for example for text over a picture, the story also fails. See [below](#what-axe-cannot-decide).
-- **Every setting of the system works.** axe checks each story again with higher contrast, in forced colours and with reduced motion. Each check uses the one window size of the story.
+- **Every setting of the system works.** axe checks each story again with higher contrast, in forced colours, with reduced motion and on a dark system. Each check uses the one window size of the story.
 - **The keyboard works.** The test presses Tab from before the story to after it. The focus must stop at every control and must leave the story again. The order must be the reading order and the order in the window. A dialog can keep the focus.
 - **The focus is visible.** At each stop, the test compares the pixels around the element with and without the focus. At least 48 pixels must change, with a contrast of 3 : 1. The test also does this in forced colours, where a browser draws no shadow.
 - **A message is read out once.** The test listens to the live regions while the story and its `play` run. The same words fail the story if nothing happened between them. After another press of a key or the pointer, they are not a repeat.
@@ -125,7 +127,7 @@ No story can block the run. Each request of the shell to the browser has 10 seco
 
 To press a key in a `.test()`, call `pressKeys('{ArrowRight}')` of `@microeinhundert/storybook/keys`. The `userEvent` of a story only sends the event to the page: it does not move a slider or follow a link.
 
-A test that depends on `pressKeys` or on forced colours fails in the browser of a reader. Give it `tags: ['!dev']`. It is then tested but not listed. Write the tag at the test itself, because Storybook reads it from the source text.
+A test that depends on `pressKeys`, on forced colours or on the dark scheme fails in the browser of a reader. Give it `tags: ['!dev']`. It is then tested but not listed. Write the tag at the test itself, because Storybook reads it from the source text.
 
 ### What axe cannot decide
 
@@ -164,10 +166,10 @@ The docs of a project can show a story, live, with [`<Story>`](../docs/README.md
 
 ### The settings of a story
 
-In `globals`, a story can set what the toolbar offers: `viewport`, `contrast` and `motion`. It can also set `forcedColors`.
+In `globals`, a story can set what the toolbar offers: `viewport`, `contrast` and `motion`. It can also set `forcedColors` and `colorScheme`.
 
 - **In the tests**, the browser itself has the setting, also for scripts.
-- **In the open Storybook**, a page cannot change its browser. The toolbar changes the conditions of the stylesheets instead. A script that asks `matchMedia` still gets the setting of your system. Forced colours show only if your system uses them.
+- **In the open Storybook**, a page cannot change its browser. The toolbar changes the conditions of the stylesheets instead. A script that asks `matchMedia` still gets the setting of your system. Forced colours and the dark scheme show only if your system uses them.
 
 ### What leaves this machine
 

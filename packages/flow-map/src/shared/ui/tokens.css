@@ -1,0 +1,220 @@
+/**
+ * The look of a map and of what stands beside it: every colour, type step, space, radius and duration, each named for
+ * its job. A comment names what stands below it and, after a colon, says what it is for.
+ */
+:root {
+  /**
+   * The ground: what everything stands on.
+   */
+  --color-ground: light-dark(#ffffff, #141416);
+
+  /**
+   * What is read: first, and what only explains it.
+   */
+  --color-ink: light-dark(#17171a, #f2f2ee);
+  --color-ink-quiet: light-dark(#62625c, #a9a9a2);
+
+  /**
+   * A tinted ground: what lies behind a number that only tells a place.
+   */
+  --color-ground-tinted: light-dark(#f5f5f1, #1a1a1d);
+
+  /**
+   * Lines: between two entries of a list, and a line that marks something to press.
+   */
+  --color-line: light-dark(#e3e3dd, #333338);
+  --color-line-strong: light-dark(#a9a9a1, #66666d);
+
+  /**
+   * A surface: what lies on the ground and can be pressed.
+   */
+  --color-surface: light-dark(#ffffff, #1f1f23);
+
+  /**
+   * An alarm: what needs a look, on any ground.
+   */
+  --color-alarm: #ffffff;
+  --color-on-alarm: #b3190f;
+
+  /**
+   * A chip: a number that leads to its ticket, also on what is at work.
+   */
+  --color-chip: var(--color-ground-tinted);
+  --color-chip-on-working: #ffffff1a;
+
+  /**
+   * The focus: blue, as everything that is at work.
+   */
+  --color-working: light-dark(#2447e8, #3355f0);
+  --color-on-working: #ffffff;
+  --color-on-working-quiet: #ffffffd9;
+  --color-focus: light-dark(#2447e8, #8ea2ff);
+
+  /**
+   * What is due: yellow, and paler where it is not due yet.
+   */
+  --color-due: #ffde2e;
+  --color-on-due: #17171a;
+  --color-on-due-quiet: #4d430a;
+  --color-later: light-dark(#fff6c7, #322c12);
+  --color-later-line: light-dark(#ecd873, #5e5220);
+
+  /**
+   * A bar: the part of it that is still free.
+   */
+  --color-track: light-dark(#dcdcd4, #3a3a40);
+
+  /**
+   * Face: Hanken Grotesk, which comes with the page.
+   */
+  --font-face: 'Hanken Grotesk Variable', system-ui, sans-serif;
+
+  /**
+   * Title: the one thing to do next.
+   */
+  --text-title: 21px;
+  --line-title: 26px;
+  --spacing-title: -0.015em;
+
+  /**
+   * Name: what an entry of a list is called.
+   */
+  --text-name: 17px;
+  --line-name: 23px;
+  --spacing-name: -0.005em;
+
+  /**
+   * Body: what is read.
+   */
+  --text-body: 16px;
+  --line-body: 24px;
+
+  /**
+   * Detail: what explains it, and what is pressed.
+   */
+  --text-detail: 15px;
+  --line-detail: 22px;
+
+  /**
+   * Caption: a number in a mark.
+   */
+  --text-caption: 14px;
+  --line-caption: 20px;
+
+  /**
+   * Under a link: how far its line stands below the words.
+   */
+  --offset-underline: 0.2em;
+
+  /**
+   * Between lines: of one text.
+   */
+  --space-line: 4px;
+
+  /**
+   * Between the pieces of a bar.
+   */
+  --space-piece: 3px;
+
+  /**
+   * Between chips.
+   */
+  --space-chip: 6px;
+
+  /**
+   * Between words: a word and what belongs to it.
+   */
+  --space-word: 8px;
+
+  /**
+   * Inside an entry: over and under the text of a list's entry.
+   */
+  --space-part: 12px;
+
+  /**
+   * Around an entry: over and under one with a name and a button, and between the two.
+   */
+  --space-entry: 16px;
+
+  /**
+   * The width of a text: of the sentences that explain an entry.
+   */
+  --text-width: 78ch;
+
+  /**
+   * What takes a press: with a mouse no more than what shows, so that the room around it stays free.
+   */
+  --target: 24px;
+
+  /**
+   * A bar: its height.
+   */
+  --meter-height: 8px;
+
+  /**
+   * A dot: before what is at work.
+   */
+  --dot-size: 8px;
+
+  /**
+   * A mark: as large as it shows, before the name of an entry.
+   */
+  --mark-size: 24px;
+
+  /**
+   * An arrow: its size, and the strength of its line.
+   */
+  --arrow-size: 9px;
+  --stroke-arrow: 1.8px;
+
+  /**
+   * A line: between two entries.
+   */
+  --stroke-line: 1px;
+
+  /**
+   * The focus: its line, and how far it stands from a box. From bare words it stands a bit further.
+   */
+  --stroke-focus: 2px;
+  --space-focus: 4px;
+
+  /**
+   * A mark: the corners of what is as small as a word.
+   */
+  --radius-mark: 7px;
+
+  /**
+   * A block: the corners of what stands on its own.
+   */
+  --radius-block: 14px;
+  --shadow-block: 0 1px 2px #0000000f, 0 6px 20px -8px #0000001f;
+  --shadow-working: 0 12px 28px -14px var(--color-working);
+
+  /**
+   * An answer: how something changes when it is pressed.
+   */
+  --time-answer: 0.12s;
+
+  /**
+   * A line that leads somewhere, or the edge of what is pressed.
+   */
+  --stroke-control: 1.5px;
+}
+
+/**
+ * A finger needs more height than what shows.
+ */
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
+}
+
+/**
+ * Nothing moves: what changes is simply there.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --time-answer: 0s;
+  }
+}

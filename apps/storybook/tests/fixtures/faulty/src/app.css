@@ -22,6 +22,11 @@ button:focus-visible {
   }
 }
 
+.follows {
+  color: light-dark(rgb(0, 0, 0), rgb(240, 240, 240));
+  color-scheme: light dark;
+}
+
 .small {
   block-size: 12px;
   inline-size: 12px;

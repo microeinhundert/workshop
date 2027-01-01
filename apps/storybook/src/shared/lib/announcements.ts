@@ -172,6 +172,11 @@ export const listen = (): Listener => {
     lastWords: MutableHashMap.empty(),
   };
 
+  // What the story before has said is still there, and is no news.
+  Array.forEach(regionsNow(), (region) => {
+    MutableHashMap.set(hearing.lastWords, region, wordsOf(region));
+  });
+
   const observer = new MutationObserver(() => {
     Array.forEach(regionsNow(), (region) => {
       hear(hearing, region);

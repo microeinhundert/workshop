@@ -1,0 +1,7 @@
+.folded-entry {
+  padding-block: calc((var(--entry-height) - var(--mark-size)) / 2);
+}
+
+.folded-entry-content {
+  padding-block-start: var(--space-line);
+}

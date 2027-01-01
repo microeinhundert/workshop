@@ -1,5 +1,31 @@
 # @microeinhundert/docs
 
+## 0.2.2
+
+### Patch Changes
+
+- 446a331: In the Storybook, the stories of the dashboard and of the map have a dark background on a dark system. Until now their light text stood on a light one.
+- 446a331: In the Storybook, the blocks of the map keep what belongs together closer than what does not, and a part no longer touches the edge of its window.
+
+## 0.2.1
+
+### Patch Changes
+
+- c64aeba: The example changesets in the docs always show the lines at their head in colour. Before, a page could be published with them in plain text.
+- 263ed76: The Storybook shows the parts of the Dashboard, the page on which the owner of this repository follows its agent sessions, with invented documents. The map of work has a part of its own there, light and dark.
+- 4fc86a9: What a page's description quotes as code is set as code, instead of standing between backticks.
+- cfb4bfb: The Storybook of the Launcher shows what it says of a Stage that takes the start of a Show and begins none.
+- fabee99: The Storybook shows the Launcher in Roboto Flex, the typeface it now brings with it, so its parts and screens look the same on every system. A story waits for the typefaces of its stylesheet before it is drawn.
+- ea7fd73: A long pattern in a table also breaks at a property it leaves out (`\P{L}`) and after one named with a value (`\p{Script=Latin}`).
+- 7778730: Perihelion's guide to the effects and its reference say what `FlameLevel` and `JetMask` do where a request leaves them out. An effect of the Stage now fires from its `StartSeconds` alone at every moment of the Show, as the guide said it does. The guide also says how high the sparks fly, where its table had an empty cell.
+- 1cce3f0: Perihelion's guides show a request for the sparks, the CO2 jets, the smoke machines, a Cue, the baffles, a laser tunnel and a laser wave. Those and the Rails in red, the gradient, the wash, the confetti, the aurora and the effects on a layer have a picture of the stage beside them.
+- fabee99: The guides to Perihelion's limit on flicker, its strobes and its pictures say the limit's new number: the Stage plays eleven flashes in any five seconds, one on every beat at 128 BPM, where it played five. Three in any second, 334 ms apart, stay as they were. The guide says plainly that a run of flashes longer than five seconds is no longer stopped.
+- ad4ecb3: The guides of Perihelion say what the Stage needs on Linux as well as on a Mac, and what they tell about your computer, such as what a report holds, is true on both.
+- d51d9c9: The guide to Perihelion's Opening shows the Opening as the Stage plays it now: the artist's name in wide capitals across a black sun with a burning rim, in copper light. Every other picture of the Stage is taken again too.
+- fabee99: The Storybook gains the Launcher's screens of the Opening: the page that asks who is on stage, and the Opening while it plays and while it is paused, also where the voice welcomes without a name that is too long to say or that it cannot say. They bring four new parts, a text field, a switch, the row they stand in and words that only a screen reader tells. The guide to the Opening says what the Launcher does by itself, and that the Opening is heard. On a phone, a long pattern in a table breaks between its parts, and no longer inside a word.
+- 2346ed0: A result of the search stays in its place while the list opens. Before, it could move away under a press, which then did nothing or opened the page of the result beside it.
+- 263ed76: The tests of the Storybook's stories no longer take the words of the story before for a message that is read out twice.
+
 ## 0.2.0
 
 ### Minor Changes

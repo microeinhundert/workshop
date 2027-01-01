@@ -44,6 +44,13 @@ const STORY_MODES: readonly StoryMode[] = [
     name: 'with reduced motion',
     without: [],
   },
+  {
+    features: {
+      colorScheme: 'dark',
+    },
+    name: 'on a dark system',
+    without: [],
+  },
 ];
 
 /**
