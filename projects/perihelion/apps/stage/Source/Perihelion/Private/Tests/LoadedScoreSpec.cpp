@@ -483,7 +483,7 @@ void FLoadedScoreSpec::Define()
 		TestEqual(TEXT("At half the rate"), Desk->State().Tempo, 0.5 * Tempo, 1e-9);
 	});
 
-	It(TEXT("takes a step of the desk under 3 ms with 15 minutes and 2,000 Clips"), [this]() {
+	It(TEXT("takes a step of the desk under 3 ms with 15 minutes and 2,800 Clips in Lanes of every kind"), [this]() {
 		const auto [Music, Json] = ScoreExamples::Longest();
 		const TArray<uint8> MusicBytes = ScoreExamples::BytesOf(Music);
 		const TArray<uint8> ScoreBytes = ScoreExamples::BytesOf(Json);

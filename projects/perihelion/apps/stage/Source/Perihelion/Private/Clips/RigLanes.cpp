@@ -5,6 +5,10 @@
 #include "Containers/Map.h"
 
 #include "Clips/HeadPart.h"
+#include "Clips/LaserPart.h"
+#include "Clips/PixelTubePart.h"
+#include "Clips/StrobePart.h"
+#include "Clips/TrussPart.h"
 
 namespace Perihelion
 {
@@ -408,4 +412,8 @@ namespace Perihelion
 	}
 
 	template class TRigLanes<FHeadPart>;
+	template class TRigLanes<FLaserPart>;
+	template class TRigLanes<FStrobePart>;
+	template class TRigLanes<FPixelTubePart>;
+	template class TRigLanes<FTrussPart>;
 }

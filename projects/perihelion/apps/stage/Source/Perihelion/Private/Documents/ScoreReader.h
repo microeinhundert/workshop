@@ -6,8 +6,12 @@
 #include "Templates/ValueOrError.h"
 
 #include "Clips/HeadPart.h"
+#include "Clips/LaserPart.h"
 #include "Clips/PaletteChange.h"
+#include "Clips/PixelTubePart.h"
 #include "Clips/RigClip.h"
+#include "Clips/StrobePart.h"
+#include "Clips/TrussPart.h"
 #include "Score/Music.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/Refusal.h"
@@ -38,6 +42,26 @@ namespace Perihelion
 		 * Its Lanes that play heads, the lowest first: those of a group and those of Looks.
 		 */
 		TArray<TRigLane<FHeadPart>> Heads;
+
+		/**
+		 * Those that play lasers.
+		 */
+		TArray<TRigLane<FLaserPart>> Lasers;
+
+		/**
+		 * Those that play Strobes.
+		 */
+		TArray<TRigLane<FStrobePart>> Strobes;
+
+		/**
+		 * Those that play Pixel lines.
+		 */
+		TArray<TRigLane<FPixelTubePart>> PixelTubes;
+
+		/**
+		 * Those that play rails or flown battens.
+		 */
+		TArray<TRigLane<FTrussPart>> Trusses;
 	};
 }
 

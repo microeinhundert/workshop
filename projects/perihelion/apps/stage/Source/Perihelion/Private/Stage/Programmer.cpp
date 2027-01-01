@@ -350,17 +350,14 @@ namespace Perihelion
 		return State;
 	}
 
-	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const FDeviceSeconds DeviceSeconds, const double StoodSeconds) const
+	void FProgrammer::Hang(const FShowState& State, FShowFrame& Frame) const
 	{
-		const IPlaybackSource& Source = IPlaybackSource::Of(State);
-		FShowFrame Frame = Source.HungFrom(State);
+		Frame.Show = State;
+		IPlaybackSource::Of(State).Hang(Frame);
 
 		if (!State.bIsProgrammable)
 		{
-			Source.Light(Frame, {});
-			RunOn(StoodSeconds, Frame);
-
-			return Frame;
+			return;
 		}
 
 		for (int32 Rail = 0; Rail < RailCount; ++Rail)
@@ -372,6 +369,41 @@ namespace Perihelion
 		{
 			Mirrors::LayOver(Flown[Batten], Frame.Flown[Batten]);
 		}
+	}
+
+	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const FDeviceSeconds DeviceSeconds, const double StoodSeconds, const FHoistMechanics::FHeights* const Hung) const
+	{
+		const IPlaybackSource& Source = IPlaybackSource::Of(State);
+		FShowFrame Frame;
+		Frame.DeviceSeconds = FDeviceSeconds(State.Clock.Seconds);
+		Hang(State, Frame);
+
+		/**
+		 * Lights the frame by playback from where the trusses hang, and leaves them where they are asked to.
+		 */
+		const auto Light = [&Source, &Frame, Hung](const TConstArrayView<TOptional<int32>> WaitingGobos) {
+			const auto Rails = Frame.Rails;
+			const auto Flown = Frame.Flown;
+			const double BafflesDown = Frame.Show.BafflesDown;
+
+			if (Hung)
+			{
+				FHoistMechanics::ShowTravelling(*Hung, Frame);
+			}
+
+			Source.Light(Frame, WaitingGobos);
+			Frame.Rails = Rails;
+			Frame.Flown = Flown;
+			Frame.Show.BafflesDown = BafflesDown;
+		};
+
+		if (!State.bIsProgrammable)
+		{
+			Light({});
+			RunOn(StoodSeconds, Frame);
+
+			return Frame;
+		}
 
 		TStaticArray<TOptional<int32>, FixtureCount> WaitingGobos;
 
@@ -380,7 +412,7 @@ namespace Perihelion
 			WaitingGobos[Id] = Fixtures[Id].WaitingGobo();
 		}
 
-		Source.Light(Frame, WaitingGobos);
+		Light(WaitingGobos);
 		RunOn(StoodSeconds, Frame);
 
 		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Clock = {.Beat = State.Clock.Beat}};

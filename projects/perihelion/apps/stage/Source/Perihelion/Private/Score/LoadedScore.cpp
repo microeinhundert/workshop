@@ -9,7 +9,7 @@ namespace Perihelion
 {
 	FLoadedScore::FLoadedScore(TSharedRef<const FMeasuredMusic> Measured, FScoreDocument Document)
 		: Played(Measured->Tempos(), MoveTemp(Document.Acts), Measured->ShowSeconds()), SoundStart(-Measured->TrackSecondsAt(0.0)), ClipMusic(MakeShared<const FClipMusic>(MoveTemp(Measured), MoveTemp(Document.Colors), MoveTemp(Document.Palettes))),
-		  Heads(ClipMusic, Document.Heads)
+		  Heads(ClipMusic, Document.Heads), Lasers(ClipMusic, Document.Lasers), Strobes(ClipMusic, Document.Strobes), PixelTubes(ClipMusic, Document.PixelTubes), Trusses(ClipMusic, Document.Trusses)
 	{
 	}
 
@@ -58,20 +58,21 @@ namespace Perihelion
 
 	void FLoadedScore::Hang(FShowFrame& Frame) const
 	{
-		for (int32 Rail = 0; Rail < RailCount; ++Rail)
-		{
-			Frame.Rails[Rail] = RigLayout::RestState({ECarrierKind::Rail, Rail});
-		}
+		TStaticArray<FTrussState, MovingCarrierCount> Hung;
+		Trusses.Show(Frame.Show.Clock.Beat, Hung);
 
-		for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
+		for (int32 Index = 0; Index < MovingCarrierCount; ++Index)
 		{
-			Frame.Flown[Batten] = RigLayout::RestState({ECarrierKind::FlownBatten, Batten});
+			*RigLayout::EntryFor(RigLayout::MovingCarriers()[Index], Frame.Rails, Frame.Flown) = Hung[Index];
 		}
 	}
 
 	void FLoadedScore::Light(FShowFrame& Frame, const TConstArrayView<TOptional<int32>> WaitingGobos) const
 	{
 		Heads.Show(Frame.Show.Clock.Beat, Frame.Fixtures);
+		Lasers.Show(Frame.Show.Clock.Beat, Frame.Lasers);
+		Strobes.Show(Frame.Show.Clock.Beat, Frame.Strobes);
+		PixelTubes.Show(Frame.Show.Clock.Beat, Frame.PixelTubes);
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{

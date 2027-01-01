@@ -24,6 +24,17 @@ namespace Perihelion
 		constexpr double RestingOffset = 1e-9;
 
 		/**
+		 * The lowest and the highest a hoist's end can be asked to hang, metres: those of a truss at the ends
+		 * of what `CommandRanges` takes, 0 to 30 m and tilted by 45° at most, with some to spare.
+		 */
+		constexpr double Ends[] = {-3.0, 33.0};
+
+		/**
+		 * How far off its height a hoist is still following it, metres, and not on its way there.
+		 */
+		constexpr double FollowingOffset = 0.001;
+
+		/**
 		 * The index of the baffles' line among the hoists: the one after the trusses' two each.
 		 */
 		constexpr int32 BafflesLine = 2 * MovingCarrierCount;
@@ -34,6 +45,23 @@ namespace Perihelion
 		double BaffleHeight()
 		{
 			return VenueLayout::Baffles()[0].Height;
+		}
+
+		/**
+		 * Writes into a frame what hangs from the hoists' ends at some heights.
+		 */
+		void Hang(const FHoistMechanics::FHeights& Heights, FShowFrame& Frame)
+		{
+			for (int32 Index = 0; Index < MovingCarrierCount; ++Index)
+			{
+				const double Left = Heights[2 * Index];
+				const double Right = Heights[2 * Index + 1];
+				FTrussState& Truss = *RigLayout::EntryFor(RigLayout::MovingCarriers()[Index], Frame.Rails, Frame.Flown);
+				Truss.Height = (Left + Right) / 2.0;
+				Truss.Tilt = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp((Right - Left) / (2.0 * HoistReach), -1.0, 1.0)));
+			}
+
+			Frame.Show.BafflesDown = FMath::Clamp(Heights[BafflesLine] / BaffleHeight(), 0.0, 1.0);
 		}
 
 		/**
@@ -85,6 +113,27 @@ namespace Perihelion
 		return Heights;
 	}
 
+	double FHoistMechanics::LongestWaySeconds()
+	{
+		// Besides the way at its speed, it starts up and brakes, the second more softly.
+		return (Ends[1] - Ends[0]) / Hoist.Speed + Hoist.Speed / Hoist.Acceleration * (1.0 + 1.0 / BrakingShare);
+	}
+
+	TStaticArray<FHoistMechanics, 2> FHoistMechanics::Extremes()
+	{
+		TStaticArray<FHoistMechanics, 2> Extremes;
+
+		for (int32 End = 0; End < 2; ++End)
+		{
+			for (FLine& Line : Extremes[End].Lines)
+			{
+				Line = FLine{.Motion = FMotion{.Position = Ends[End], .Velocity = 0.0}, .Asked = Ends[End]};
+			}
+		}
+
+		return Extremes;
+	}
+
 	void FHoistMechanics::Settle(const FHeights& Before, const FHeights& Asked, const double StepSeconds)
 	{
 		for (int32 Index = 0; Index < LineCount; ++Index)
@@ -92,6 +141,33 @@ namespace Perihelion
 			const double Speed = FMath::Clamp((Asked[Index] - Before[Index]) / StepSeconds, -Hoist.Speed, Hoist.Speed);
 			Lines[Index] = FLine{.Motion = FMotion{.Position = Asked[Index], .Velocity = Speed}, .Asked = Asked[Index]};
 		}
+	}
+
+	void FHoistMechanics::TakeTravelling(const FHoistMechanics& RunUp)
+	{
+		for (int32 Index = 0; Index < LineCount; ++Index)
+		{
+			if (const FLine& Line = RunUp.Lines[Index]; FMath::Abs(Line.Motion.Position - Line.Asked) > FollowingOffset)
+			{
+				Lines[Index] = Line;
+			}
+		}
+	}
+
+	bool FHoistMechanics::HangsLike(const FHoistMechanics& Others) const
+	{
+		for (int32 Index = 0; Index < LineCount; ++Index)
+		{
+			const FMotion& Motion = Lines[Index].Motion;
+			const FMotion& Other = Others.Lines[Index].Motion;
+
+			if (!FMath::IsNearlyEqual(Motion.Position, Other.Position, 1e-6) || !FMath::IsNearlyEqual(Motion.Velocity, Other.Velocity, 1e-6))
+			{
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	bool FHoistMechanics::Run(const FHeights& Asked, const double StepSeconds)
@@ -109,24 +185,40 @@ namespace Perihelion
 		return bIsAnyMoving;
 	}
 
-	void FHoistMechanics::Show(FShowFrame& Frame, const double Seconds) const
+	FHoistMechanics::FHeights FHoistMechanics::HeightsAt(const double Seconds) const
 	{
-		/**
-		 * Where a hoist's end hangs that part of a step after the last one, metres.
-		 */
-		const auto HeightAt = [this, Seconds](const int32 Index) {
-			return Lines[Index].Motion.Position + Lines[Index].Motion.Velocity * Seconds;
-		};
+		FHeights Heights;
 
-		for (int32 Index = 0; Index < MovingCarrierCount; ++Index)
+		for (int32 Index = 0; Index < LineCount; ++Index)
 		{
-			const double Left = HeightAt(2 * Index);
-			const double Right = HeightAt(2 * Index + 1);
-			FTrussState& Truss = *RigLayout::EntryFor(RigLayout::MovingCarriers()[Index], Frame.Rails, Frame.Flown);
-			Truss.Height = (Left + Right) / 2.0;
-			Truss.Tilt = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp((Right - Left) / (2.0 * HoistReach), -1.0, 1.0)));
+			Heights[Index] = Lines[Index].Motion.Position + Lines[Index].Motion.Velocity * Seconds;
 		}
 
-		Frame.Show.BafflesDown = FMath::Clamp(HeightAt(BafflesLine) / BaffleHeight(), 0.0, 1.0);
+		return Heights;
+	}
+
+	void FHoistMechanics::Show(FShowFrame& Frame, const double Seconds) const
+	{
+		Hang(HeightsAt(Seconds), Frame);
+	}
+
+	void FHoistMechanics::ShowTravelling(const FHeights& Hung, FShowFrame& Frame)
+	{
+		FHeights Heights = HeightsOf(Frame);
+		bool bIsAnyTravelling = false;
+
+		for (int32 Index = 0; Index < LineCount; ++Index)
+		{
+			if (FMath::Abs(Hung[Index] - Heights[Index]) > FollowingOffset)
+			{
+				Heights[Index] = Hung[Index];
+				bIsAnyTravelling = true;
+			}
+		}
+
+		if (bIsAnyTravelling)
+		{
+			Hang(Heights, Frame);
+		}
 	}
 }

@@ -2,6 +2,7 @@
 
 #include "Containers/StaticArray.h"
 
+#include "Fixtures/HoistMechanics.h"
 #include "PerihelionChannel.h"
 #include "PerihelionColorPresetRemoval.h"
 #include "PerihelionColorPresets.h"
@@ -175,14 +176,21 @@ namespace Perihelion
 		FShowState StateOver(FShowState State, double Rate) const;
 
 		/**
-		 * The rig's frame for a show state that `StateOver` gave, with the held trusses and lasers over playback's and
-		 * the heads and the screens as playback has them: a head on a held truss hangs and aims from the truss as held,
-		 * a head whose gobo wheel waits (`FHeldHead`) shows playback behind the gobo it waits with, and a held
-		 * projector's beams follow its held look. Held strobes flash and held pixel lines run on the
-		 * devices' clock; playback's play out a flash and run on while the show stands, for as long as it has
-		 * stood, seconds. The light of the screens is not in it yet: `LayHeadsAndScreens` measures it.
+		 * Writes a show state that `StateOver` gave into a frame, and where that has the trusses hang, the held ones
+		 * over playback's. All else in the frame stays, so that whoever asks for many moments needs one frame for them.
 		 */
-		FShowFrame FrameUnderHeads(const FShowState& State, FDeviceSeconds DeviceSeconds, double StoodSeconds) const;
+		void Hang(const FShowState& State, FShowFrame& Frame) const;
+
+		/**
+		 * The rig's frame for a show state that `StateOver` gave, with the held trusses and lasers over
+		 * playback's and the heads and the screens as playback has them: a head that follows a place aims
+		 * there from where its truss hangs, `Hung`, which is where the truss is asked to if that is null,
+		 * a head whose gobo wheel waits (`FHeldHead`) shows playback behind the gobo it waits with, and a
+		 * held projector's beams follow its held look. Held strobes flash and held pixel lines run on the
+		 * devices' clock; playback's play out a flash and run on while the show stands, for as long as it
+		 * has stood, seconds. The light of the screens is not in it yet: `LayHeadsAndScreens` measures it.
+		 */
+		FShowFrame FrameUnderHeads(const FShowState& State, FDeviceSeconds DeviceSeconds, double StoodSeconds, const FHoistMechanics::FHeights* Hung = nullptr) const;
 
 		/**
 		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, without measuring their light.

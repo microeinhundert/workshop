@@ -34,10 +34,31 @@ namespace Perihelion
 		static FHeights HeightsOf(const FShowFrame& Frame);
 
 		/**
+		 * How long the longest way a command can send a hoist on takes it, seconds.
+		 */
+		static double LongestWaySeconds();
+
+		/**
+		 * Everything as low as it can hang, and everything as high. Where both of them come to hang
+		 * alike, run through the same heights, so does whatever hung between them.
+		 */
+		static TStaticArray<FHoistMechanics, 2> Extremes();
+
+		/**
 		 * Hangs every end where it is asked for, as fast as it was asked to move there since the step before: where a
-		 * jump lands. A show that stands asks for the same heights twice.
+		 * jump lands that none is on its way at. A show that stands asks for the same heights twice.
 		 */
 		void Settle(const FHeights& Before, const FHeights& Asked, double StepSeconds);
+
+		/**
+		 * Hangs the ends that others, run up to the same step, are still on their way with where those hang.
+		 */
+		void TakeTravelling(const FHoistMechanics& RunUp);
+
+		/**
+		 * Whether everything hangs and moves as others have it, to a thousandth of a millimetre.
+		 */
+		bool HangsLike(const FHoistMechanics& Others) const;
 
 		/**
 		 * Runs every hoist to the end of a step of the desk and sets it off after
@@ -46,9 +67,20 @@ namespace Perihelion
 		bool Run(const FHeights& Asked, double StepSeconds);
 
 		/**
+		 * Where everything hangs a part of a step after the last one, metres.
+		 */
+		FHeights HeightsAt(double Seconds) const;
+
+		/**
 		 * Writes where everything hangs into a frame, a part of a step after the last one.
 		 */
 		void Show(FShowFrame& Frame, double Seconds) const;
+
+		/**
+		 * Writes into a frame where the ends hang that are still on their way to what it
+		 * asks of them. Those that follow what they are asked stay as the frame has them.
+		 */
+		static void ShowTravelling(const FHeights& Hung, FShowFrame& Frame);
 
 	private:
 		/**

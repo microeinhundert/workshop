@@ -55,8 +55,14 @@ namespace Perihelion::ScoreExamples
 	TSharedRef<const FLoadedScore> LoadPair(const FString& Name);
 
 	/**
-	 * A Score of 15 minutes with 2,000 Clips on the heads, and the music for it, whose tempo changes. Every group plays
-	 * over washes, with phasers, swings, reactions to a music full of Onsets and entries for single heads.
+	 * The Score of a pair with these Lanes and Looks in place of its own, each the text of one.
+	 */
+	TSharedRef<const FLoadedScore> LoadLanes(const TArray<FString>& Lanes, const TArray<FString>& Looks = {}, const FString& Pair = TEXT("short"));
+
+	/**
+	 * A Score of 15 minutes with 2,800 Clips, and the music for it, whose tempo changes. Every group of heads plays
+	 * over washes, with phasers, swings, reactions to a music full of Onsets and entries for single heads, and the
+	 * lasers, the Strobes, the Pixel lines, the rails and the flown battens play all the while beside them.
 	 */
 	TPair<TSharedRef<FJsonObject>, TSharedRef<FJsonObject>> Longest();
 }

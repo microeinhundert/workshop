@@ -129,26 +129,37 @@ void FScoreReaderSpec::Define()
 
 	Describe(TEXT("The next version of a Score"), [this]() {
 		/**
-		 * What the first Clips of the apron, the back row and the Looks have made ready.
+		 * What the Clips have made ready on each part of the rig.
 		 */
-		const auto HeadsIn = [](const FScoreDocument& Score) {
-			TArray<const FPreparedHeads*> Heads;
+		const auto SetsIn = [](const FScoreDocument& Score) {
+			TArray<const void*> Sets;
 
-			for (const TRigLane<FHeadPart>& Lane : Score.Heads)
-			{
-				for (const TRigClip<FHeadPart>& Clip : Lane)
+			/**
+			 * Adds what the Clips of some Lanes set.
+			 */
+			const auto Add = [&Sets](const auto& Lanes) {
+				for (const auto& Lane : Lanes)
 				{
-					Heads.Add(Clip.Sets.Get());
+					for (const auto& Clip : Lane)
+					{
+						Sets.Add(Clip.Sets.Get());
+					}
 				}
-			}
+			};
+			Add(Score.Heads);
+			Add(Score.Lasers);
+			Add(Score.Strobes);
+			Add(Score.PixelTubes);
+			Add(Score.Trusses);
 
-			return Heads;
+			return Sets;
 		};
 
 		/**
-		 * How many Clips of the short example are taken over as they are once a value of it is changed.
+		 * How much of what the Clips of the short example set on a part of
+		 * the rig is taken over as it is once a value of it is changed.
 		 */
-		const auto TakenOver = [this, HeadsIn](const TCHAR* const Path, const TCHAR* const Text) {
+		const auto TakenOver = [this, SetsIn](const TCHAR* const Path, const TCHAR* const Text) {
 			const TSharedRef<FJsonObject> Json = ScoreExamples::Json(TEXT("short.score.json"));
 			const FString Track = Json->GetStringField(TEXT("Track"));
 			ScoreReader::FKept Kept;
@@ -161,22 +172,25 @@ void FScoreReaderSpec::Define()
 				return 0;
 			}
 
-			const TArray<const FPreparedHeads*> Old = HeadsIn(Before.GetValue());
+			const TArray<const void*> Old = SetsIn(Before.GetValue());
 			int32 Same = 0;
 
-			for (const FPreparedHeads* const Heads : HeadsIn(After.GetValue()))
+			for (const void* const Set : SetsIn(After.GetValue()))
 			{
-				Same += Old.Contains(Heads) ? 1 : 0;
+				Same += Old.Contains(Set) ? 1 : 0;
 			}
 
 			return Same;
 		};
 
 		It(TEXT("takes over every Clip that is written as it was, and makes the changed one ready"), [this, TakenOver]() {
-			TestEqual(TEXT("With nothing changed"), TakenOver(TEXT("Lanes[0].Clips[0].StartBeat"), TEXT("0")), 5);
-			TestEqual(TEXT("With one Clip changed"), TakenOver(TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.7")), 4);
-			TestEqual(TEXT("With one Clip taken away"), TakenOver(TEXT("Lanes[0].Clips[1]"), TEXT("")), 4);
-			TestEqual(TEXT("With an Act changed"), TakenOver(TEXT("Acts[0].Energy"), TEXT("0.3")), 5);
+			// Three Clips of heads, two of lasers, one each of Strobes, Pixel lines,
+			// rails and flown battens, and two of a Look that sets heads and rails.
+			TestEqual(TEXT("With nothing changed"), TakenOver(TEXT("Lanes[0].Clips[0].StartBeat"), TEXT("0")), 13);
+			TestEqual(TEXT("With one Clip changed"), TakenOver(TEXT("Lanes[0].Clips[0].Entries[0].Parameters.Dimmer.Values[0]"), TEXT("0.7")), 12);
+			TestEqual(TEXT("With a Clip of the rails changed"), TakenOver(TEXT("Lanes[2].Clips[0].Entries[0].Parameters.Height.Height"), TEXT("8")), 12);
+			TestEqual(TEXT("With one Clip taken away"), TakenOver(TEXT("Lanes[0].Clips[1]"), TEXT("")), 12);
+			TestEqual(TEXT("With an Act changed"), TakenOver(TEXT("Acts[0].Energy"), TEXT("0.3")), 13);
 		});
 
 		It(TEXT("makes every Clip ready again where a colour preset or a stored position has changed"), [this, TakenOver]() {

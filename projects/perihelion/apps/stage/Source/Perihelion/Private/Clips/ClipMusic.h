@@ -24,6 +24,17 @@ namespace Perihelion
 		FPhaserClock Clock;
 
 		/**
+		 * The seconds on its clock, by which what has a speed
+		 * in seconds runs, such as a runner (**clip-clock**).
+		 */
+		double SinceStart = 0.0;
+
+		/**
+		 * How long a beat lasts at that one, seconds.
+		 */
+		double BeatSeconds = 0.0;
+
+		/**
 		 * The share of its light it shows.
 		 */
 		double Gain = 1.0;

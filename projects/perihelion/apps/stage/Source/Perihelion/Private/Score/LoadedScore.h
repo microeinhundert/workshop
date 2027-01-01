@@ -4,7 +4,11 @@
 
 #include "Clips/ClipMusic.h"
 #include "Clips/HeadPart.h"
+#include "Clips/LaserPart.h"
+#include "Clips/PixelTubePart.h"
 #include "Clips/RigLanes.h"
+#include "Clips/StrobePart.h"
+#include "Clips/TrussPart.h"
 #include "Documents/ScoreReader.h"
 #include "Score/MeasuredMusic.h"
 #include "Score/Music.h"
@@ -41,7 +45,7 @@ namespace Perihelion
 		void FollowBeat(FShowState& State) const override;
 
 		/**
-		 * What its Clips show on the heads at the beat of the frame's clock.
+		 * What its Clips show on the lamps at the beat of the frame's clock.
 		 */
 		void Light(FShowFrame& Frame, TConstArrayView<TOptional<int32>> WaitingGobos) const override;
 
@@ -51,7 +55,7 @@ namespace Perihelion
 		TArray<FScreenUseDrawing> PicturesFrom(const FScreenState& Screens, const FShowClock& Clock) const override;
 
 		/**
-		 * The trusses at rest.
+		 * Where its Clips send the trusses at the beat of the frame's clock.
 		 */
 		void Hang(FShowFrame& Frame) const override;
 
@@ -81,5 +85,25 @@ namespace Perihelion
 		 * Its Lanes that play heads.
 		 */
 		TRigLanes<FHeadPart> Heads;
+
+		/**
+		 * Those that play lasers.
+		 */
+		TRigLanes<FLaserPart> Lasers;
+
+		/**
+		 * Those that play Strobes.
+		 */
+		TRigLanes<FStrobePart> Strobes;
+
+		/**
+		 * Those that play Pixel lines.
+		 */
+		TRigLanes<FPixelTubePart> PixelTubes;
+
+		/**
+		 * Those that play trusses.
+		 */
+		TRigLanes<FTrussPart> Trusses;
 	};
 }

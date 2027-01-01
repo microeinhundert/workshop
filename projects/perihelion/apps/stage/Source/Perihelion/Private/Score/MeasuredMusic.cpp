@@ -32,10 +32,15 @@ namespace Perihelion
 
 	double FMeasuredMusic::TrackSecondsAt(const double Beat) const
 	{
-		const int32 Anchor = FMath::Max(Algo::UpperBoundBy(Measured.Anchors, Beat, &FGridAnchor::Beat) - 1, 0);
+		const int32 Anchor = AnchorAt(Beat);
 		const FGridAnchor& From = Measured.Anchors[Anchor];
 
 		return From.Seconds + (Beat - From.Beat) * BeatSecondsFrom(Anchor);
+	}
+
+	double FMeasuredMusic::BeatSecondsAt(const double Beat) const
+	{
+		return BeatSecondsFrom(AnchorAt(Beat));
 	}
 
 	TArray<FTempoChange> FMeasuredMusic::Tempos() const
@@ -99,6 +104,11 @@ namespace Perihelion
 	TConstArrayView<FMeasuredMusic::FStroke> FMeasuredMusic::StrokesOf(const EOnset Kind) const
 	{
 		return Strokes[static_cast<int32>(Kind)];
+	}
+
+	int32 FMeasuredMusic::AnchorAt(const double Beat) const
+	{
+		return FMath::Max(Algo::UpperBoundBy(Measured.Anchors, Beat, &FGridAnchor::Beat) - 1, 0);
 	}
 
 	double FMeasuredMusic::BeatSecondsFrom(const int32 Anchor) const

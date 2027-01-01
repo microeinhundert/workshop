@@ -28,7 +28,7 @@ All arithmetic is in doubles. Work out each moment from the start of the Show, a
 
 - **clip-span**: A Clip plays while `S <= b < E`.
 - **one-beat**: Two beats of a Lane less than 0.002 apart are one. If a Clip ends that close to the start of the next, it ends exactly there.
-- **clip-clock**: A Clip has its own clock, `c = b - S + OffsetBeats`. Each phaser, swing and cycle in it counts from `c = 0`. What has a speed in seconds runs on `seconds(b) - seconds(S - OffsetBeats)`. So a Clip that is moved plays the same. If one is cut at `b` outside its fades, nothing changes: the second half gets the offset `b - S + OffsetBeats`, the first keeps the fade in and the second the fade out. Two halves cannot share a fade, so a cut inside one changes it.
+- **clip-clock**: A Clip has its own clock, `c = b - S + OffsetBeats`. Each phaser, swing and cycle in it counts from `c = 0`. What has a speed in seconds runs on `seconds(b) - seconds(S - OffsetBeats)`. The flashes of a Strobe do so on the clock of the Clip that sets its `Mode`, and what runs along a Pixel line on that of the Clip that sets its `Source`. So a Clip that is moved plays the same. If one is cut at `b` outside its fades, nothing changes: the second half gets the offset `b - S + OffsetBeats`, the first keeps the fade in and the second the fade out. Two halves cannot share a fade, so a cut inside one changes it.
 - **clips-in-order**, **clip-in-show**, **fades-in-clip**, **one-clip-id**, **one-lane-id**, **clip-count**: What the Schema refuses in the place of Clips.
 
 ## What the Stage shows at a beat
@@ -98,7 +98,7 @@ A reaction scales the light of a Clip by `r`: `Dimmer` for heads, `Level` for la
 - **light-left-behind**: If the Clip before lights a lamp and the Clip does not, and the lamp has no light at the end of the fade in, only the light fades. Until then all else is as `from`. So a lamp that the next Look does not have goes out as it was playing. This rule goes before **steps-in-a-fade** and **dark-below**.
 - **dark-below**: If `from` has no light at `S`, only the light fades in. All else is at once what the Clip gives over what is below. If what is below has no light at `E`, only the light fades out.
 - **mark**: While no Clip lights a head, its `Pan` and `Tilt` are those at the start of the next Clip that does. A Clip that plays on past its end still counts. After the last such Clip they are what the Lanes give.
-- **truss-target**: The pose of a truss is where its hoists go to, in their own time.
+- **truss-target**: The pose of a truss is where its hoists go to, in their own time. `Height` and `Tilt` move it. `Travel` moves nothing: it is what the heads of the built-in Score aim by.
 
 ## Screens and effects
 

@@ -3,13 +3,20 @@
 #include <atomic>
 
 #include "Algo/AllOf.h"
+#include "Algo/AnyOf.h"
+#include "Algo/Transform.h"
 
 #include "PerihelionColorPreset.h"
 #include "PerihelionFixture.h"
+#include "PerihelionLaser.h"
+#include "PerihelionPixelLine.h"
 #include "PerihelionScreenDrawings.h"
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUse.h"
+#include "PerihelionStrobe.h"
+#include "PerihelionTruss.h"
 
+#include "Clips/PreparedRig.h"
 #include "Documents/DocumentShapes.h"
 #include "Documents/JsonLists.h"
 #include "Documents/KnownClips.h"
@@ -57,9 +64,9 @@ namespace Perihelion::ScoreReader
 		};
 
 		/**
-		 * What a Score brings under names for its heads, made ready.
+		 * What a Score brings under names for its rig, made ready.
 		 */
-		struct FReadyHeads
+		struct FReadyNames
 		{
 			/**
 			 * The stored positions.
@@ -67,9 +74,9 @@ namespace Perihelion::ScoreReader
 			TMap<FString, TSharedRef<const FPreparedHeads>> Positions;
 
 			/**
-			 * The heads of the Looks; none for one that sets none.
+			 * The Looks.
 			 */
-			TMap<FString, TSharedRef<const FPreparedHeads>> Looks;
+			TMap<FString, FPreparedRig> Looks;
 		};
 
 		/**
@@ -83,9 +90,9 @@ namespace Perihelion::ScoreReader
 			FString Lane;
 
 			/**
-			 * Its heads, made ready; null for one that plays none.
+			 * What it sets on the rig, made ready.
 			 */
-			TSharedPtr<const FPreparedHeads> Heads;
+			FPreparedRig Rig;
 		};
 
 		/**
@@ -362,20 +369,73 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * What a Score brings under names for its heads.
+		 * Some entries as the desk would take them.
 		 */
-		FReadyHeads ReadyIn(const FJsonObject& Score)
+		template <typename EntryType> TArray<EntryType> EntriesIn(const TConstArrayView<TSharedPtr<FJsonValue>> Entries)
 		{
-			FReadyHeads Ready;
+			TArray<EntryType> Read;
+			Algo::Transform(Entries, Read, [](const TSharedPtr<FJsonValue>& Entry) {
+				return CommandFields::Read<EntryType>(*Entry->AsObject());
+			});
+
+			return Read;
+		}
+
+		/**
+		 * What a Clip or a Look sets on the rig, made ready, where it is told which entries that has for a part of it.
+		 */
+		FPreparedRig RigOf(const TFunctionRef<TConstArrayView<TSharedPtr<FJsonValue>>(const TCHAR* Part)>& EntriesFor, const TMap<FString, TSharedRef<const FPreparedHeads>>& Positions)
+		{
+			FPreparedRig Rig;
+
+			if (const auto Heads = EntriesFor(TEXT("Fixtures")); !Heads.IsEmpty())
+			{
+				Rig.Heads = PreparedOf(Heads, Positions);
+			}
+
+			if (const auto Lasers = EntriesFor(TEXT("Lasers")); !Lasers.IsEmpty())
+			{
+				Rig.Lasers = MakeShared<const FPreparedLasers>(EntriesIn<FPerihelionLaser>(Lasers));
+			}
+
+			if (const auto Strobes = EntriesFor(TEXT("Strobes")); !Strobes.IsEmpty())
+			{
+				Rig.Strobes = MakeShared<const FPreparedStrobes>(EntriesIn<FPerihelionStrobe>(Strobes));
+			}
+
+			if (const auto Lines = EntriesFor(TEXT("PixelLines")); !Lines.IsEmpty())
+			{
+				Rig.PixelTubes = MakeShared<const FPreparedPixelTubes>(EntriesIn<FPerihelionPixelLine>(Lines));
+			}
+
+			const auto Rails = EntriesFor(TEXT("Rails"));
+
+			if (const auto Flown = EntriesFor(TEXT("Flown")); !Rails.IsEmpty() || !Flown.IsEmpty())
+			{
+				Rig.Trusses = MakeShared<const FPreparedTrusses>(EntriesIn<FPerihelionTruss>(Rails), EntriesIn<FPerihelionTruss>(Flown));
+			}
+
+			return Rig;
+		}
+
+		/**
+		 * What a Score brings under names for its rig.
+		 */
+		FReadyNames ReadyIn(const FJsonObject& Score)
+		{
+			FReadyNames Ready;
 
 			for (const TSharedPtr<FJsonValue>& Position : JsonLists::In(Score, TEXT("Positions")))
 			{
 				Ready.Positions.Add(Position->AsObject()->GetStringField(TEXT("Name")), PreparedOf(JsonLists::In(*Position->AsObject(), TEXT("Entries")), {}));
 			}
 
-			for (const TSharedPtr<FJsonValue>& Look : JsonLists::In(Score, TEXT("Looks")))
+			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Looks")))
 			{
-				Ready.Looks.Add(Look->AsObject()->GetStringField(TEXT("Name")), PreparedOf(JsonLists::In(*Look->AsObject(), TEXT("Fixtures")), Ready.Positions));
+				const FJsonObject& Look = *Each->AsObject();
+				Ready.Looks.Add(Look.GetStringField(TEXT("Name")), RigOf([&Look](const TCHAR* const Part) {
+					return JsonLists::In(Look, Part);
+				}, Ready.Positions));
 			}
 
 			return Ready;
@@ -458,9 +518,9 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * The Clips of a Score that nothing is wrong with, those that play heads made ready.
+		 * The Clips of a Score that nothing is wrong with, made ready.
 		 */
-		FKeptClips ClipsIn(const FJsonObject& Score, const FReadyHeads& Ready, const TSet<const FJsonObject*>& KnownRight, const FKeptClips& Kept)
+		FKeptClips ClipsIn(const FJsonObject& Score, const FReadyNames& Ready, const TSet<const FJsonObject*>& KnownRight, const FKeptClips& Kept)
 		{
 			FKeptClips Clips;
 
@@ -480,16 +540,13 @@ namespace Perihelion::ScoreReader
 						continue;
 					}
 
-					FKeptClip& Fresh = Clips.Add(Object, {.Lane = Played});
-
-					if (Kind == TEXT("Looks"))
-					{
-						Fresh.Heads = Ready.Looks[Object->GetStringField(TEXT("Look"))];
-					}
-					else if (Kind == TEXT("Fixtures"))
-					{
-						Fresh.Heads = PreparedOf(JsonLists::In(*Object, TEXT("Entries")), Ready.Positions);
-					}
+					/**
+					 * Its entries where they are for a part of the rig.
+					 */
+					const auto EntriesFor = [&Kind, Object](const TCHAR* const Part) {
+						return Kind == Part ? JsonLists::In(*Object, TEXT("Entries")) : TConstArrayView<TSharedPtr<FJsonValue>>();
+					};
+					Clips.Add(Object, {.Lane = Played, .Rig = Kind == TEXT("Looks") ? Ready.Looks[Object->GetStringField(TEXT("Look"))] : RigOf(EntriesFor, Ready.Positions)});
 				}
 			}
 
@@ -497,32 +554,49 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
-		 * The Lanes of a Score that play heads, whose Clips are made ready.
+		 * Adds what a Lane plays on one part of the rig to the Lanes of that, by when its Clips
+		 * play and what each of them sets; not where none of them sets anything there.
 		 */
-		TArray<TRigLane<FHeadPart>> HeadLanesIn(const FJsonObject& Score, const FKeptClips& Ready)
+		template <typename PartType> void AddLane(const TConstArrayView<FClipTiming> Timings, const TConstArrayView<const FPreparedRig*> Rigs, const TSharedPtr<const typename PartType::FPrepared> FPreparedRig::* const Part, TArray<TRigLane<PartType>>& Lanes)
 		{
-			TArray<TRigLane<FHeadPart>> Lanes;
-
-			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Lanes")))
+			if (!Algo::AnyOf(Rigs, [Part](const FPreparedRig* const Rig) {
+				return (Rig->*Part).IsValid();
+			}))
 			{
-				const FJsonObject& Lane = *Each->AsObject();
-				const FString Kind = Lane.GetStringField(TEXT("Kind"));
-
-				if (Kind != TEXT("Looks") && Kind != TEXT("Fixtures"))
-				{
-					continue;
-				}
-
-				TRigLane<FHeadPart>& Clips = Lanes.AddDefaulted_GetRef();
-
-				for (const TSharedPtr<FJsonValue>& Played : JsonLists::In(Lane, TEXT("Clips")))
-				{
-					const FJsonObject& Clip = *Played->AsObject();
-					Clips.Add({.Timing = TimingOf(Clip), .Sets = Ready[&Clip].Heads});
-				}
+				return;
 			}
 
-			return Lanes;
+			TRigLane<PartType>& Lane = Lanes.AddDefaulted_GetRef();
+
+			for (int32 Clip = 0; Clip < Timings.Num(); ++Clip)
+			{
+				Lane.Add({.Timing = Timings[Clip], .Sets = Rigs[Clip]->*Part});
+			}
+		}
+
+		/**
+		 * Takes the Lanes of a Score, whose Clips are made ready.
+		 */
+		void TakeLanes(const FJsonObject& Score, const FKeptClips& Ready, FScoreDocument& Played)
+		{
+			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
+			{
+				TArray<FClipTiming> Timings;
+				TArray<const FPreparedRig*> Rigs;
+
+				for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				{
+					const FJsonObject& Clip = *Each->AsObject();
+					Timings.Add(TimingOf(Clip));
+					Rigs.Add(&Ready[&Clip].Rig);
+				}
+
+				AddLane(Timings, Rigs, &FPreparedRig::Heads, Played.Heads);
+				AddLane(Timings, Rigs, &FPreparedRig::Lasers, Played.Lasers);
+				AddLane(Timings, Rigs, &FPreparedRig::Strobes, Played.Strobes);
+				AddLane(Timings, Rigs, &FPreparedRig::PixelTubes, Played.PixelTubes);
+				AddLane(Timings, Rigs, &FPreparedRig::Trusses, Played.Trusses);
+			}
 		}
 
 		/**
@@ -598,7 +672,7 @@ namespace Perihelion::ScoreReader
 		{
 			FScoreDocument Played;
 			Played.Colors = Colors;
-			Played.Heads = HeadLanesIn(Score, Clips);
+			TakeLanes(Score, Clips, Played);
 			const TArray<double> Flames = FlameBeats(Score);
 			int32 Beat = 0;
 
@@ -653,7 +727,7 @@ namespace Perihelion::ScoreReader
 		/**
 		 * Its stored positions and Looks.
 		 */
-		FReadyHeads Ready;
+		FReadyNames Ready;
 
 		/**
 		 * Its Clips.

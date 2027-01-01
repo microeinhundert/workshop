@@ -15,6 +15,8 @@ namespace Perihelion
 	{
 		return {
 			.Clock = ClockOf(Clip.Timing, Beat),
+			.SinceStart = Music->TrackSecondsAt(Beat) - Music->TrackSecondsAt(Clip.Timing.StartBeat - Clip.Timing.OffsetBeats),
+			.BeatSeconds = Music->BeatSecondsAt(Beat),
 			.Gain = GainOf(Clip.Timing, Beat),
 			// An act has whole beats, so the last whole one before
 			// its end lies in the act that plays just before that.

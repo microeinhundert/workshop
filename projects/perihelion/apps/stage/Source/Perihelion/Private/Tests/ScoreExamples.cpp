@@ -118,6 +118,41 @@ namespace Perihelion::ScoreExamples
 			{TEXT("Apron"), 55}, {TEXT("RearTruss"), 65}, {TEXT("Rails"), 49}, {TEXT("Ladders"), 26}, {TEXT("BackRow"), 29}, {TEXT("FlownFront"), 48}, {TEXT("FlownSecond"), 32}, {TEXT("FlownThird"), 48}, {TEXT("FlownRear"), 32}, {TEXT("GapColumns"), 114}};
 
 		/**
+		 * A Lane of the longest Score that plays no heads.
+		 */
+		struct FOtherLane
+		{
+			/**
+			 * What it plays.
+			 */
+			const TCHAR* Kind;
+
+			/**
+			 * The entries its Clips take in turn.
+			 */
+			const TCHAR* Entries[2];
+		};
+
+		/**
+		 * All of them.
+		 */
+		constexpr FOtherLane OtherLanes[] = {
+			{TEXT(R"("Kind":"Lasers","Gap":4)"),
+				{TEXT(R"({"Gap":{"Gap":4},"Parameters":{"Level":{"Values":[1,0.5]},"Width":{"Values":[40]},"Color":{"Values":[{"Preset":"Accent"}]}}})"),
+					TEXT(R"({"Gap":{"Gap":4},"Parameters":{"Level":{"Phaser":{"Beats":2,"Phases":[0,360],"Steps":[{"Value":0},{"Value":1}]}},"Pan":{"Swing":{"Beats":8,"Phases":[0,180],"Steps":[{"Value":-20},{"Value":20}]}}}})")}},
+			{TEXT(R"("Kind":"Lasers","Bank":"Low")"), {TEXT(R"({"Bank":{"Bank":"Low"},"Parameters":{"Level":{"Values":[1]},"Height":{"Values":[10]}}})"), TEXT(R"({"Bank":{"Bank":"Low"},"Parameters":{"Level":{"Values":[0.4]},"Roll":{"Values":[0,90]}}})")}},
+			{TEXT(R"("Kind":"Strobes")"),
+				{TEXT(R"({"Parameters":{"Intensity":{"Intensity":0.6},"Mode":{"Mode":"Flash"},"Rate":{"Rate":1},"SpreadAlong":{"SpreadAlong":0.5}}})"), TEXT(R"({"Parameters":{"Plates":{"Plates":0.3},"Mode":{"Mode":"Sparkle"},"Density":{"Density":0.05}}})")}},
+			{TEXT(R"("Kind":"Strobes")"), {TEXT(R"({"Row":{"Row":1},"Parameters":{"Intensity":{"Intensity":0.2}}})"), TEXT(R"({"Column":{"Column":2},"Parameters":{"Color":{"Color":{"Preset":"Key"}}}})")}},
+			{TEXT(R"("Kind":"PixelLines")"), {TEXT(R"({"Parameters":{"Level":{"Level":0.8},"Source":{"Source":"Runner"},"Color":{"Color":{"Preset":"Accent"}},"Speed":{"Speed":10}}})"),
+												 TEXT(R"({"Parameters":{"Level":{"Level":0.5},"Source":{"Source":"Wave"},"Color":{"Color":{"Preset":"Key"}}}})")}},
+			{TEXT(R"("Kind":"PixelLines")"),
+				{TEXT(R"({"Line":{"Line":3},"Parameters":{"Level":{"Level":1}}},{"From":{"From":3},"To":{"To":9},"Parameters":{"Color":{"Color":{"R":1,"G":0,"B":0}}}})"), TEXT(R"({"From":{"From":1},"To":{"To":5},"Parameters":{"Level":{"Level":0.3}}})")}},
+			{TEXT(R"("Kind":"Rails")"), {TEXT(R"({"Index":2,"Parameters":{"Height":{"Height":9},"Tilt":{"Tilt":6}}},{"Index":5,"Parameters":{"Height":{"Height":8}}})"), TEXT(R"({"Index":2,"Parameters":{"Height":{"Height":6}}})")}},
+			{TEXT(R"("Kind":"Flown")"), {TEXT(R"({"Index":1,"Parameters":{"Height":{"Height":12}}})"), TEXT(R"({"Index":1,"Parameters":{"Height":{"Height":18},"Travel":{"Travel":0.5}}})")}},
+		};
+
+		/**
 		 * How many beats the longest Score has: 7 minutes at 120 beats a minute and 8 at 150.
 		 */
 		constexpr int32 LongestBeats = 840 + 1200;
@@ -174,6 +209,16 @@ namespace Perihelion::ScoreExamples
 	TSharedRef<const FLoadedScore> LoadPair(const FString& Name)
 	{
 		return Load(Json(Name + TEXT(".music.json")), Json(Name + TEXT(".score.json")));
+	}
+
+	TSharedRef<const FLoadedScore> LoadLanes(const TArray<FString>& Lanes, const TArray<FString>& Looks, const FString& Pair)
+	{
+		const TSharedRef<FJsonObject> Score = Json(Pair + TEXT(".score.json"));
+		Set(Score, TEXT("ByHand"), FString());
+		Set(Score, TEXT("Lanes"), TEXT("[") + FString::Join(Lanes, TEXT(",")) + TEXT("]"));
+		Set(Score, TEXT("Looks"), TEXT("[") + FString::Join(Looks, TEXT(",")) + TEXT("]"));
+
+		return Load(Json(Pair + TEXT(".music.json")), Score);
 	}
 
 	TPair<TSharedRef<FJsonObject>, TSharedRef<FJsonObject>> Longest()
@@ -243,6 +288,21 @@ namespace Perihelion::ScoreExamples
 			}
 
 			Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), FString::Printf(TEXT(R"({"Kind":"Fixtures","Id":"lane-%d","Group":"%s","Clips":[%s]})"), Lane, Group, *FString::Join(Clips, TEXT(","))));
+		}
+
+		int32 Lane = LaneCount;
+
+		for (const auto& [Kind, Entries] : OtherLanes)
+		{
+			TArray<FString> Clips;
+
+			for (int32 Clip = 0; Clip < ClipsALane; ++Clip)
+			{
+				Clips.Add(FString::Printf(TEXT(R"({"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":4,"FadeOutBeats":4,"Entries":[%s]})"), Lane, Clip, Clip * ClipBeats, ClipBeats, Entries[Clip % 2]));
+			}
+
+			Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), FString::Printf(TEXT(R"({%s,"Id":"lane-%d","Clips":[%s]})"), Kind, Lane, *FString::Join(Clips, TEXT(","))));
+			++Lane;
 		}
 
 		return {Music, Score};

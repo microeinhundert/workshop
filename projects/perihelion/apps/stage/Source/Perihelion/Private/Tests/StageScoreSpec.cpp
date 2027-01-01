@@ -269,7 +269,7 @@ void FStageScoreSpec::Define()
 		TestEqual(TEXT("The show went on with it, seconds"), Stage->GetState().Seconds - Stood, static_cast<double>(Rendered->Rendered() - Before) / FRenderedSound::SampleRate, 0.05);
 	});
 
-	It(TEXT("shows a changed Clip within 100 ms of the command with 15 minutes and 2,000 Clips, playing and standing"), [this]() {
+	It(TEXT("shows a changed Clip within 100 ms of the command with 15 minutes and 2,800 Clips, playing and standing"), [this]() {
 		const auto [Measured, Score] = ScoreExamples::Longest();
 		ServeShow(Measured, Score, 2.0);
 

@@ -158,8 +158,8 @@
           "FadeOutBeats": 4,
           "bIsChangedByHand": false,
           "Entries": [
-            { "Index": 0, "Parameters": { "Travel": { "Travel": 0.5 } } },
-            { "Index": 1, "Parameters": { "Travel": { "Travel": 0.5 } } }
+            { "Index": 0, "Parameters": { "Height": { "Height": 12 } } },
+            { "Index": 1, "Parameters": { "Height": { "Height": 12 } } }
           ]
         }
       ]

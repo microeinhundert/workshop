@@ -49,7 +49,10 @@ namespace Perihelion
 		const FDeviceSeconds Start(Stands.Seconds);
 		HeadTargets.SetNum(FixtureCount);
 		Asked = MakeUnique<FShowFrame>();
-		TargetAt(Now(), Start);
+		// Nothing hangs yet: what the trusses are asked for is where they start.
+		FShowFrame First = Programmer.FrameUnderHeads(ShowStateAt(Now()), Start, 0.0);
+		Programmer.LayHeadsAndScreens(First, Measured);
+		Target(MoveTemp(First));
 		Heads.Settle(HeadTargets, Start);
 		PlayLights(Start);
 		Hoists.Settle(HoistHeights, HoistHeights, MechanicsStepSeconds);
@@ -530,7 +533,7 @@ namespace Perihelion
 			SinceStep -= MechanicsStepSeconds;
 			const FDeviceSeconds DeviceSeconds = Heads.ClockAt(0.0);
 			StoodSince = bIsShowMoving ? DeviceSeconds : StoodSince;
-			TargetAt(StepMoment(), DeviceSeconds);
+			TargetAt(StepMoment(), DeviceSeconds, Hoists.HeightsAt(MechanicsStepSeconds));
 			PlayLights(DeviceSeconds);
 			// The hoists hang where they are asked to at the step's end, so the score's trusses keep up with it.
 			const bool bAreHoistsMoving = Hoists.Run(HoistHeights, MechanicsStepSeconds);
@@ -625,7 +628,7 @@ namespace Perihelion
 
 	FShowFrame FDesk::Targets() const
 	{
-		return AskedAt(Now(), Heads.ClockAt(SinceStep), Measured);
+		return AskedAt(Now(), Heads.ClockAt(SinceStep), Hoists.HeightsAt(SinceStep), Measured);
 	}
 
 	FShowFrame FDesk::Frame() const
@@ -742,22 +745,22 @@ namespace Perihelion
 		return Programmer.StateOver(Playback.StateAt(Moment), Transport.Rate);
 	}
 
-	FShowFrame FDesk::AskedAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds, FMeasuredPicture& Picture) const
+	FShowFrame FDesk::AskedAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds, const FHoistMechanics::FHeights& Hung, FMeasuredPicture& Picture) const
 	{
-		FShowFrame Frame = UnderHeadsAt(Moment, DeviceSeconds);
+		FShowFrame Frame = UnderHeadsAt(Moment, DeviceSeconds, Hung);
 		Programmer.LayHeadsAndScreens(Frame, Picture);
 
 		return Frame;
 	}
 
-	FShowFrame FDesk::UnderHeadsAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds) const
+	FShowFrame FDesk::UnderHeadsAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds, const FHoistMechanics::FHeights& Hung) const
 	{
-		return Programmer.FrameUnderHeads(ShowStateAt(Moment), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0));
+		return Programmer.FrameUnderHeads(ShowStateAt(Moment), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0), &Hung);
 	}
 
-	void FDesk::TargetAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds)
+	void FDesk::TargetAt(const FShowMoment& Moment, const FDeviceSeconds DeviceSeconds, const FHoistMechanics::FHeights& Hung)
 	{
-		Target(AskedAt(Moment, DeviceSeconds, Measured));
+		Target(AskedAt(Moment, DeviceSeconds, Hung, Measured));
 	}
 
 	void FDesk::Target(FShowFrame&& Frame)
@@ -795,7 +798,7 @@ namespace Perihelion
 			.Programmer = Programmer,
 			.Playback = Playback,
 			.Lights = Lights,
-			.Under = bIsOpening ? Programmer.FrameUnderHeads(ShowStateAt(From), DeviceSeconds, 0.0) : UnderHeadsAt(Moment, DeviceSeconds),
+			.Under = bIsOpening ? Programmer.FrameUnderHeads(ShowStateAt(From), DeviceSeconds, 0.0) : UnderHeadsAt(Moment, DeviceSeconds, Hoists.HeightsAt(SinceStep)),
 			.Measured = Measured,
 			.Step = {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = bIsShowMoving ? Transport.Rate : 1.0},
 			.From = From,
@@ -807,7 +810,7 @@ namespace Perihelion
 			// By then the room stands in the dark before the hit, and
 			// what it flashed before the opening lies as far back.
 			const FDeviceSeconds DarkSeconds = DeviceSeconds - MechanicsStepSeconds;
-			Look->Lights.Play(AskedAt(Playback.MomentAt(Moment, Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Look->Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
+			Look->Lights.Play(AskedAt(Playback.MomentAt(Moment, Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Hoists.HeightsAt(SinceStep), Look->Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
 		}
 
 		if (!bIsRinging && (!bIsShowMoving || !Programmer.DoPicturesRun(Look->Under.Show.Clock.Beat)))
@@ -954,11 +957,12 @@ namespace Perihelion
 		TArray<FShowFrame> Run;
 		Run.SetNum(Last - First + 1);
 		RunUpPictures.SetNum(Run.Num());
+		const TArray<FHoistMechanics> Hung = HoistsUpTo(Moment, First, Last);
 		Programmer.RunUpTo(BeatNow());
-		ParallelFor(Run.Num(), [this, &Run, &Moment, First](const int32 Step) {
+		ParallelFor(Run.Num(), [this, &Run, &Hung, &Moment, First](const int32 Step) {
 			const double Clock = MomentOf(First + Step);
 			// Nothing leads up to the end: the stage stands dark there, and no head still shines from a step before it.
-			Run[Step] = AskedAt(Moment.IsDark() ? Moment : Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), RunUpPictures[Step]);
+			Run[Step] = AskedAt(Moment.IsDark() ? Moment : Playback.MomentAt(Moment, Clock), FDeviceSeconds(Clock), Hung[Step].HeightsAt(0.0), RunUpPictures[Step]);
 		});
 		Programmer.RunUpTo({});
 
@@ -989,9 +993,8 @@ namespace Perihelion
 			Lights.Play(*Asked, {.DeviceSeconds = FDeviceSeconds(MomentOf(Last))});
 		}
 
-		// The trusses hang where they are asked to at once, moving on with a show
-		// that plays: a hoist takes longer to a mark than any run-up lasts. In a show
-		// that stands they stand where the moment has them, between two steps too.
+		// The trusses that follow what they are asked hang there, moving on with a show that plays. In a show that
+		// stands they stand where the moment has them, between two steps too. The others are on their way.
 		if (IsShowMoving())
 		{
 			Hoists.Settle(HeightsBefore, HoistHeights, MechanicsStepSeconds);
@@ -1002,8 +1005,59 @@ namespace Perihelion
 			Hoists.Settle(Standing, Standing, MechanicsStepSeconds);
 		}
 
+		Hoists.TakeTravelling(Hung.Last());
 		SinceStep = Position - MomentOf(Last);
 		bIsRigMoving = true;
 		TakeDevices(true);
+	}
+
+	TArray<FHoistMechanics> FDesk::HoistsUpTo(const FShowMoment& Moment, const int32 First, const int32 Last) const
+	{
+		const int32 Begins = Playback.FollowsOn() ? FMath::FloorToInt32(Playback.FirstSeconds() * MechanicsStepsASecond) : MIN_int32;
+
+		// The last step's first, so that a run-up from further back only adds to them.
+		TArray<FHoistMechanics::FHeights> Heights;
+		// A frame is large, and the trusses are little of it: each thread fills one of its own again and again.
+		TArray<FShowFrame> Frames;
+
+		for (double Seconds = FHoistMechanics::LongestWaySeconds();; Seconds *= 2.0)
+		{
+			const int32 From = FMath::Max(First - FMath::CeilToInt32(Seconds * MechanicsStepsASecond), Begins);
+			const int32 Known = Heights.Num();
+			Heights.SetNumUninitialized(Last - From + 1);
+			ParallelForWithTaskContext(Frames, Heights.Num() - Known, [this, &Heights, &Moment, Last, Known](FShowFrame& Frame, const int32 Index) {
+				const int32 Back = Known + Index;
+				Programmer.Hang(ShowStateAt(Moment.IsDark() ? Moment : Playback.MomentAt(Moment, MomentOf(Last - Back))), Frame);
+				Heights[Back] = FHoistMechanics::HeightsOf(Frame);
+			});
+
+			TStaticArray<FHoistMechanics, 2> Runs = FHoistMechanics::Extremes();
+
+			if (From == Begins)
+			{
+				Runs[0].Settle(Heights.Last(), Heights.Last(), MechanicsStepSeconds);
+				Runs[1] = Runs[0];
+			}
+
+			ParallelFor(Runs.Num(), [&Runs, &Heights, First, Last](const int32 Run) {
+				for (int32 Back = Heights.Num() - 1; Back >= Last - First; --Back)
+				{
+					Runs[Run].Run(Heights[Back], MechanicsStepSeconds);
+				}
+			});
+
+			// A show that goes round without an end has no start to run up from, so a whole round of it is enough.
+			if (Runs[0].HangsLike(Runs[1]) || Seconds > Playback.LengthSeconds() + Opening::LengthSeconds + FHoistMechanics::LongestWaySeconds())
+			{
+				TArray<FHoistMechanics> Steps{Runs[0]};
+
+				for (int32 Back = Last - First - 1; Back >= 0; --Back)
+				{
+					Steps.Add_GetRef(FHoistMechanics(Steps.Last())).Run(Heights[Back], MechanicsStepSeconds);
+				}
+
+				return Steps;
+			}
+		}
 	}
 }

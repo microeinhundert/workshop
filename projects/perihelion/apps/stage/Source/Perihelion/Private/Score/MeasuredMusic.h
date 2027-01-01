@@ -135,6 +135,11 @@ namespace Perihelion
 		double TrackSecondsAt(double Beat) const;
 
 		/**
+		 * How long a beat lasts at a beat, seconds.
+		 */
+		double BeatSecondsAt(double Beat) const;
+
+		/**
 		 * The tempos the anchors give, for the music of a show.
 		 */
 		TArray<FTempoChange> Tempos() const;
@@ -186,6 +191,11 @@ namespace Perihelion
 		 * The sounds of a kind, in the order of time.
 		 */
 		TConstArrayView<FStroke> StrokesOf(EOnset Kind) const;
+
+		/**
+		 * The anchor a beat counts from: the last before it, or the first.
+		 */
+		int32 AnchorAt(double Beat) const;
 
 		/**
 		 * How long a beat takes from an anchor on, seconds.
