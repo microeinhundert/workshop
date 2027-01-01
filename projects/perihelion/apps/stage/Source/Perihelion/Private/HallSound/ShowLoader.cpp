@@ -74,9 +74,9 @@ namespace Perihelion
 	bool FShowLoader::Jump(const FPerihelionTransport& Command, const bool bWaitsForWarning)
 	{
 		// The show is to be where this command sends it, and no longer where a start before it did.
-		if (Check && (Command.TrackIndex || Command.Seconds))
+		if (Command.TrackIndex || Command.Seconds)
 		{
-			Check->bStartsOver = false;
+			LeaveStart();
 		}
 
 		if (Command.TrackIndex && *Command.TrackIndex != Place)
@@ -104,6 +104,28 @@ namespace Perihelion
 		return false;
 	}
 
+	void FShowLoader::LeaveStart()
+	{
+		if (Check)
+		{
+			Check->bStartsOver = false;
+		}
+
+		if (Replacement && Replacement->bStartsOver)
+		{
+			Replacement->bStartsOver = false;
+			Replacement->bIsLeft = true;
+		}
+	}
+
+	void FShowLoader::WaitForWarning()
+	{
+		if (Jumping && Jumping->Transport.bIsPlaying)
+		{
+			Jumping->bWaitsForWarning = true;
+		}
+	}
+
 	bool FShowLoader::NextActAfterStart()
 	{
 		if (!Jumping || !Jumping->Start)
@@ -122,10 +144,7 @@ namespace Perihelion
 		Jumping.Reset();
 
 		// The show goes on from where it is by then, so a new list comes in as into any show that plays.
-		if (Check)
-		{
-			Check->bStartsOver = false;
-		}
+		LeaveStart();
 
 		return Dropped;
 	}
@@ -240,7 +259,7 @@ namespace Perihelion
 
 		// The one that comes is let go first: no third track is ever held beside the two.
 		Prepare(INDEX_NONE);
-		Replacement = FReplacement{.Entries = MoveTemp(List)};
+		Replacement = FReplacement{.Entries = MoveTemp(List), .bStartsOver = bStartsOver};
 		AwaitFirst(0);
 	}
 
@@ -362,6 +381,12 @@ namespace Perihelion
 			return {};
 		}
 
+		// The next act is to be one of the list the show starts with, and not of whichever is there first.
+		if (Check && Jumping->NextActs > 0)
+		{
+			return {};
+		}
+
 		if (Jumping->Place != Place)
 		{
 			Prepare(Jumping->Place);
@@ -466,6 +491,13 @@ namespace Perihelion
 	TOptional<FTrackLanding> FShowLoader::Take(const bool bIsOver, const bool bIsPause)
 	{
 		TakeCheck();
+
+		if (Replacement && Replacement->bIsLeft)
+		{
+			TArray<FEntry> List = MoveTemp(Replacement->Entries);
+			Replacement.Reset();
+			Adopt(MoveTemp(List), false);
+		}
 
 		if (TOptional<FTrackLanding> Landing = TakePresent())
 		{

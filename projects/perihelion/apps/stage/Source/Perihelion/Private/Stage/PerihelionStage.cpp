@@ -392,6 +392,9 @@ void APerihelionStage::ReportMaterialFallbacks()
 
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)
 {
+	// The track that plays may be the whole show since the last frame, and a pause after it the end.
+	TellNext(Desk->Now().IsOver());
+
 	if (Tracks->Jump(Command))
 	{
 		return;
@@ -508,9 +511,6 @@ void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)
 void APerihelionStage::LoadTrack(const FPerihelionTrackLoad& Command)
 {
 	Tracks->Load(Command, Sound ? Sound->Rate() : TOptional<int32>());
-	// The track that plays may be the whole show by now, and a
-	// pause after it the end, which the next command is to meet.
-	TellNext(Desk->Now().IsOver());
 }
 
 void APerihelionStage::LoadShow(const FPerihelionShowLoad& Command)
@@ -798,7 +798,13 @@ void APerihelionStage::LetDrawingsLand()
 
 void APerihelionStage::SetFlashes(const FPerihelionFlashes& Command)
 {
+	const bool bWasWarningGiven = Desk->State().bIsFlashWarningGiven;
 	Desk->SetFlashes(Command);
+
+	if (bWasWarningGiven && !Desk->State().bIsFlashWarningGiven)
+	{
+		Tracks->WaitForWarning();
+	}
 
 	UPerihelionKeptSettings& Kept = *GetMutableDefault<UPerihelionKeptSettings>();
 
@@ -835,6 +841,8 @@ void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 	{
 		return;
 	}
+
+	TellNext(Desk->Now().IsOver());
 
 	const TOptional<int32> After = Tracks->PlaceAfter();
 	// The show is to go from where it is, but to play or hold as it was told last.

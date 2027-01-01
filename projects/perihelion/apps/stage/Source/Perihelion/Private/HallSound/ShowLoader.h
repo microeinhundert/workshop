@@ -143,6 +143,11 @@ namespace Perihelion
 		bool Jump(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
 
 		/**
+		 * Has a jump that is to play wait for the answer to the flash warning, which has come up since it was sent.
+		 */
+		void WaitForWarning();
+
+		/**
 		 * Has a new start that waits for its track be followed by the next act. Whether one waits.
 		 */
 		bool NextActAfterStart();
@@ -287,6 +292,17 @@ namespace Perihelion
 			 * The place of the track it waits for.
 			 */
 			int32 Place = 0;
+
+			/**
+			 * Whether it waits for its first track because the show
+			 * starts over, and not for want of the one that plays.
+			 */
+			bool bStartsOver = false;
+
+			/**
+			 * Whether a command after that start went elsewhere, so the one that plays may play on in it after all.
+			 */
+			bool bIsLeft = false;
 		};
 
 		/**
@@ -314,6 +330,11 @@ namespace Perihelion
 		 * another, and once its first track is there otherwise.
 		 */
 		void Adopt(TArray<FEntry>&& List, bool bStartsOver);
+
+		/**
+		 * Has a list that is on its way come in as into a show that plays, and no longer as into one that starts.
+		 */
+		void LeaveStart();
 
 		/**
 		 * The place of a track in a list, the nearest to another place

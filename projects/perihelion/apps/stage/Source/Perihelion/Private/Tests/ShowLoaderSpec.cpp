@@ -419,6 +419,36 @@ void FShowLoaderSpec::Define()
 		TestStands(TEXT("in the new list"), 1, INDEX_NONE);
 	});
 
+	It(TEXT("lets a jump have the last word over a start while the first track of the new list comes"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		Loader->Load(ListOf({4, 1}), Rate);
+		Loader->StartOver({}, {.bIsPlaying = true});
+		Until([this]() {
+			return !Loader->TrackState().Fetching.IsEmpty();
+		});
+		TestFalse(TEXT("The jump is the desk's"), Loader->Jump({.TrackIndex = 0, .Seconds = 0.2}));
+		TestFalse(TEXT("Nothing lands"), Settled().IsSet());
+		TestStands(TEXT("in the new list"), 1, INDEX_NONE);
+	});
+
+	It(TEXT("begins with a new list by a start and the next act, though the old one's first track is there before it is measured"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2}));
+		Loader->Turn();
+		// At the end the first is made ready, which takes a few of these turns, so it is there at once.
+		int32 Turns = 0;
+		Until([&Turns]() {
+			return ++Turns > 60;
+		}, true);
+		Loader->Load(ListOf({4, 1}), Rate);
+		TestTrue(TEXT("The start waits"), Loader->StartOver({}, {.bIsPlaying = true}));
+		TestTrue(TEXT("And the next act with it"), Loader->NextActAfterStart());
+		const TOptional<FTrackLanding> Landing = Settled(true);
+		TestTrue(TEXT("It lands once, with the next act to come"), Landing && Landing->Jump && Landing->Jump->Start && Landing->Jump->NextActs == 1);
+		TestEqual(TEXT("The track, by its length in seconds"), Landing ? Landing->Track.SoundSeconds : 0.0, 0.8, 1e-6);
+	});
+
 	It(TEXT("names the music a next track was given last, where no score lies over it"), [this]() {
 		ServeFour();
 		FPerihelionShowLoad List = ListOf({1, 2});

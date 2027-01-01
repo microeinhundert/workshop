@@ -695,6 +695,32 @@ void FStageShowSpec::Define()
 		TestEqual(TEXT("The place"), Stage->GetState().Show.TrackIndex.Get(INDEX_NONE), 1);
 	});
 
+	It(TEXT("keeps the show waiting for the flash warning as the next act takes the place of a jump"), [this]() {
+		LoadThree();
+		Stage->StartShow({.bHasOpening = false});
+		Run(0.5);
+		// The third is not ready yet, so the jump waits.
+		Stage->SetTransport({.TrackIndex = 2, .bIsPlaying = true});
+		Stage->SetFlashes({.bIsWarningGiven = false});
+		Stage->NextAct({});
+		Settle();
+		Run(0.2);
+		TestFalse(TEXT("It plays before the answer"), Stage->GetState().bIsPlaying);
+		Stage->SetFlashes({.bIsWarningGiven = true});
+		TestTrue(TEXT("It plays after the answer"), Stage->GetState().bIsPlaying);
+	});
+
+	It(TEXT("plays the built-in show where a track is loaded alone in the pause after it and taken away at once"), [this]() {
+		LoadThree();
+		Stage->SetTransport({.TrackIndex = 1, .Seconds = TrackSeconds - 0.25, .bIsPlaying = true});
+		Settle();
+		Run(1.0);
+		Stage->LoadTrack({.Track = IdOf(1)});
+		Stage->UnloadTrack({});
+		Run(0.5);
+		TestTrue(TEXT("The show plays"), Stage->GetState().Phase == EPerihelionPhase::Show && Stage->GetState().bIsPlaying);
+	});
+
 	It(TEXT("goes to the same act by a start and the next act, whether the first track is there or still to come"), [this]() {
 		LoadThree();
 
