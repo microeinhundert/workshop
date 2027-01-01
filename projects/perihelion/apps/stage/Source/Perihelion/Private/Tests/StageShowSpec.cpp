@@ -210,8 +210,11 @@ void FStageShowSpec::Define()
 
 		Settle();
 		Stage->SetTransport({.bIsPlaying = true});
+		// The first track may still be on its way.
+		Settle();
+		const double Waited = Stage->GetState().Seconds;
 		Run(1.0);
-		TestStands(TEXT("started again"), 0, 1.0, 1.0);
+		TestStands(TEXT("started again"), 0, 1.0 + Waited, 1.0 + Waited);
 		TestHears(TEXT("started again"), Pitches[0]);
 	});
 
@@ -254,19 +257,91 @@ void FStageShowSpec::Define()
 		Held.Parameters.Dimmer = FPerihelionNumbers::Hard(0.25);
 		Stage->SetFixtures({{Held}});
 		Stage->StartShow({.bHasOpening = false});
+		const int32 Steady = Rendered->Rendered() + 48000;
+		Run(2.8);
+		// The hall answers the tone with a little more as it goes on, so the same stretch of it is compared.
+		const float Own = Rendered->LargestStep(Steady, Rendered->Rendered());
+		Stage->SetTransport({.Seconds = 0.0, .bIsPlaying = false});
+		Run(3.0);
+
+		Stage->SetTransport({.bIsPlaying = true});
 		Run(1.5);
 		const int32 Before = Rendered->Rendered();
-		const float Own = Rendered->LargestStep(Before - 12000, Before);
 		Stage->LoadShow({.Tracks = {{.Track = IdOf(0)}, {.Track = IdOf(2)}}});
 		Settle();
 		Run(0.5);
 		TestEqual(TEXT("The list is the new one"), Stage->GetState().Show.Tracks.Num(), 2);
-		TestTrue(TEXT("No step from sample to sample is larger than the tone's own"), Rendered->LargestStep(Before, Rendered->Rendered()) < 1.1f * Own);
+		const float Largest = Rendered->LargestStep(Before, Rendered->Rendered());
+		TestTrue(FString::Printf(TEXT("No step from sample to sample is larger than the tone's own: %.5f against %.5f, by %.2f s of the track"), Largest, Own, Stage->GetState().Seconds), Largest < 1.02f * Own);
 		const double Stood = Stage->GetState().Seconds;
 		Run(TrackSeconds - Stood + 1.0);
 		TestStands(TEXT("after the change"), 1, 1.0, TrackSeconds + 1.0);
 		TestHears(TEXT("after the change"), Pitches[2]);
 		TestTrue(TEXT("The programmer still holds its head"), Stage->GetState().FixturesSource == EPerihelionControlSource::Programmer);
+	});
+
+	It(TEXT("plays what comes in during a pause, and the built-in show where the list is taken away in one"), [this]() {
+		LoadThree();
+
+		for (const bool bIsTakenAway : {false, true})
+		{
+			Stage->LoadShow(Three());
+			Settle();
+			Stage->SetTransport({.TrackIndex = 1, .Seconds = TrackSeconds - 0.25, .bIsPlaying = true});
+			Settle();
+			Run(1.0);
+			TestTrue(TEXT("It stands in the pause"), Stage->GetState().Phase == EPerihelionPhase::Pause);
+
+			if (bIsTakenAway)
+			{
+				Stage->UnloadTrack({});
+			}
+			else
+			{
+				Stage->LoadTrack({.Track = IdOf(2)});
+				Settle();
+			}
+
+			Run(0.5);
+			TestTrue(TEXT("The show plays"), Stage->GetState().Phase == EPerihelionPhase::Show);
+			TestTrue(TEXT("It is not held"), Stage->GetState().bIsPlaying);
+			TestEqual(TEXT("How many tracks it has"), Stage->GetState().Show.Tracks.Num(), bIsTakenAway ? 0 : 1);
+		}
+	});
+
+	It(TEXT("plays the first track of a new list from its start where the show stands past its end"), [this]() {
+		LoadThree();
+		Serve(3, FStandInLauncher::Tone(Pitches[0], 1.0));
+		Stage->SetTransport({.Seconds = 2.0, .bIsPlaying = false});
+		Stage->LoadShow({.Tracks = {{.Track = IdOf(3)}, {.Track = IdOf(1)}}});
+		Settle();
+		TestStands(TEXT("in the new list"), 0, 0.0, 0.0);
+		TestTrue(TEXT("It is no pause"), Stage->GetState().Phase == EPerihelionPhase::Show);
+	});
+
+	It(TEXT("waits for the answer to the flash warning where the next act is another track's"), [this]() {
+		LoadThree();
+		Stage->SetTransport({.TrackIndex = 1, .bIsPlaying = true});
+		Settle();
+
+		/**
+		 * Goes to the next act with the warning up, and expects the show to play only once it is answered.
+		 */
+		const auto TestWaits = [this](const TCHAR* const From, const int32 Place) {
+			Stage->SetFlashes({.bIsWarningGiven = false});
+			Stage->NextAct({});
+			Settle();
+			TestEqual(FString::Printf(TEXT("The place it goes to from %s"), From), Stage->GetState().Show.TrackIndex.Get(INDEX_NONE), Place);
+			TestFalse(FString::Printf(TEXT("It plays from %s before the answer"), From), Stage->GetState().bIsPlaying);
+			Stage->SetFlashes({.bIsWarningGiven = true});
+			TestTrue(FString::Printf(TEXT("It plays from %s after the answer"), From), Stage->GetState().bIsPlaying);
+		};
+
+		TestWaits(TEXT("the second track"), 2);
+		Stage->SetTransport({.Seconds = TrackSeconds, .bIsPlaying = true});
+		Settle();
+		TestTrue(TEXT("It is over"), Stage->GetState().Phase == EPerihelionPhase::Over);
+		TestWaits(TEXT("the end"), 0);
 	});
 
 	It(TEXT("plays ninety minutes to their end at eight times the speed"), [this]() {

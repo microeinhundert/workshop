@@ -31,6 +31,11 @@ namespace Perihelion
 		FPerihelionTransport Transport;
 
 		/**
+		 * Whether it plays only once the flash warning is answered.
+		 */
+		bool bWaitsForWarning = false;
+
+		/**
 		 * How the show starts over, where it is no jump into it but a new start.
 		 */
 		TOptional<FPerihelionShowStart> Start;
@@ -123,8 +128,9 @@ namespace Perihelion
 		/**
 		 * Takes a command of the transport that goes to another track, which then plays once it is ready. Whether it
 		 * took it: the desk carries out every other one, and until then a jump before plays and holds as that one says.
+		 * One that waits for the answer to the flash warning does so there too.
 		 */
-		bool Jump(const FPerihelionTransport& Command);
+		bool Jump(const FPerihelionTransport& Command, bool bWaitsForWarning = false);
 
 		/**
 		 * Whether a jump, or a new start, waits for its track.

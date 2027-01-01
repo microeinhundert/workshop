@@ -137,13 +137,14 @@ namespace Perihelion
 		++Changes;
 	}
 
-	void FDesk::PlayPart(const FShowPart& Part, const FPerihelionTransport& Command)
+	void FDesk::PlayPart(const FShowPart& Part, const FPerihelionTransport& Command, const bool bWaitsForWarning)
 	{
 		const double Before = BeatNow();
+		const bool bIsToWait = bWaitsForWarning && !bIsWarningGiven;
 		Playback.Play(Part);
 		bIsFrozen = false;
-		bWaitsToPlay = false;
-		Transport = {.bIsPlaying = Command.bIsPlaying, .Rate = Command.Rate.Get(Transport.Rate)};
+		bWaitsToPlay = bIsToWait && Command.bIsPlaying;
+		Transport = {.bIsPlaying = Command.bIsPlaying && !bIsToWait, .Rate = Command.Rate.Get(Transport.Rate)};
 		StandAt(Playback.MomentInShow({}, Command.Seconds.Get(Playback.FirstSeconds())));
 		Programmer.PlayOver(Part.Score, Before, BeatNow());
 		Confetti.Clear();
@@ -168,7 +169,12 @@ namespace Perihelion
 
 	bool FDesk::HasActAfter() const
 	{
-		return Playback.HasActAfter(Now());
+		return Playback.HasActAfter(Now(), NextActEntrySeconds);
+	}
+
+	bool FDesk::WaitsToPlay() const
+	{
+		return bWaitsToPlay;
 	}
 
 	FDesk::ECrossing FDesk::Cross(const FShowMoment& Before, const double Position)

@@ -206,6 +206,20 @@ void FDeskPartsSpec::Define()
 		TestEqual(TEXT("It went over once"), Desk->Turns(), 1U);
 		TestTrue(TEXT("And still plays, for what follows that one"), Desk->State().bIsPlaying);
 	});
+
+	It(TEXT("has an act after the moment only where there is time to come into it"), [this]() {
+		// The built-in score begins again at 90 s, and its next act is entered a little later than it begins.
+		for (const double Seconds : {91.0, 92.0})
+		{
+			const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+			Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = Seconds});
+			Desk->SetTransport({.Seconds = 80.0, .bIsPlaying = false});
+			const bool bHasAct = Desk->HasActAfter();
+			TestEqual(FString::Printf(TEXT("Whether one comes in %.0f s"), Seconds), bHasAct, Seconds > 90.0 + FDesk::NextActEntrySeconds);
+			Desk->NextAct();
+			TestEqual(FString::Printf(TEXT("Whether the next act lies ahead in %.0f s"), Seconds), Desk->Seconds() > 80.0, bHasAct);
+		}
+	});
 }
 
 #endif

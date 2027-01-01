@@ -71,14 +71,14 @@ namespace Perihelion
 		return Present->Unload();
 	}
 
-	bool FShowLoader::Jump(const FPerihelionTransport& Command)
+	bool FShowLoader::Jump(const FPerihelionTransport& Command, const bool bWaitsForWarning)
 	{
 		if (Command.TrackIndex && *Command.TrackIndex != Place)
 		{
 			if (Entries.IsValidIndex(*Command.TrackIndex))
 			{
 				Entries[*Command.TrackIndex].Failure.Empty();
-				Jumping = FTrackJump{.Place = *Command.TrackIndex, .Transport = Command};
+				Jumping = FTrackJump{.Place = *Command.TrackIndex, .Transport = Command, .bWaitsForWarning = bWaitsForWarning};
 			}
 
 			return true;
@@ -92,6 +92,7 @@ namespace Perihelion
 		{
 			Jumping->Transport.bIsPlaying = Command.bIsPlaying;
 			Jumping->Transport.Rate = Command.Rate ? Command.Rate : Jumping->Transport.Rate;
+			Jumping->bWaitsForWarning = false;
 		}
 
 		return false;
@@ -146,6 +147,8 @@ namespace Perihelion
 
 		const FCheck Done = MoveTemp(*Check);
 		Check.Reset();
+		// Not the member yet, which may hold what was wrong with the list before.
+		FString Refusal;
 		TArray<FEntry> List;
 
 		if (Outcome->HasValue())
@@ -159,13 +162,15 @@ namespace Perihelion
 		}
 		else
 		{
-			Failure = Outcome->StealError();
+			Refusal = Outcome->StealError();
 		}
 
 		if (const double Seconds = LengthOf(List); Seconds > ShowLimits::LongestShowSeconds)
 		{
-			Failure = FString::Printf(TEXT("The Show is %.1f s long with its pauses, and may be %.0f s at most."), Seconds, ShowLimits::LongestShowSeconds);
+			Refusal = FString::Printf(TEXT("The Show is %.1f s long with its pauses, and may be %.0f s at most."), Seconds, ShowLimits::LongestShowSeconds);
 		}
+
+		Failure = MoveTemp(Refusal);
 
 		if (!Failure.IsEmpty())
 		{
@@ -260,11 +265,13 @@ namespace Perihelion
 				bDoesFollow = false;
 				Replacement.Reset();
 
-				if (Jumping)
+				// A jump that came while this list waited went to a place of the old one.
+				if (Jumping && Jumping->Start)
 				{
 					Landing.Jump = MoveTemp(*Jumping);
-					Jumping.Reset();
 				}
+
+				Jumping.Reset();
 			}
 
 			PresentTrack = MoveTemp(Track);
@@ -499,6 +506,13 @@ namespace Perihelion
 				.PauseSeconds = Entry.Asked.PauseSeconds.Get(0.0),
 				.Failure = Entry.Failure,
 			});
+		}
+
+		// Another score may be on its way, or have failed: what plays is the one that is loaded.
+		if (Said.Tracks.IsValidIndex(Place))
+		{
+			Said.Tracks[Place].Music = TrackState().Music;
+			Said.Tracks[Place].Score = TrackState().Score;
 		}
 
 		return Said;

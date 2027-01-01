@@ -332,6 +332,9 @@ namespace Perihelion
 			UE_LOGFMT(LogPerihelionStage, Warning, "The sound is not heard, so the light plays on without it.");
 			Sound->Silence();
 			State.Emplace<FGivenUp>();
+			// The next track is in no run any more, and starts one of its own.
+			bIsNextLaid = false;
+			Ending.Empty();
 
 			return WorldSeconds;
 		}

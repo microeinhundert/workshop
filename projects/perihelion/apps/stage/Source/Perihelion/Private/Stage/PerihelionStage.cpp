@@ -517,6 +517,10 @@ void APerihelionStage::LoadShow(const FPerihelionShowLoad& Command)
 
 void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
 {
+	// With nothing after it, a pause is the end.
+	const bool bWasPause = Desk->Now().IsPause();
+	const bool bWaitsToPlay = Desk->WaitsToPlay();
+	const bool bPlays = bWaitsToPlay || Desk->State().bIsPlaying;
 	const bool bWasLoaded = Tracks->Unload();
 	TellNext(false);
 
@@ -525,7 +529,14 @@ void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
 		return;
 	}
 
-	Desk->PlayScore(Score::BuiltIn());
+	if (bWasPause)
+	{
+		Desk->PlayPart({.Score = Score::BuiltIn()}, {.bIsPlaying = bPlays}, bWaitsToPlay);
+	}
+	else
+	{
+		Desk->PlayScore(Score::BuiltIn());
+	}
 
 	if (Conductor)
 	{
@@ -551,22 +562,27 @@ void APerihelionStage::LetTracksLand()
 
 void APerihelionStage::Land(const FTrackLanding& Landing)
 {
+	const bool bWasPause = Desk->Now().IsPause();
+	const bool bWaitsToPlay = Desk->WaitsToPlay();
+	const bool bPlays = bWaitsToPlay || Desk->State().bIsPlaying;
 	// The desk is to know what follows before it stands at a moment of the track: at its end that makes it a pause.
 	TellNext(false);
 	const FShowPart Part = PartOf(Landing.Track, Landing.bDoesFollow);
 
 	if (Landing.Jump)
 	{
-		Desk->PlayPart(Part, Landing.Jump->Transport);
+		Desk->PlayPart(Part, Landing.Jump->Transport, Landing.Jump->bWaitsForWarning);
 	}
-	// The pause was one of the old list, and no moment of the new.
-	else if (Landing.bIsOfNewList && Desk->Now().IsPause())
-	{
-		Desk->PlayPart(Part, {.bIsPlaying = Desk->State().bIsPlaying});
-	}
-	else
+	else if (!Landing.bIsOfNewList || !bWasPause)
 	{
 		Desk->PlayScore(Part);
+	}
+
+	// A pause of the old list is no moment of the new, whose first track is not to
+	// be passed over either where the show stood at a moment past its end.
+	if (Landing.bIsOfNewList && !Landing.Jump && (bWasPause || Desk->Now().IsPause()))
+	{
+		Desk->PlayPart(Part, {.bIsPlaying = bPlays}, bWaitsToPlay);
 	}
 
 	if (Conductor)
@@ -805,7 +821,8 @@ void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 
 	// A track that follows another begins with its sound, and the first of the show with its score.
 	const double First = *After > 0 ? Tracks->StartsAt(*After) : 0.0;
-	Tracks->Jump({.TrackIndex = *After, .Seconds = First + FDesk::NextActEntrySeconds, .bIsPlaying = Desk->Now().IsOver() || Desk->State().bIsPlaying});
+	const bool bWaitsForWarning = Desk->Now().IsOver() || Desk->WaitsToPlay();
+	Tracks->Jump({.TrackIndex = *After, .Seconds = First + FDesk::NextActEntrySeconds, .bIsPlaying = bWaitsForWarning || Desk->State().bIsPlaying}, bWaitsForWarning);
 }
 
 FPerihelionStageState APerihelionStage::GetState() const

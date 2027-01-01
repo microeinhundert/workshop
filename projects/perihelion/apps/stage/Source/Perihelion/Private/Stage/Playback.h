@@ -104,9 +104,10 @@ namespace Perihelion
 		double LastStep() const;
 
 		/**
-		 * Whether an act of the show begins after a moment of it, before the part ends.
+		 * Whether an act of the show begins after a moment of it,
+		 * and the part lasts for some seconds more of it at least.
 		 */
-		bool HasActAfter(const FShowMoment& Moment) const;
+		bool HasActAfter(const FShowMoment& Moment, double EntrySeconds) const;
 
 		/**
 		 * A time taken into the show's length, seconds, as if it went round.

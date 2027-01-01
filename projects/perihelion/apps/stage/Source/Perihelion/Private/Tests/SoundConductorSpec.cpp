@@ -830,6 +830,27 @@ void FSoundConductorSpec::Define()
 			TestEqual(TEXT("Where it stands after three seconds, seconds"), Desk->Seconds(), 13.0 - FSoundConductor::PatienceSeconds, 0.05);
 		});
 
+		It(TEXT("is heard again with the next track where the one before fell silent"), [this]() {
+			AddExpectedMessagePlain(TEXT("The sound is not heard"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			PlayTo(TickingTrack(12.0 * BeatSeconds));
+			FollowWith(TickingTrack(20.0), 0.0);
+			GoTo(3.0);
+			Run(1.0);
+
+			// The output stands still, as it does while the system changes it.
+			for (int32 Index = 0; Index < 60; ++Index)
+			{
+				Desk->Advance(Conductor->Follow(*Desk, FRenderedSound::FrameSeconds));
+			}
+
+			Run(2.0);
+			TestEqual(TEXT("How often the desk went over"), Desk->Turns(), 1U);
+			// Its first beat comes in with the run's own fade, while the light waits for the output.
+			const int32 Started = Rendered->Rendered();
+			Run(3.0);
+			TestTrue(TEXT("The next one is heard, with the light"), TestTogether(TEXT("After the silence"), Started) >= 3);
+		});
+
 		It(TEXT("keeps the light with a track over ten minutes: led in, held, played on, jumped and slowed by long frames"), [this]() {
 			PlayTo(TickingTrack(660.0));
 			Start(Opening::LengthSeconds - 2.0);

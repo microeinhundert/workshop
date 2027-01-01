@@ -291,6 +291,61 @@ void FShowLoaderSpec::Define()
 		TestStands(TEXT("in the shorter list"), 0, INDEX_NONE);
 	});
 
+	It(TEXT("lets go of a jump into the old list as the first track of a new one comes in"), [this]() {
+		ServeFour();
+		Load(ListOf({1, 2, 3}));
+		Loader->Load(ListOf({4, 2}), Rate);
+		Until([this]() {
+			return !Loader->TrackState().Fetching.IsEmpty();
+		});
+		TestTrue(TEXT("A jump to the old list's third is taken"), Loader->Jump({.TrackIndex = 2, .Seconds = 0.3, .bIsPlaying = true}));
+		const TOptional<FTrackLanding> First = Settled();
+		TestTrue(TEXT("The new list's first lands, by no jump"), First && First->bIsOfNewList && !First->Jump);
+		TestStands(TEXT("in the new list"), 0, 1);
+	});
+
+	It(TEXT("takes a list though the one before it failed while it was measured"), [this]() {
+		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		AddExpectedMessagePlain(TEXT("Body stream read failed"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		AddExpectedMessagePlain(TEXT("body_stream_read_failure"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, -1);
+
+		for (const int32 Broken : {5, 6})
+		{
+			Launcher->ServeCut(PathOf(Broken), FStandInLauncher::Tone(440.0, 4.0), 1000000);
+		}
+
+		Launcher->Hold(PathOf(7));
+		Loader->Load(ListOf({5, 6}), Rate);
+		Until([this]() {
+			return !Loader->TrackState().Fetching.IsEmpty();
+		});
+		Loader->Load(ListOf({7}), Rate);
+		Until([this]() {
+			return !Loader->State().Failure.IsEmpty();
+		});
+		TestTrue(FString::Printf(TEXT("The one before says why it cannot be played: %s"), *Loader->State().Failure), Loader->State().Failure.StartsWith(TEXT("None of its Tracks")));
+		const TOptional<FTrackLanding> Landing = Until([this]() {
+			Launcher->Answer(FStandInLauncher::Tone(440.0, 0.5));
+
+			return !Loader->State().bIsLoading;
+		});
+		TestTrue(TEXT("The one after it lands"), Landing && Landing->bIsOfNewList);
+		TestTrue(TEXT("And says no failure"), Loader->State().Failure.IsEmpty());
+	});
+
+	It(TEXT("names the score that plays where a changed one cannot be had"), [this]() {
+		AddExpectedMessagePlain(TEXT("is not loaded"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		ServeFour();
+		Load(ListOf({1, 2}));
+		Loader->Load(FPerihelionTrackLoad{.Track = IdOf(1), .Music = IdOf(8), .Score = IdOf(9)}, Rate);
+		Until([this]() {
+			return !Loader->TrackState().FailedScore.IsEmpty();
+		});
+		TestTrue(TEXT("It was refused"), Loader->TrackState().FailedScore == IdOf(9));
+		TestTrue(TEXT("The list names no score"), Loader->State().Tracks[0].Score.IsEmpty());
+		TestTrue(TEXT("And no music"), Loader->State().Tracks[0].Music.IsEmpty());
+	});
+
 	It(TEXT("keeps the game thread free while two of the longest tracks at a CD's rate are fetched, read and converted"), [this]() {
 		constexpr int32 FileRate = 44100;
 		constexpr double MebiBytes = 1024.0 * 1024.0;

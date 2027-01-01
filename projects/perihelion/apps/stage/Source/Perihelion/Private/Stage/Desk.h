@@ -88,9 +88,10 @@ namespace Perihelion
 
 		/**
 		 * Plays another part of the show from a moment of it on, or from its first, as a jump does. What follows it is
-		 * told before (`FollowWith`). What the programmer holds stays, as over every change of a part.
+		 * told before (`FollowWith`). What the programmer holds stays, as over every change of a part. One that waits
+		 * for the flash warning plays only once that is answered; a command of its own plays whether it is or not.
 		 */
-		void PlayPart(const FShowPart& Part, const FPerihelionTransport& Command);
+		void PlayPart(const FShowPart& Part, const FPerihelionTransport& Command, bool bWaitsForWarning = false);
 
 		/**
 		 * Says what comes after the part that plays, in place of what was said before; none where the show ends
@@ -105,9 +106,15 @@ namespace Perihelion
 		uint32 Turns() const;
 
 		/**
-		 * Whether an act begins after the moment the desk is at, before the part that plays ends.
+		 * Whether there is an act after the moment the desk is at
+		 * that `NextAct` comes into before the part that plays ends.
 		 */
 		bool HasActAfter() const;
+
+		/**
+		 * Whether the show stands only until the flash warning is answered, and plays on then.
+		 */
+		bool WaitsToPlay() const;
 
 		/**
 		 * Plays the show from a moment on, at the rate the transport has: from its first beat,

@@ -163,9 +163,9 @@ namespace Perihelion
 		return Round + (Next ? *Next : ScoreSource->LengthSeconds());
 	}
 
-	bool FPlayback::HasActAfter(const FShowMoment& Moment) const
+	bool FPlayback::HasActAfter(const FShowMoment& Moment, const double EntrySeconds) const
 	{
-		return !Moment.IsDark() && (Moment.IsOpening() || NextActStart(Moment.Seconds) < Length);
+		return !Moment.IsDark() && (Moment.IsOpening() || NextActStart(Moment.Seconds) + EntrySeconds < Length);
 	}
 
 	double FPlayback::IntoActAfter(const FShowMoment& Moment, const double EntrySeconds) const
