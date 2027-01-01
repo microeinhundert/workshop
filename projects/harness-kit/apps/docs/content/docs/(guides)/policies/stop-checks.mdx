@@ -27,7 +27,7 @@ In a monorepo, let the task runner find the packages a change touches. `{diff_ba
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/stop-checks/monorepo.config.ts</include>
 
-- `diffBase` sets that commit. Without it, it is the one the session started on; here it is where the branch left `origin/main`.
+- `diffBase` sets that commit; here it is where the branch left `origin/main`. Without it, [the session's own changes](#what-counts-as-the-sessions-change) count.
 - `fallbackRun` runs instead when git finds no such commit.
 - `require` names a file the command needs, and what to run when it is missing.
 
@@ -59,6 +59,17 @@ These rules hold for `lint-on-stop`, `stop-command`, `work-saved` and the [check
 </include>
 
 `lint-on-stop` counts each linter by itself. To let one session end regardless, a person starts it with the entry's [override](/docs/configuration#let-a-person-override-one-policy).
+
+## What counts as the session's change
+
+`lint-on-stop` and `stop-command` look at what the session committed, and at every file that is not committed yet. They count from the commit the session started on.
+
+What others merge in the meantime is left out: a commit that is on the default branch of `origin` too does not count. So a session that runs for days can pull or merge `main` and still answers for its own work alone. A commit the session itself pushed to that branch no longer counts either.
+
+- **Commits of others from any other branch** count once the session merges them in. To count from where your branch left another one, set `diffBase: [{ mergeBase: 'origin/develop' }]`.
+- **On a branch that already had work on it**, `{diff_base}` names a commit taken in from the default branch, once the session merges that. A tool that looks for the changes itself then sees the earlier work of the branch too. `{files}` stays exact.
+- **When the session rebases such a branch**, its earlier work counts as well, since a rebase commits it anew.
+- **When `git branch --remotes` does not list the default branch**, as in a clone of a single branch, what others merged there counts. If yours has another name than `main`, `git remote set-head origin --auto` tells git which one it is.
 
 ## Hold a subagent
 
