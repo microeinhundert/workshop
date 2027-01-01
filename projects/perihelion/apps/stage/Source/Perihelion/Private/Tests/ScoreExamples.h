@@ -93,11 +93,11 @@ namespace Perihelion::ScoreExamples
 
 	/**
 	 * A Score of 15 minutes with 3,500 Clips, and the music for it, whose tempo changes. Every group of heads plays
-	 * over washes, with phasers, swings, reactions to a music full of Onsets and entries for single heads, and the
-	 * lasers, the Strobes, the Pixel lines, the rails and the flown battens play all the while beside them. Two
-	 * Lanes of the Screens cross from Clip to Clip at once, with as many pictures on every panel as one may have,
-	 * and the flames, the sparks, the jets and the smoke fire at the start of each. Two Lanes of Looks
-	 * fade over each other all the while, and the confetti is thrown near the end.
+	 * over washes, with phasers, swings, entries for single heads and reactions to a hi-hat that sounds 16 times a
+	 * second, which most lamps ring on from for 16 beats, and the lasers, the Strobes, the Pixel lines, the rails and
+	 * the flown battens play all the while beside them. Two Lanes of the Screens cross from Clip to Clip at once, with
+	 * as many pictures on every panel as one may have, and the flames, the sparks, the jets and the smoke fire at the
+	 * start of each. Two Lanes of Looks fade over each other all the while, and the confetti is thrown near the end.
 	 */
 	TPair<TSharedRef<FJsonObject>, TSharedRef<FJsonObject>> Longest();
 }

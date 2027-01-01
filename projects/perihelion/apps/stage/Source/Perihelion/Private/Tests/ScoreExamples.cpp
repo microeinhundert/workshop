@@ -107,9 +107,10 @@ namespace Perihelion::ScoreExamples
 		}
 
 		/**
-		 * The sounds of one beat after the other, two to a beat.
+		 * How often the hi-hat of the longest Score sounds, with a kick or a snare
+		 * beside every eighth of its sounds: nearly as many sounds as a music may have.
 		 */
-		constexpr const TCHAR* Beaten[] = {TEXT("Kick"), TEXT("Hat"), TEXT("Snare"), TEXT("Hat")};
+		constexpr int32 HatsASecond = 16;
 
 		/**
 		 * The groups of heads and how many each has, as the format names them.
@@ -150,7 +151,7 @@ namespace Perihelion::ScoreExamples
 			{TEXT(R"("Kind":"Lasers","Bank":"Low")"), {TEXT(R"({"Bank":{"Bank":"Low"},"Parameters":{"Level":{"Values":[1]},"Height":{"Values":[10]}}})"), TEXT(R"({"Bank":{"Bank":"Low"},"Parameters":{"Level":{"Values":[0.4]},"Roll":{"Values":[0,90]}}})")}},
 			{TEXT(R"("Kind":"Strobes")"),
 				{TEXT(R"({"Parameters":{"Intensity":{"Intensity":0.6},"Mode":{"Mode":"Flash"},"Rate":{"Rate":1},"SpreadAlong":{"SpreadAlong":0.5}}})"), TEXT(R"({"Parameters":{"Plates":{"Plates":0.3},"Mode":{"Mode":"Sparkle"},"Density":{"Density":0.05}}})")}},
-			{TEXT(R"("Kind":"Strobes")"), {TEXT(R"({"Row":{"Row":1},"Parameters":{"Intensity":{"Intensity":0.2}}})"), TEXT(R"({"Column":{"Column":2},"Parameters":{"Color":{"Color":{"Preset":"Key"}}}})")}},
+			{TEXT(R"("Kind":"Strobes")"), {TEXT(R"({"Row":{"Row":1},"Parameters":{"Intensity":{"Intensity":0.2}}})"), TEXT(R"({"Column":{"Column":2},"Parameters":{"Intensity":{"Intensity":0.3},"Color":{"Color":{"Preset":"Key"}}}})")}},
 			{TEXT(R"("Kind":"PixelLines")"), {TEXT(R"({"Parameters":{"Level":{"Level":0.8},"Source":{"Source":"Runner"},"Color":{"Color":{"Preset":"Accent"}},"Speed":{"Speed":10}}})"),
 												 TEXT(R"({"Parameters":{"Level":{"Level":0.5},"Source":{"Source":"Wave"},"Color":{"Color":{"Preset":"Key"}}}})")}},
 			{TEXT(R"("Kind":"PixelLines")"),
@@ -254,9 +255,14 @@ namespace Perihelion::ScoreExamples
 		Set(Music, TEXT("Grid"), TEXT(R"({"Anchors":[{"Beat":0,"Seconds":0},{"Beat":840,"Seconds":420}],"Tempo":150})"));
 		TArray<TSharedPtr<FJsonValue>> Onsets;
 
-		for (int32 Index = 0; Index < 7200; ++Index)
+		for (int32 Index = 0; Index < 900 * HatsASecond; ++Index)
 		{
-			Onsets.Add(ValueOf(FString::Printf(TEXT(R"({"Kind":"%s","Seconds":%f,"Strength":%f})"), Beaten[Index % UE_ARRAY_COUNT(Beaten)], Index / 8.0, 0.5 + (Index % 5) / 10.0)));
+			if (Index % 8 == 0)
+			{
+				Onsets.Add(ValueOf(FString::Printf(TEXT(R"({"Kind":"%s","Seconds":%f,"Strength":%f})"), Index % 16 == 0 ? TEXT("Kick") : TEXT("Snare"), Index / static_cast<double>(HatsASecond), 0.5 + (Index % 5) / 10.0)));
+			}
+
+			Onsets.Add(ValueOf(FString::Printf(TEXT(R"({"Kind":"Hat","Seconds":%f,"Strength":%f})"), Index / static_cast<double>(HatsASecond), 0.5 + (Index % 5) / 10.0)));
 		}
 
 		Music->SetArrayField(TEXT("Onsets"), Onsets);
@@ -300,7 +306,7 @@ namespace Perihelion::ScoreExamples
 
 			for (int32 Clip = 0; Clip < ClipsALane; ++Clip)
 			{
-				const TCHAR* const Reactions[] = {TEXT(""), TEXT(R"("Reaction":{"Kind":"Strike","Onset":"Kick","RingBeats":1},)"), TEXT(R"("Reaction":{"Kind":"Step","Onset":"Snare"},)"), TEXT(R"("Reaction":{"Kind":"Energy","QuietLevel":0.2,"LoudLevel":1},)")};
+				const TCHAR* const Reactions[] = {TEXT(""), TEXT(R"("Reaction":{"Kind":"Strike","Onset":"Hat","RingBeats":16},)"), TEXT(R"("Reaction":{"Kind":"Step","Onset":"Hat"},)"), TEXT(R"("Reaction":{"Kind":"Energy","QuietLevel":0.2,"LoudLevel":1},)")};
 				const FString Entry =
 					bIsWash
 						? FString::Printf(
@@ -353,12 +359,22 @@ namespace Perihelion::ScoreExamples
 		// The Screens come last: a Spec changes a Clip of the topmost Lane.
 		for (const auto& [Kind, Entries] : OtherLanes)
 		{
-			const TCHAR* const Crossing = FStringView(Kind).Contains(TEXT("Screens")) ? TEXT("\"Crossing\":\"Wipe\",") : TEXT("");
+			const FStringView Named(Kind);
+			const TCHAR* More = TEXT(R"("Reaction":{"Kind":"Strike","Onset":"Hat","RingBeats":16},)");
 			TArray<FString> Clips;
+
+			if (Named.Contains(TEXT("Screens")))
+			{
+				More = TEXT("\"Crossing\":\"Wipe\",");
+			}
+			else if (Named.Contains(TEXT("Rails")) || Named.Contains(TEXT("Flown")))
+			{
+				More = TEXT("");
+			}
 
 			for (int32 Clip = 0; Clip < ClipsALane; ++Clip)
 			{
-				Clips.Add(FString::Printf(TEXT(R"({"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":4,"FadeOutBeats":0,%s"Entries":[%s]})"), Lane, Clip, Clip * ClipBeats, ClipBeats, Crossing, Entries[Clip % 2]));
+				Clips.Add(FString::Printf(TEXT(R"({"Id":"clip-%d-%d","bIsChangedByHand":false,"StartBeat":%f,"LengthBeats":%f,"FadeInBeats":4,"FadeOutBeats":0,%s"Entries":[%s]})"), Lane, Clip, Clip * ClipBeats, ClipBeats, More, Entries[Clip % 2]));
 			}
 
 			Set(Score, FString::Printf(TEXT("Lanes[%d]"), Lane), FString::Printf(TEXT(R"({%s,"Id":"lane-%d","Clips":[%s]})"), Kind, Lane, *FString::Join(Clips, TEXT(","))));

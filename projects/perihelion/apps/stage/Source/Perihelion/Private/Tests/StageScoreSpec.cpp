@@ -144,7 +144,15 @@ void Run(const double Seconds) const
  */
 void Load(const int32 Version) const
 {
-	Stage->LoadTrack({.Track = Track, .Music = Music, .Score = IdOf(Version)});
+	LoadOver(Music, Version);
+}
+
+/**
+ * The same over another music, by its ID.
+ */
+void LoadOver(const FString& Measured, const int32 Version) const
+{
+	Stage->LoadTrack({.Track = Track, .Music = Measured, .Score = IdOf(Version)});
 	Perihelion::FStandInLauncher::Work([this]() {
 		Run(Perihelion::FRenderedSound::FrameSeconds);
 
@@ -327,6 +335,34 @@ void FStageScoreSpec::Define()
 
 			AddInfo(FString::Printf(TEXT("%s is seen %.0f to %.0f ms after it changed; the first Score took %.0f ms"), When, Soonest, Longest, First));
 			TestTrue(FString::Printf(TEXT("%s is seen after %.0f ms"), When, Soonest), Soonest < Most);
+		}
+	});
+
+	It(TEXT("answers a sound that is moved or taken away in the music alone, without a change of the Score"), [this]() {
+		const TSharedRef<FJsonObject> Measured = ScoreExamples::Json(TEXT("short.music.json"));
+		const TSharedRef<FJsonObject> Score = ScoreExamples::Json(TEXT("short.score.json"));
+		const FString Struck = ScoreExamples::ClipOf(TEXT("struck"), 0.0, 32.0, 0.0, 0.0, TEXT(R"("Reaction":{"Kind":"Strike","Onset":"Other","RingBeats":2},"Entries":[{"Parameters":{"Intensity":{"Intensity":1}}}])"));
+		ScoreExamples::Set(Score, TEXT("Lanes"), FString::Printf(TEXT("[%s]"), *ScoreExamples::LaneOf(TEXT("\"Strobes\""), TEXT("strobes"), {Struck})));
+		ScoreExamples::Set(Score, TEXT("ByHand"), FString());
+		ScoreExamples::Set(Measured, TEXT("Onsets"), TEXT(R"([{"Kind":"Other","Seconds":1,"Strength":1},{"Kind":"Other","Seconds":9,"Strength":1}])"));
+		ServeShow(Measured, Score, 15.8);
+
+		const FString Moved = FString::ChrN(64, TEXT('b'));
+		ScoreExamples::Set(Measured, TEXT("Onsets"), TEXT(R"([{"Kind":"Other","Seconds":1,"Strength":1},{"Kind":"Other","Seconds":7.75,"Strength":1}])"));
+		Launcher->Serve(FString::Printf(TEXT("/music/%s.json"), *Moved), ScoreExamples::BytesOf(Measured));
+		const FString Gone = FString::ChrN(64, TEXT('c'));
+		ScoreExamples::Set(Measured, TEXT("Onsets"), TEXT(R"([{"Kind":"Other","Seconds":1,"Strength":1}])"));
+		Launcher->Serve(FString::Printf(TEXT("/music/%s.json"), *Gone), ScoreExamples::BytesOf(Measured));
+
+		Begin();
+		Load(0);
+		Stage->SetTransport({.Seconds = 8.0, .bIsPlaying = false});
+
+		for (const auto& [When, Over, Light] : {TTuple<const TCHAR*, FString, double>(TEXT("Before the sound"), Music, 0.0), {TEXT("Half a beat after the sound that was moved"), Moved, 0.75}, {TEXT("Once it is gone"), Gone, 0.0}})
+		{
+			LoadOver(Over, 0);
+			Run(0.1);
+			TestEqual(When, static_cast<double>(Stage->ShownFrame().Strobes[0].Intensity), Light, 1e-4);
 		}
 	});
 
