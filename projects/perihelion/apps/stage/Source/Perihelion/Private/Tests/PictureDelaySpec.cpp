@@ -23,19 +23,14 @@ void FPictureDelaySpec::Define()
 		TestEqual(TEXT("Seconds"), FPictureDelay::Expect(10.0, 0.1, 1, 10.3), 0.1 + 0.05, 1e-9);
 	});
 
-	It(TEXT("expects no picture later than the longest that is believed"), [this]() {
+	It(TEXT("expects a slow stage's pictures as late as they are"), [this]() {
+		// Seven pictures a second with four on their way, as the engine keeps them on Linux.
+		TestEqual(TEXT("Seconds"), FPictureDelay::Expect(10.0, 0.143, 4, 10.0), 4.5 * 0.143, 1e-9);
+	});
+
+	It(TEXT("believes no more pictures on their way than the engine keeps"), [this]() {
 		// As with a window that is not drawn for a while, whose pictures are settled and never done.
-		TestEqual(TEXT("Seconds"), FPictureDelay::Expect(10.0, 0.1, 500, 10.02), FPictureDelay::LongestSeconds, 1e-9);
-	});
-
-	It(TEXT("takes the pace of the last three pictures, so that it is over a change after them"), [this]() {
-		TestEqual(TEXT("Before the third, seconds"), FPictureDelay::PaceOf({1.0, 1.06, 1.12}), 0.0);
-		TestEqual(TEXT("At a steady pace, seconds"), FPictureDelay::PaceOf({1.0, 1.06, 1.12, 1.18}), 0.06, 1e-9);
-		TestEqual(TEXT("Three pictures after a slower one began, seconds"), FPictureDelay::PaceOf({1.0, 1.06, 1.12, 1.22, 1.32, 1.42}), 0.1, 1e-9);
-	});
-
-	It(TEXT("does not believe a picture that was held up for longer than any takes"), [this]() {
-		TestEqual(TEXT("Seconds"), FPictureDelay::PaceOf({1.0, 1.1, 1.2, 21.2}), (0.1 + 0.1 + FPictureDelay::LongestSeconds) / 3.0, 1e-9);
+		TestEqual(TEXT("Seconds"), FPictureDelay::Expect(10.0, 0.1, 500, 10.0), 0.45, 1e-9);
 	});
 
 	It(TEXT("expects nothing before the pace is known"), [this]() {

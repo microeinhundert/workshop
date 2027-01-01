@@ -73,27 +73,10 @@ namespace Perihelion
 
 	double FPictureDelay::Expect(const double LastDoneAt, const double Pace, const uint64 OnTheWay, const double Now)
 	{
-		const double Takes = LastDoneAt + static_cast<double>(OnTheWay) * Pace - Now;
+		const double Takes = LastDoneAt + static_cast<double>(FMath::Min(OnTheWay, MostOnTheWay)) * Pace - Now;
 
 		// The pace is what the slowest step of a picture takes, so none is done sooner, were those before it overdue.
-		return FMath::Min(FMath::Max(Takes, Pace) + Pace / 2.0, LongestSeconds);
-	}
-
-	double FPictureDelay::PaceOf(const TConstArrayView<double> DoneAt)
-	{
-		if (DoneAt.Num() <= PacePictures)
-		{
-			return 0.0;
-		}
-
-		double Steps = 0.0;
-
-		for (int32 Picture = DoneAt.Num() - PacePictures; Picture < DoneAt.Num(); ++Picture)
-		{
-			Steps += FMath::Min(DoneAt[Picture] - DoneAt[Picture - 1], LongestSeconds);
-		}
-
-		return Steps / PacePictures;
+		return FMath::Max(Takes, Pace) + Pace / 2.0;
 	}
 
 	void FPictureDelay::EndFrame()
@@ -113,19 +96,22 @@ namespace Perihelion
 
 	void FPictureDelay::TakeDone()
 	{
-		while (!Pictures.IsEmpty() && Pictures[0].Done->Poll())
+		const double Now = FPlatformTime::Seconds();
+		int32 Count = 0;
+
+		while (Count < Pictures.Num() && Pictures[Count].Done->Poll())
 		{
-			const double Now = FPlatformTime::Seconds();
-
-			if (DoneAt.Num() > PacePictures)
-			{
-				DoneAt.RemoveAt(0);
-			}
-
-			DoneAt.Add(Now);
-			LastDone.WriteAndSwap({.Frame = Pictures[0].Frame, .At = Now, .Pace = PaceOf(DoneAt)});
-			UE_LOGFMT(LogPerihelionPictures, Verbose, "Picture {Frame} is done at {Done} s.", Pictures[0].Frame, Now);
-			Pictures.RemoveAt(0);
+			UE_LOGFMT(LogPerihelionPictures, Verbose, "Picture {Frame} is done at {Done} s.", Pictures[Count].Frame, Now);
+			++Count;
 		}
+
+		if (Count == 0)
+		{
+			return;
+		}
+
+		Pace.Take(Now, Count);
+		LastDone.WriteAndSwap({.Frame = Pictures[Count - 1].Frame, .At = Now, .Pace = Pace.Seconds()});
+		Pictures.RemoveAt(0, Count);
 	}
 }

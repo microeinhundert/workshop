@@ -5,6 +5,8 @@
 #include "RHIFwd.h"
 #include "RHIResources.h"
 
+#include "HallSound/PicturePace.h"
+
 namespace Perihelion
 {
 	struct FShowMoment;
@@ -19,14 +21,10 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * The longest picture that is believed, seconds: one that took longer was held up by something else.
+		 * The most pictures that are believed to be on their way: three that the engine
+		 * keeps for the graphics processor, and the one that is settled. More are in a window that is not drawn.
 		 */
-		static constexpr double LongestSeconds = 0.5;
-
-		/**
-		 * Over how many pictures the pace is taken: fewer follow a change sooner, and more move the light more evenly.
-		 */
-		static constexpr int32 PacePictures = 3;
+		static constexpr uint64 MostOnTheWay = 4;
 
 		/**
 		 * Starts to measure, for as long as what it gives is kept.
@@ -62,12 +60,6 @@ namespace Perihelion
 		 * so at another and some are on their way, this one among them: each is done a pace after the one before it.
 		 */
 		static double Expect(double LastDoneAt, double Pace, uint64 OnTheWay, double Now);
-
-		/**
-		 * How long after one picture the next is done, seconds, from when the last ones
-		 * were, the oldest first: the mean of the last few. 0 where there are fewer.
-		 */
-		static double PaceOf(TConstArrayView<double> DoneAt);
 
 	private:
 		/**
@@ -129,9 +121,9 @@ namespace Perihelion
 		TOptional<FPicture> Rendered;
 
 		/**
-		 * When the last pictures were done, seconds, as many as the pace is taken from. The rendering thread's.
+		 * The pace of those that are done. The rendering thread's.
 		 */
-		TArray<double> DoneAt;
+		FPicturePace Pace;
 
 		/**
 		 * The last one, from the rendering thread to the game thread.
