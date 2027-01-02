@@ -21,6 +21,11 @@ namespace Perihelion
 		void Take(const FEffectDevicesState& Devices, FDeviceSeconds DeviceSeconds);
 
 		/**
+		 * Follows the devices' clock to another moment: by how far it was set on, seconds.
+		 */
+		void OnClockSet(double By);
+
+		/**
 		 * Clears the air.
 		 */
 		void Clear();

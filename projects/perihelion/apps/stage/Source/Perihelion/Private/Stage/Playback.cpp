@@ -13,8 +13,8 @@ namespace Perihelion
 	}
 
 	FPlayback::FPlayback(const FShowPart& Part)
-		: ScoreSource(Part.Score), Length(ShowSteps::MomentOf(ShowSteps::From(Part.ForSeconds.Get(ScoreSource->LengthSeconds())))), SoundEndsAt(Part.SoundEndsAt.Get(Part.ForSeconds.Get(Length))), EntersAt(Part.EntersAt), StartSeconds(Part.StartsAt),
-		  Crane(MakeShared<FCraneFlight>(*ScoreSource, FirstSeconds(), FMath::Min(Length, SoundEndsAt), !Part.ForSeconds)), OpeningSource(MakeShared<FOpeningSource>(ScoreSource))
+		: ScoreSource(Part.Score), Length(ShowSteps::MomentOf(ShowSteps::From(Part.ForSeconds.Get(ScoreSource->LengthSeconds())))), SoundEndsAt(Part.SoundEndsAt.Get(Part.ForSeconds.Get(Length))), EntersAt(Part.EntersAt),
+		  Own{.Crane = MakeShared<FCraneFlight>(*ScoreSource, FirstSeconds(), FliesUntil(), !Part.ForSeconds), .StartSeconds = Part.StartsAt}, OpeningSource(MakeShared<FOpeningSource>(ScoreSource))
 	{
 		// Each time round would else sample the show a little off the steps of the time before.
 		check(ScoreSource->LengthSeconds() == ShowSteps::MomentOf(ShowSteps::Nearest(ScoreSource->LengthSeconds())));
@@ -170,22 +170,76 @@ namespace Perihelion
 
 	double FPlayback::ShowSeconds(const FShowMoment& Moment) const
 	{
-		return StartSeconds + SinceFirstBeat(Moment);
+		return Course().StartSeconds + SinceFirstBeat(Moment);
 	}
 
 	double FPlayback::NextStartsAt(const FShowPart& Next, const double PauseSeconds) const
 	{
-		return StartSeconds + SoundEndsAt + PauseSeconds - Next.EntersAt.Get(0.0);
+		return Course().StartSeconds + SoundEndsAt + PauseSeconds - Next.EntersAt.Get(0.0);
 	}
 
-	double FPlayback::StartsAt() const
+	void FPlayback::GoOnFrom(const FPlayback& Before, const double AtShowSeconds, const FShowMoment& Stands)
 	{
-		return StartSeconds;
+		const FCourse& Old = Before.Course();
+		const double Seconds = SinceFirstBeat(Stands);
+		TSharedRef<const FCraneFlight> Crane = Own.Crane;
+
+		if (Stands.IsDark())
+		{
+			// Nothing is flown in the dark but what the part that ended left.
+			Crane = Old.Crane;
+		}
+		else if (!Stands.IsOpening())
+		{
+			Crane = MakeShared<FCraneFlight>(*ScoreSource, Seconds, FliesUntil(), *Old.Crane, AtShowSeconds - Old.StartSeconds);
+		}
+
+		GoingOn = FCourse{.Crane = Crane, .StartSeconds = AtShowSeconds - Seconds, .FromSeconds = Stands.Seconds};
+	}
+
+	void FPlayback::StartAnew()
+	{
+		GoingOn.Reset();
+	}
+
+	void FPlayback::Follow(const FShowMoment& From, const FShowMoment& To)
+	{
+		if (!GoingOn)
+		{
+			return;
+		}
+
+		if (From.IsDark() && !To.IsDark())
+		{
+			StartAnew();
+		}
+		else if (To.Seconds < GoingOn->FromSeconds)
+		{
+			const FPlayback Before = *this;
+			const double Show = ShowSeconds(To) + Length;
+			GoOnFrom(Before, Show, To);
+			GoingOn->Crane = Before.IsCraneHomeAt(Show) ? Own.Crane : GoingOn->Crane;
+		}
+	}
+
+	bool FPlayback::IsCraneHomeAt(const double AtShowSeconds) const
+	{
+		return Course().Crane->IsHomeAt(AtShowSeconds - Course().StartSeconds);
+	}
+
+	const FPlayback::FCourse& FPlayback::Course() const
+	{
+		return GoingOn ? *GoingOn : Own;
+	}
+
+	double FPlayback::FliesUntil() const
+	{
+		return FMath::Min(Length, SoundEndsAt);
 	}
 
 	FCranePose FPlayback::CraneAt(const FShowMoment& Moment) const
 	{
-		return Crane->At(SinceFirstBeat(Moment), ShowSeconds(Moment));
+		return Course().Crane->At(SinceFirstBeat(Moment), ShowSeconds(Moment));
 	}
 
 	double FPlayback::NextActStart(const double Seconds) const

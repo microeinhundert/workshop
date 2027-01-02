@@ -122,9 +122,26 @@ namespace Perihelion
 		double NextStartsAt(const FShowPart& Next, double PauseSeconds) const;
 
 		/**
-		 * The second of the whole show its own moment 0 falls on (`FShowPart::StartsAt`).
+		 * Has the crane and the count of the whole show's seconds go on from another playback, at a second of that
+		 * count and a moment the desk stands at now: until the show starts anew, or goes back to before this moment.
 		 */
-		double StartsAt() const;
+		void GoOnFrom(const FPlayback& Before, double AtShowSeconds, const FShowMoment& Stands);
+
+		/**
+		 * Has both go by this part alone from a moment on: what a jump to it does.
+		 */
+		void StartAnew();
+
+		/**
+		 * Follows the desk from one moment to another: what went on from before ends with the dark after
+		 * a part, and where a score begins its next round it goes on into that, if the crane is not home yet.
+		 */
+		void Follow(const FShowMoment& From, const FShowMoment& To);
+
+		/**
+		 * Whether the crane stands still at a second of the whole show where the flight over any part starts from.
+		 */
+		bool IsCraneHomeAt(double AtShowSeconds) const;
 
 		/**
 		 * Where the crane's operators have its camera at a moment.
@@ -195,14 +212,45 @@ namespace Perihelion
 		TOptional<double> EntersAt;
 
 		/**
-		 * What `StartsAt` says.
+		 * How the crane is flown over it, and the second of the whole show its own moment 0 falls on.
 		 */
-		double StartSeconds;
+		struct FCourse
+		{
+			/**
+			 * The crane's flight.
+			 */
+			TSharedRef<const FCraneFlight> Crane;
+
+			/**
+			 * The second of the whole show (`FShowPart::StartsAt`).
+			 */
+			double StartSeconds = 0.0;
+
+			/**
+			 * The moment it holds from, seconds of the part.
+			 */
+			double FromSeconds = 0.0;
+		};
 
 		/**
-		 * How the crane is flown over it.
+		 * The course this part has of its own.
 		 */
-		TSharedRef<const FCraneFlight> Crane;
+		FCourse Own;
+
+		/**
+		 * The one that goes on from what played before it, in its place; none after a jump.
+		 */
+		TOptional<FCourse> GoingOn;
+
+		/**
+		 * The course that holds.
+		 */
+		const FCourse& Course() const;
+
+		/**
+		 * The moment the crane is to be home by: the end of the light or of the sound, whichever is first.
+		 */
+		double FliesUntil() const;
 
 		/**
 		 * What follows its end; null where it begins again.

@@ -3,7 +3,9 @@
 #include "Score.h"
 #include "Score/LoadedScore.h"
 #include "ScoreExamples.h"
+#include "Stage/CraneFlight.h"
 #include "Stage/Desk.h"
+#include "Stage/Playback.h"
 #include "Stage/ShowPart.h"
 #include "StageHaze.h"
 
@@ -104,6 +106,32 @@ static double AirBetween(const Perihelion::FShowFrame& Before, const Perihelion:
 	const double Way = After.AirSeconds - Before.AirSeconds;
 
 	return Way - Round * FMath::RoundToDouble(Way / Round);
+}
+
+/**
+ * Plays a desk on, and expects the air to move with the show in every frame and the crane no faster than its arm goes.
+ * What was done to the desk since a frame and a place of the camera were taken counts as its first move.
+ */
+void TestGoesOn(const FString& What, Perihelion::FDesk& Desk, const double Seconds, Perihelion::FShowFrame Before, FVector Camera)
+{
+	double Least = TNumericLimits<double>::Max();
+	double Most = -TNumericLimits<double>::Max();
+	double Furthest = 0.0;
+
+	for (int32 Index = 0; Index < FMath::RoundToInt32(Seconds / Frame); ++Index)
+	{
+		Desk.Advance(Frame);
+		Perihelion::FShowFrame Here = Desk.Frame();
+		Least = FMath::Min(Least, AirBetween(Before, Here));
+		Most = FMath::Max(Most, AirBetween(Before, Here));
+		Furthest = FMath::Max(Furthest, FVector::Dist(Camera, Desk.Crane().Position));
+		Camera = Desk.Crane().Position;
+		Before = MoveTemp(Here);
+	}
+
+	TestEqual(What + TEXT(": the least the air moves in a frame, seconds"), Least, Frame, 1e-6);
+	TestEqual(What + TEXT(": the most"), Most, Frame, 1e-6);
+	TestTrue(FString::Printf(TEXT("%s: the crane goes at %.2f m/s at most"), *What, Furthest / Frame), Furthest / Frame <= 2.2);
 }
 
 END_DEFINE_SPEC(FDeskPartsSpec)
@@ -248,27 +276,8 @@ void FDeskPartsSpec::Define()
 		for (const double PauseSeconds : {0.0, 3.0})
 		{
 			const TSharedRef<FDesk> Desk = Playing(4.0, PauseSeconds, Next());
-			FShowFrame Before = Desk->Frame();
-			FVector Camera = Desk->Crane().Position;
-			double Least = TNumericLimits<double>::Max();
-			double Most = 0.0;
-			double Furthest = 0.0;
-
-			for (int32 Index = 0; Index < 60 * 12; ++Index)
-			{
-				Desk->Advance(Frame);
-				FShowFrame Here = Desk->Frame();
-				Least = FMath::Min(Least, AirBetween(Before, Here));
-				Most = FMath::Max(Most, AirBetween(Before, Here));
-				Furthest = FMath::Max(Furthest, FVector::Dist(Camera, Desk->Crane().Position));
-				Camera = Desk->Crane().Position;
-				Before = MoveTemp(Here);
-			}
-
+			TestGoesOn(FString::Printf(TEXT("With a pause of %.0f s"), PauseSeconds), *Desk, 12.0, Desk->Frame(), Desk->Crane().Position);
 			TestEqual(TEXT("It went over"), Desk->Turns(), 1U);
-			TestEqual(FString::Printf(TEXT("With a pause of %.0f s, the least the air moves in a frame, seconds"), PauseSeconds), Least, Frame, 1e-6);
-			TestEqual(FString::Printf(TEXT("With a pause of %.0f s, the most"), PauseSeconds), Most, Frame, 1e-6);
-			TestTrue(FString::Printf(TEXT("With a pause of %.0f s, the crane goes at %.2f m/s at most"), PauseSeconds, Furthest / Frame), Furthest / Frame <= 2.2);
 			TestEqual(TEXT("The second of the whole show"), Desk->AmbientSeconds(), 16.0, 1e-6);
 		}
 	});
@@ -379,6 +388,72 @@ void FDeskPartsSpec::Define()
 			Desk->SetTransport({.Seconds = 4.0});
 			TestFalse(TEXT("A jump clears the air of it"), Desk->Frame().Show.Effects.Devices.Confetti.Shot.bHasFired);
 		}
+	});
+
+	It(TEXT("has the air and the crane go on where another Score comes in while the show plays, and over the change after it"), [this]() {
+		// Its arm is on its way at any of these moments of the built-in score, and has no time left to come home.
+		for (const double Seconds : {5.0, 20.0, 36.0})
+		{
+			const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+			Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 40.0, .StartsAt = 211.5});
+			Desk->FollowWith(FFollowing{.Part = Firing(true)});
+			Desk->SetTransport({.Seconds = Seconds, .bIsPlaying = true});
+			const FShowFrame Before = Desk->Frame();
+			const FVector Camera = Desk->Crane().Position;
+			FShowPart Other = Next();
+			Other.EntersAt.Reset();
+			Desk->PlayScore(Other);
+			TestEqual(TEXT("The moment stays, seconds"), Desk->Seconds(), Seconds, 1e-9);
+			TestGoesOn(FString::Printf(TEXT("Changed at %.0f s"), Seconds), *Desk, 50.0 - Seconds, Before, Camera);
+			TestEqual(TEXT("It went over"), Desk->Turns(), 1U);
+
+			Desk->SetTransport({.Seconds = 1.0});
+			TestTrue(TEXT("A jump has the crane where the part alone has it"), Desk->Crane().Position.Equals(FPlayback(Firing(true)).CraneAt({.Seconds = 1.0}).Position, 0.1));
+		}
+	});
+
+	It(TEXT("has the air and the crane go on into the next rounds of the built-in score once its track is gone"), [this]() {
+		for (const double Seconds : {60.0, 86.0, 95.0})
+		{
+			const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+			Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 100.0, .StartsAt = 211.5});
+			Desk->SetTransport({.Seconds = Seconds, .bIsPlaying = true});
+			const FShowFrame Before = Desk->Frame();
+			const FVector Camera = Desk->Crane().Position;
+			Desk->PlayScore({.Score = Score::BuiltIn()});
+			TestGoesOn(FString::Printf(TEXT("Gone at %.0f s"), Seconds), *Desk, 50.0, Before, Camera);
+		}
+	});
+
+	It(TEXT("keeps the air and the crane where they are when another track is loaded in the dark after the show"), [this]() {
+		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 60.0, .StartsAt = 211.5});
+		Desk->SetTransport({.Seconds = 59.0, .bIsPlaying = true});
+		Run(*Desk, 3.0);
+		TestTrue(TEXT("It is over"), Desk->Now().IsOver());
+		const FShowFrame Before = Desk->Frame();
+		const FVector Camera = Desk->Crane().Position;
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 211.0});
+		TestGoesOn(TEXT("In the dark"), *Desk, 10.0, Before, Camera);
+		TestTrue(TEXT("The crane holds"), Desk->Crane().Position.Equals(Camera, 0.1));
+
+		Desk->PlayPart({.Score = Score::BuiltIn(), .ForSeconds = 211.0}, {.Seconds = 30.0, .bIsPlaying = false});
+		TestEqual(TEXT("A start counts anew, seconds"), Desk->AmbientSeconds(), 30.0, 1e-9);
+		TestTrue(TEXT("And so does the crane"), Desk->Crane().Position.Equals(FCraneFlight::OverBuiltIn(30.0).Position, 1e-6));
+	});
+
+	It(TEXT("keeps what the part before left in the air where the Score changes at the moment that plays"), [this]() {
+		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+		Desk->PlayScore(Firing(false));
+		Desk->FollowWith(FFollowing{.Part = Firing(true)});
+		Desk->SetTransport({.Seconds = 14.0, .bIsPlaying = true});
+		Run(*Desk, 4.0);
+		TestEqual(TEXT("It went over"), Desk->Turns(), 1U);
+		const FConfettiState Before = Desk->Frame().Show.Effects.Devices.Confetti;
+		Desk->PlayScore(Firing(true));
+		const FConfettiState After = Desk->Frame().Show.Effects.Devices.Confetti;
+		TestTrue(TEXT("Confetti falls"), Before.Shot.bHasFired && After.Shot.bHasFired);
+		TestEqual(TEXT("As long ago as before, seconds"), After.Shot.SinceFiredSeconds, Before.Shot.SinceFiredSeconds, 1e-6);
 	});
 }
 

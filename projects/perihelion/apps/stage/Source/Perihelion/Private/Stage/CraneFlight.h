@@ -49,6 +49,11 @@ namespace Perihelion
 		double End = 0.0;
 
 		/**
+		 * The mark it lands on, by its place among those of the design.
+		 */
+		int32 Mark = 0;
+
+		/**
 		 * The mark's place across the stage, metres.
 		 */
 		double Across = 0.0;
@@ -79,6 +84,12 @@ namespace Perihelion
 		FCraneFlight(const IScoreSource& Score, double FromSeconds, double ToSeconds, bool bGoesRound);
 
 		/**
+		 * The flight over a score up to one of its moments that takes the arm over from another flight, in whatever it
+		 * does at a moment of that one's: it ends its move, and goes on from there with what the score has after.
+		 */
+		FCraneFlight(const IScoreSource& Score, double FromSeconds, double ToSeconds, const FCraneFlight& Before, double BeforeSeconds);
+
+		/**
 		 * Where the camera stands and looks at a moment of the score, seconds, under 0 in the opening before it. The
 		 * hands wander by the seconds of the whole show, which go on from one score to the next.
 		 */
@@ -89,7 +100,17 @@ namespace Perihelion
 		 */
 		static FCranePose OverBuiltIn(double Seconds);
 
+		/**
+		 * Whether the arm stands still at a moment of the score where every flight starts from.
+		 */
+		bool IsHomeAt(double Seconds) const;
+
 	private:
+		/**
+		 * The last move that has begun by a moment of the round, which always has one before the first beat.
+		 */
+		const FCraneMove& LastMoveAt(double Seconds) const;
+
 		/**
 		 * A moment taken into the round the flight is laid out for.
 		 */

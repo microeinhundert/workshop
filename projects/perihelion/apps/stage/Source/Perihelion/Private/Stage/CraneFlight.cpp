@@ -1,5 +1,7 @@
 #include "Stage/CraneFlight.h"
 
+#include "Algo/BinarySearch.h"
+
 #include "Score.h"
 #include "Score/Envelope.h"
 #include "Score/Music.h"
@@ -193,6 +195,7 @@ namespace Perihelion
 		FCraneMove MoveTo(const int32 Mark, const double Start)
 		{
 			FCraneMove Move = Design[Mark];
+			Move.Mark = Mark;
 			Move.End += Start - Move.Start;
 			Move.Start = Start;
 
@@ -247,27 +250,13 @@ namespace Perihelion
 		}
 
 		/**
-		 * When a move may begin in a score between two of its moments, seconds.
+		 * When a move may begin in a score up to one of its moments, seconds.
 		 */
-		TArray<FCue> CuesOf(const IScoreSource& Score, const double FromSeconds, const double ToSeconds)
+		TArray<FCue> CuesOf(const IScoreSource& Score, const double ToSeconds)
 		{
 			const FMusic& Music = Score.Music();
 			const bool bIsBuiltIn = &Score == &Score::BuiltIn().Get();
 			TArray<FCue> Cues;
-
-			/**
-			 * Takes a moment a move may begin at. The first of the flight stands for what began before it.
-			 */
-			const auto Take = [&Cues, FromSeconds](const double Seconds, const bool bIsAct) {
-				if (Seconds <= FromSeconds)
-				{
-					Cues = {{.Seconds = FromSeconds, .bIsAct = true}};
-				}
-				else
-				{
-					Cues.Add({.Seconds = Seconds, .bIsAct = bIsAct});
-				}
-			};
 
 			const int32 Rounds = FMath::CeilToInt32(ToSeconds / Music.LengthSeconds());
 
@@ -279,7 +268,7 @@ namespace Perihelion
 				{
 					for (const FCraneMove& Move : Design)
 					{
-						Take(Round + Move.Start, false);
+						Cues.Add({.Seconds = Round + Move.Start});
 					}
 
 					continue;
@@ -289,7 +278,7 @@ namespace Perihelion
 
 				while (Beat < Music.EndBeat())
 				{
-					Take(Round + Music.SecondsAt(Beat), Music.MomentAt(Beat).ActBeat == 0.0);
+					Cues.Add({.Seconds = Round + Music.SecondsAt(Beat), .bIsAct = Music.MomentAt(Beat).ActBeat == 0.0});
 					// A phrase is a beat at least, so half of one past its start the next to start is the one after it.
 					Beat = Music.PhraseFrom(Beat + 0.5);
 				}
@@ -309,6 +298,47 @@ namespace Perihelion
 
 			return From + (To - From + Over) * Envelope::EvenMove(Seconds, Move.Start + Delay, Landed, Begin * Share, Land * Share) - Over * Envelope::SoftFade(Seconds, Landed - BackBefore, Landed + BackAfter);
 		}
+
+		/**
+		 * Adds the moves of a flight that goes on after its last one over some cues, so that it is home by a moment.
+		 */
+		void FlyOn(const TConstArrayView<FCue> Cues, const double ToSeconds, TArray<FCraneMove>& Moves)
+		{
+			int32 Mark = Moves.Last().Mark;
+			double Landed = Moves.Last().End;
+
+			for (int32 Index = 0; Index < Cues.Num(); ++Index)
+			{
+				const FCue& Cue = Cues[Index];
+				const TConstArrayView<FCue> Later = Cues.RightChop(Index + 1);
+
+				if (!IsFreeAt(Cue, Landed))
+				{
+					continue;
+				}
+
+				const int32 Next = (Mark + 1) % MarkCount;
+				const FCraneMove Onward = MoveTo(Next, Cue.Seconds);
+				const FCue* const Act = Later.FindByPredicate([](const FCue& Each) {
+					return Each.bIsAct;
+				});
+
+				// A phrase leaves the arm free for the act to come, which is to begin with a move.
+				const bool bIsFreeByAct = Cue.bIsAct || Act == nullptr || Onward.End + ShortestHold <= Act->Seconds;
+
+				if (bIsFreeByAct && HasWayHome(Next, Onward.End, Later, ToSeconds))
+				{
+					Moves.Add(Onward);
+					Mark = Next;
+					Landed = Onward.End;
+				}
+				else if (Mark != Home && !HasWayHome(Mark, Landed, Later, ToSeconds))
+				{
+					Moves.Add(MoveHome(Mark, Cue.Seconds));
+					break;
+				}
+			}
+		}
 	}
 
 	FCraneFlight::FCraneFlight(const IScoreSource& Score, const double FromSeconds, const double ToSeconds, const bool bGoesRound) : RoundSeconds(bGoesRound ? ToSeconds : TOptional<double>())
@@ -318,41 +348,35 @@ namespace Perihelion
 			Moves.Add(MoveTo(Mark, Design[Mark].Start - Score::LoopSeconds));
 		}
 
-		const TArray<FCue> Cues = CuesOf(Score, FromSeconds, ToSeconds);
-		int32 Mark = Home;
-		double Landed = -TNumericLimits<double>::Max();
+		TArray<FCue> Cues = CuesOf(Score, ToSeconds);
+		const int32 Begun = Algo::UpperBoundBy(Cues, FromSeconds, &FCue::Seconds);
 
-		for (int32 Index = 0; Index < Cues.Num(); ++Index)
+		// The first moment stands for what began before it.
+		if (Begun > 0)
 		{
-			const FCue& Cue = Cues[Index];
-			const TConstArrayView<FCue> Later = MakeArrayView(Cues).RightChop(Index + 1);
+			Cues.RemoveAt(0, Begun);
+			Cues.Insert({.Seconds = FromSeconds, .bIsAct = true}, 0);
+		}
 
-			if (!IsFreeAt(Cue, Landed))
+		FlyOn(Cues, ToSeconds, Moves);
+	}
+
+	FCraneFlight::FCraneFlight(const IScoreSource& Score, const double FromSeconds, const double ToSeconds, const FCraneFlight& Before, const double BeforeSeconds)
+	{
+		const double Moment = Before.InRound(BeforeSeconds);
+
+		for (FCraneMove Move : Before.Moves)
+		{
+			if (Move.Start <= Moment)
 			{
-				continue;
-			}
-
-			const int32 Next = (Mark + 1) % MarkCount;
-			const FCraneMove Onward = MoveTo(Next, Cue.Seconds);
-			const FCue* const Act = Later.FindByPredicate([](const FCue& Each) {
-				return Each.bIsAct;
-			});
-
-			// A phrase leaves the arm free for the act to come, which is to begin with a move.
-			const bool bIsFreeByAct = Cue.bIsAct || Act == nullptr || Onward.End + ShortestHold <= Act->Seconds;
-
-			if (bIsFreeByAct && HasWayHome(Next, Onward.End, Later, ToSeconds))
-			{
-				Moves.Add(Onward);
-				Mark = Next;
-				Landed = Onward.End;
-			}
-			else if (Mark != Home && !HasWayHome(Mark, Landed, Later, ToSeconds))
-			{
-				Moves.Add(MoveHome(Mark, Cue.Seconds));
-				break;
+				Move.Start += FromSeconds - Moment;
+				Move.End += FromSeconds - Moment;
+				Moves.Add(Move);
 			}
 		}
+
+		const TArray<FCue> Cues = CuesOf(Score, ToSeconds);
+		FlyOn(MakeArrayView(Cues).RightChop(Algo::UpperBoundBy(Cues, FromSeconds, &FCue::Seconds)), ToSeconds, Moves);
 	}
 
 	double FCraneFlight::InRound(const double Seconds) const
@@ -398,6 +422,19 @@ namespace Perihelion
 			.Pan = TurnToCentre(Carried(Moment - HeadDelay)) - TurnToCentre(Arm) + WanderAt(HeadPan, ShowSeconds),
 			.Tilt = WanderAt(HeadTilt, ShowSeconds),
 		};
+	}
+
+	const FCraneMove& FCraneFlight::LastMoveAt(const double Seconds) const
+	{
+		return Moves[FMath::Max(Algo::UpperBoundBy(Moves, Seconds, &FCraneMove::Start) - 1, 0)];
+	}
+
+	bool FCraneFlight::IsHomeAt(const double Seconds) const
+	{
+		const double Moment = InRound(Seconds);
+		const FCraneMove& Last = LastMoveAt(Moment);
+
+		return Last.Mark == Home && Last.End + Settling <= Moment;
 	}
 
 	FCranePose FCraneFlight::OverBuiltIn(const double Seconds)

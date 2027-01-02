@@ -59,6 +59,11 @@ namespace Perihelion
 		}
 	}
 
+	void FLeftInAir::OnClockSet(const double By)
+	{
+		LeftAt += By;
+	}
+
 	void FLeftInAir::Clear()
 	{
 		Left.Reset();

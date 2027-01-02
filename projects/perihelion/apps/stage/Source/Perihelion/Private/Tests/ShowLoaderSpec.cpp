@@ -228,6 +228,10 @@ void FShowLoaderSpec::Define()
 		TestFalse(TEXT("It does not land"), Settled().IsSet());
 		TestStands(TEXT("after that jump"), 0, 2);
 
+		TestTrue(TEXT("A jump to the one after it is taken"), Loader->Jump({.TrackIndex = 2}));
+		const TOptional<FTrackLanding> Third = Settled();
+		TestEqual(TEXT("It starts where it would had the show played up to it, seconds"), Third ? Third->StartsAt : -1.0, 0.5, 1e-9);
+
 		Load(ListOf({1, 5}));
 		TestStands(TEXT("where only that comes"), 0, INDEX_NONE);
 		TestFalse(TEXT("So the show ends with the first"), Loader->Next().IsSet());

@@ -592,14 +592,24 @@ namespace Perihelion
 			return Moment.IsPause() ? End + FMath::Clamp(Moment.OverSeconds, 0.0, Entry.Asked.PauseSeconds.Get(0.0)) : End;
 		}
 
-		return FMath::Clamp(PresentStartsAt() + Moment.Seconds, Entry.StartSeconds, End);
+		return FMath::Clamp(Entry.StartSeconds + Moment.Seconds - PresentEntersAt(), Entry.StartSeconds, End);
+	}
+
+	double FShowLoader::PresentEntersAt() const
+	{
+		return Place > 0 ? Entries[Place].Measure.StartsAt : 0.0;
 	}
 
 	double FShowLoader::PresentStartsAt() const
 	{
-		const FEntry& Entry = Entries[Place];
+		double PassedOver = 0.0;
 
-		return Entry.StartSeconds - (Place > 0 ? Entry.Measure.StartsAt : 0.0);
+		for (const FEntry& Entry : MakeArrayView(Entries).Left(Place))
+		{
+			PassedOver += Entry.Failure.IsEmpty() ? 0.0 : Entry.LengthSeconds + Entry.Asked.PauseSeconds.Get(0.0);
+		}
+
+		return Entries[Place].StartSeconds - PassedOver - PresentEntersAt();
 	}
 
 	double FShowLoader::ShowLengthSeconds() const
