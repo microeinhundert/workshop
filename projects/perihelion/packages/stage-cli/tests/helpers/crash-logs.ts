@@ -106,6 +106,14 @@ export const UNMATCHED_TEST_LOG = unindent`
 `;
 
 /**
+ * The log of a part of a test run that the stage had no test
+ * to give (`Tests/TestPart.cpp`), which ends without a report.
+ */
+export const IDLE_PART_LOG = unindent`
+  [2026.12.23-17.02.34:102][  0]LogPerihelionTestPart: Display: This part has no test to run
+`;
+
+/**
  * The log of a test run in which a Spec passed and nothing crashed, a check the
  * engine carried on after among its lines, with a frame of the stage's in its stack.
  */

@@ -19,7 +19,7 @@ import { argumentsOf } from '#tests/helpers/written-files.ts';
  */
 const testsOfStage = Effect.map(StageProject, (stageProject) => {
   return testRun(STAND_IN_ENGINE, stageProject, {
-    prefix: Option.none(),
+    prefixes: [],
     testPart: Option.none(),
   });
 });

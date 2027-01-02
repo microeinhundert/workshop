@@ -28,7 +28,7 @@ void FTestPartSpec::Define()
 
 		for (int32 Part = 0; Part < 3; ++Part)
 		{
-			Given.Append(TestPart::Of(Names, Part, 3));
+			Given.Append(TestPart::Of(Names, Part, 3, {}));
 		}
 
 		Given.Sort();
@@ -38,20 +38,17 @@ void FTestPartSpec::Define()
 	});
 
 	It(TEXT("keeps a Spec in one part, but for a long one that writes no file"), [this]() {
-		TestEqual(TEXT("The first"), FString::Join(TestPart::Of(Names, 0, 2), TEXT(", ")), FString(TEXT("Perihelion.Score.one, Perihelion.Score.The loop.two, Perihelion.Views.one")));
-		TestEqual(TEXT("The second"), FString::Join(TestPart::Of(Names, 1, 2), TEXT(", ")), FString(TEXT("Perihelion.Desk.one, Perihelion.Desk.two")));
+		TestEqual(TEXT("The first"), FString::Join(TestPart::Of(Names, 0, 2, {}), TEXT(", ")), FString(TEXT("Perihelion.Score.one, Perihelion.Score.The loop.two, Perihelion.Views.one")));
+		TestEqual(TEXT("The second"), FString::Join(TestPart::Of(Names, 1, 2, {}), TEXT(", ")), FString(TEXT("Perihelion.Desk.one, Perihelion.Desk.two")));
 	});
 
-	It(TEXT("gives the longest test a part of its own"), [this]() {
-		const FString Longest = TEXT("Perihelion.Desk.release.keeps what is held");
-		TArray<FString> All = Names;
-		All.Add(Longest);
-		TestEqual(TEXT("The first"), FString::Join(TestPart::Of(All, 0, 2), TEXT(", ")), Longest);
+	It(TEXT("gives the test that took longest the last time a part of its own"), [this]() {
+		TestEqual(TEXT("The first"), FString::Join(TestPart::Of(Names, 0, 2, {{TEXT("Perihelion.Desk.two"), 60.0}, {TEXT("Perihelion.Views.one"), 4.0}}), TEXT(", ")), FString(TEXT("Perihelion.Desk.two")));
 	});
 
-	It(TEXT("gives a part too many a test that another has"), [this]() {
-		TestFalse(TEXT("The fifth of four has none"), TestPart::Of(Names, 4, 5).IsEmpty());
-		TestEqual(TEXT("Of none"), TestPart::Of({}, 0, 2).Num(), 0);
+	It(TEXT("gives a part too many no test"), [this]() {
+		TestEqual(TEXT("The fifth of four"), TestPart::Of(Names, 4, 5, {}).Num(), 0);
+		TestEqual(TEXT("Of none"), TestPart::Of({}, 0, 2, {}).Num(), 0);
 	});
 }
 

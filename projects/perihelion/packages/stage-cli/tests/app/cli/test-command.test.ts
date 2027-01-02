@@ -154,7 +154,7 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         failure,
         AutomationTestsFailed.make({
-          message: 'No Automation test ran in part 2 of 2, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.',
+          message: 'No Automation test ran in part 2 of 2, though the stage gave it some: the engine found none of those it was given there. Run them again with --parts 1.',
         }),
       );
     });

@@ -76,6 +76,26 @@ export class AutomationTestsUnreported extends Schema.TaggedError<
 }
 
 /**
+ * A file of how long the Automation tests took could not be read or written, which costs no
+ * test its verdict: the next run only shares them out by older times, or starts fewer engines.
+ */
+export class TestSecondsUnusable extends Schema.TaggedError<
+  TestSecondsUnusable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('TestSecondsUnusable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads of it: the message, which names the file and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * The engine ended without a readable report of its Automation tests: it wrote none,
  * as a run that stopped before the tests ended leaves it, or one that is not a report.
  */

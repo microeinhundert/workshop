@@ -11,6 +11,12 @@ import type { EngineRunFailed } from '#src/features/engine-runs/model/engine-run
 export const saysNoneMatched = String.includes("LogAutomationCommandLine: Error: No automation tests matched '");
 
 /**
+ * Whether the log of a part says that the stage gave it no test, as where there are fewer
+ * Specs to share out than parts (`Tests/TestPart.cpp`): it then ends without a report.
+ */
+export const saysNoneDealt = String.includes('LogPerihelionTestPart: Display: This part has no test to run');
+
+/**
  * What names the result file of a run that crashed, where it says so.
  */
 const resultLines = (crashResult: Option.Option<string>) => {

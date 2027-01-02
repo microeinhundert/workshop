@@ -13,7 +13,7 @@ For a change to `Source/`, `Shaders/` or `Config/` ([Work tracking](../../../../
   - `npm run unreal:lint -- --since <base>`;
   - `npm run unreal:global-shaders` where `Shaders/`, or C++ that registers a global shader or sets how it is compiled, changed;
   - `npm run unreal:generate -- --only <its steps>` where the Generator, or HLSL a material includes, changed;
-  - `npm run unreal:test -- --filter <the prefix of its Specs>`, after [the generate it needs](engine-runs.md#what-needs-a-generate);
+  - `npm run unreal:test -- --filter Perihelion.<Spec> --filter Perihelion.<Spec>`, every affected Spec in this one command and never one command for each, after [the generate it needs](engine-runs.md#what-needs-a-generate);
   - `npm run -s comments -- --since <base>` and `npm run fmt:source:check`;
   - its pictures.
 - **Many groups of Specs go in one run, never one after another.** Each `unreal:test -- --filter` starts the engine anew, about 25 s before its first test: thirty groups in a row took 20 to 35 minutes, the whole suite on its several engines 14m 27s.
