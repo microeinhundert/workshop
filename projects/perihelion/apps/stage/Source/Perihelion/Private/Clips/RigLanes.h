@@ -45,9 +45,10 @@ namespace Perihelion
 		/**
 		 * The Clips that have some units brighten together from one beat to another, or from the dark where there is
 		 * none: each one without which a unit would not, or not as much. So where one Clip gives the light and another
-		 * has it flash, both are named, and one that stands meanwhile, or that another covers, is not. Of two that do
-		 * the same the upper one counts. The units are given by their places in the rig. Before, they gave a share of
-		 * what they are asked for now, which is less than they were asked for then where a limit held them back.
+		 * has it flash, both are named, and one that stands meanwhile, that another covers, or that moves as much light
+		 * away as it brings, is not. Of two that do the same the upper one counts. The units are given by their places
+		 * in the rig. Before, they gave a share of what they are asked for now, which is less than they were asked for
+		 * then where a limit held them back.
 		 */
 		TArray<FClipPlace> Brightening(TConstArrayView<int32> Ids, TOptional<double> Before, double Gave, double Beat, FLight Light) const;
 
@@ -170,10 +171,21 @@ namespace Perihelion
 			FClipPlace Clip;
 
 			/**
-			 * What the units that need it brighten by.
+			 * What the units that need it brighten by, less what those that need it to darken do.
 			 */
 			double Rise = 0.0;
 		};
+
+		/**
+		 * The share of a Clip among some, which it is added to where it has none.
+		 */
+		static FShare& ShareIn(TArray<FShare>& Shares, const FClipPlace& Clip);
+
+		/**
+		 * The shares of the Clips in what some units brighten by from one beat to another, or
+		 * from the dark, where so much of the light that was asked for at the first was passed.
+		 */
+		TArray<FShare> SharesOf(TConstArrayView<int32> Ids, TOptional<double> Before, double Passed, double Beat, FLight Light, FMoments& Moments) const;
 
 		/**
 		 * The Clips that set anything on a unit at a moment, the lowest first, each there once.

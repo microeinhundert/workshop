@@ -368,6 +368,7 @@ void FFlashReviewSpec::Define()
 			}
 		}
 
+		constexpr const TCHAR* Running = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":67},"Parameters":{"Level":{"Level":1},"Source":{"Source":"Runner"},"Spacing":{"Spacing":12},"Speed":{"Speed":25}}}])");
 		const FString Wall = LaneOf(Screens, TEXT("wall"), {ClipOf(TEXT("wall"), 0.0, ScoreBeats, 0.0, 0.0, FullWhite)});
 
 		/**
@@ -383,6 +384,10 @@ void FFlashReviewSpec::Define()
 			{TEXT("The mode below the level"), {Long(Strobes, TEXT("mode"), Flashing, 8.0), Long(Strobes, TEXT("level"), Full)}, TEXT("level+mode")},
 			{TEXT("A mode that fades in"), {Long(Strobes, TEXT("level"), Full), Long(Strobes, TEXT("mode"), Flashing, 8.0, 8.0)}, TEXT("level+mode")},
 			{TEXT("A mode over another"), {Long(Strobes, TEXT("level"), Full), Long(Strobes, TEXT("covered"), TEXT(R"("Mode":{"Mode":"Flash"},"Rate":{"Rate":1})"), 8.0), Long(Strobes, TEXT("mode"), Flashing, 8.0)}, TEXT("level+mode")},
+			// Eight a second, so that several are left out in a row.
+			{TEXT("Flashes that glow on"),
+				{Long(Strobes, TEXT("level"), Full), Repeated(Strobes, TEXT("mode"), 0.0, 0.25, 0.25, TEXT(R"("Entries":[{"Parameters":{"Mode":{"Mode":"Flash"},"Rate":{"Rate":0},"FlashSeconds":{"FlashSeconds":0.03},"TailSeconds":{"TailSeconds":0.15}}}])"))},
+				TEXT("level+mode")},
 			{TEXT("A rate over the mode"), {Long(Strobes, TEXT("mode"), TEXT(R"("Mode":{"Mode":"Flash"},"FlashSeconds":{"FlashSeconds":0.03})"), 8.0), Long(Strobes, TEXT("level"), TEXT(R"("Intensity":{"Intensity":1},"Rate":{"Rate":3})"))}, TEXT("level+mode")},
 			{TEXT("A steady mode over strikes"), {Short(Strobes, TEXT("struck"), Full), Long(Strobes, TEXT("steady"), TEXT(R"("Mode":{"Mode":"Steady"})"))}, TEXT("struck")},
 			// The plates at full are a ninth of the field's light, so they flash the room by themselves.
@@ -395,6 +400,7 @@ void FFlashReviewSpec::Define()
 			{TEXT("A half of a line that takes over from a standing one"), {Front, Part(TEXT("same"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back")},
 			{TEXT("A strike over one that brightens with it, beside another"), {Part(TEXT("covered"), 0.0, 43.0, LineLevel), Part(TEXT("struck"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back+struck")},
 			{TEXT("A level that a strike covers as it rises"), {LaneOf(Lines, TEXT("rising"), Rising), Part(TEXT("struck"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 65.0, LineLevel)}, TEXT("back+struck")},
+			{TEXT("A strike beside light that runs along the line"), {LaneOf(Lines, TEXT("runner"), {ClipOf(TEXT("runner"), 0.0, ScoreBeats, 0.0, 0.0, Running)}), Part(TEXT("struck"), 67.0, 87.0, LineLevel)}, TEXT("struck")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},

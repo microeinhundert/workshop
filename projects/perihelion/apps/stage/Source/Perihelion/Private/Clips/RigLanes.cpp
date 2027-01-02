@@ -251,72 +251,25 @@ namespace Perihelion
 	template <typename PartType> TArray<FClipPlace> TRigLanes<PartType>::Brightening(const TConstArrayView<int32> Ids, const TOptional<double> Before, const double Gave, const double Beat, const FLight Light) const
 	{
 		FMoments Moments(*this);
-
-		/**
-		 * The light of a unit at a beat without some Clips.
-		 */
-		const auto LightAt = [this, &Light, &Moments](const double At, const int32 Id, const TConstArrayView<FClipPlace> Without) {
-			return Light(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(At), Moments, Without), Id, At);
-		};
-
 		double AskedBefore = 0.0;
 		double AskedNow = 0.0;
 
 		for (const int32 Id : Ids)
 		{
-			AskedBefore += Before ? LightAt(*Before, Id, {}) : 0.0;
-			AskedNow += LightAt(Beat, Id, {});
+			AskedBefore += Before ? Light(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(*Before), Moments), Id, *Before) : 0.0;
+			AskedNow += Light(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(Beat), Moments), Id, Beat);
 		}
 
-		// What a limit let the units show before of what they were asked for.
-		const double PassedBefore = AskedBefore > 0.0 ? FMath::Min(Gave * AskedNow / AskedBefore, 1.0) : 1.0;
-		TArray<FShare> Shares;
+		TArray<FShare> Shares = SharesOf(Ids, Before, 1.0, Beat, Light, Moments);
 
-		for (const int32 Id : Ids)
+		if (const double Given = Gave * AskedNow; Given < AskedBefore)
 		{
-			/**
-			 * How much the unit brightens without some Clips.
-			 */
-			const auto RiseWithout = [&LightAt, &Before, Beat, PassedBefore, Id](const TConstArrayView<FClipPlace> Without) {
-				return LightAt(Beat, Id, Without) - (Before ? PassedBefore * LightAt(*Before, Id, Without) : 0.0);
-			};
-
-			const double Rise = RiseWithout({});
-
-			if (Rise <= 0.0)
+			// A limit held them back before. Light that waited for its turn comes now, though it is asked for no
+			// more than before, and a flash after one that was left out is asked for now: the Clips of both count.
+			for (const FShare& Waited : SharesOf(Ids, Before, Given / AskedBefore, Beat, Light, Moments))
 			{
-				continue;
-			}
-
-			TArray<FClipPlace> Clips;
-
-			if (Before)
-			{
-				NoteClipsOn(Id, Moments.At(*Before), Clips);
-			}
-
-			NoteClipsOn(Id, Moments.At(Beat), Clips);
-			Clips.StableSort([](const FClipPlace& One, const FClipPlace& Other) {
-				return One.Lane < Other.Lane;
-			});
-			// Without these the unit brightens as much still, so they count for none of it.
-			TArray<FClipPlace> Spared;
-
-			for (const FClipPlace& Clip : Clips)
-			{
-				constexpr double Nearly = 0.9;
-				Spared.Add(Clip);
-
-				if (FMath::Min(RiseWithout({Clip}), RiseWithout(Spared)) >= Nearly * Rise)
-				{
-					continue;
-				}
-
-				Spared.Pop();
-				FShare* const Share = Shares.FindByPredicate([&Clip](const FShare& Other) {
-					return Other.Clip == Clip;
-				});
-				(Share ? *Share : Shares.Add_GetRef({.Clip = Clip})).Rise += Rise;
+				FShare& Share = ShareIn(Shares, Waited.Clip);
+				Share.Rise = FMath::Max(Share.Rise, Waited.Rise);
 			}
 		}
 
@@ -333,7 +286,7 @@ namespace Perihelion
 
 		for (const FShare& Share : Shares)
 		{
-			if (Share.Rise >= LeastOfMost * Most)
+			if (Share.Rise > 0.0 && Share.Rise >= LeastOfMost * Most)
 			{
 				Needed.Add(Share.Clip);
 			}
@@ -344,6 +297,73 @@ namespace Perihelion
 		});
 
 		return Needed;
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::ShareIn(TArray<FShare>& Shares, const FClipPlace& Clip) -> FShare&
+	{
+		FShare* const Share = Shares.FindByPredicate([&Clip](const FShare& Other) {
+			return Other.Clip == Clip;
+		});
+
+		return Share ? *Share : Shares.Add_GetRef({.Clip = Clip});
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::SharesOf(const TConstArrayView<int32> Ids, const TOptional<double> Before, const double Passed, const double Beat, const FLight Light, FMoments& Moments) const -> TArray<FShare>
+	{
+		TArray<FShare> Shares;
+
+		for (const int32 Id : Ids)
+		{
+			/**
+			 * The light of the unit at a beat without some Clips.
+			 */
+			const auto LightAt = [this, &Light, &Moments, Id](const double At, const TConstArrayView<FClipPlace> Without) {
+				return Light(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(At), Moments, Without), Id, At);
+			};
+
+			/**
+			 * How much it brightens without them, below 0 where it darkens.
+			 */
+			const auto RiseWithout = [&LightAt, &Before, Beat, Passed](const TConstArrayView<FClipPlace> Without) {
+				return LightAt(Beat, Without) - (Before ? Passed * LightAt(*Before, Without) : 0.0);
+			};
+
+			const double Rise = RiseWithout({});
+
+			if (Rise == 0.0)
+			{
+				continue;
+			}
+
+			TArray<FClipPlace> Clips;
+
+			if (Before)
+			{
+				NoteClipsOn(Id, Moments.At(*Before), Clips);
+			}
+
+			NoteClipsOn(Id, Moments.At(Beat), Clips);
+			Clips.StableSort([](const FClipPlace& One, const FClipPlace& Other) {
+				return One.Lane < Other.Lane;
+			});
+			const double Way = FMath::Sign(Rise);
+			// Without these the unit changes as much still, so they count for none of it.
+			TArray<FClipPlace> Spared;
+
+			for (const FClipPlace& Clip : Clips)
+			{
+				constexpr double Nearly = 0.9;
+				Spared.Add(Clip);
+
+				if (FMath::Min(Way * RiseWithout({Clip}), Way * RiseWithout(Spared)) < Nearly * Way * Rise)
+				{
+					Spared.Pop();
+					ShareIn(Shares, Clip).Rise += Rise;
+				}
+			}
+		}
+
+		return Shares;
 	}
 
 	template <typename PartType> void TRigLanes<PartType>::NoteClipsOn(const int32 Id, FMoment& Moment, TArray<FClipPlace>& Clips) const
