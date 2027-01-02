@@ -16,6 +16,7 @@
 #include "Clips/TrussPart.h"
 #include "Score/MeasuredMusic.h"
 #include "Score/Music.h"
+#include "Score/ScoreOutline.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/Refusal.h"
 #include "Stage/ScreenDrawings.h"
@@ -81,6 +82,11 @@ namespace Perihelion
 		 * The drawings it brings, which the pictures on those show by their names.
 		 */
 		FScreenDrawings Drawings;
+
+		/**
+		 * Which Clips it has.
+		 */
+		FScoreOutline Outline;
 	};
 }
 

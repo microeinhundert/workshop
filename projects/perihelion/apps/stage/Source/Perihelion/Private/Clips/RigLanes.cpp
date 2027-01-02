@@ -1,5 +1,6 @@
 #include "Clips/RigLanes.h"
 
+#include "Algo/AnyOf.h"
 #include "Algo/BinarySearch.h"
 #include "Algo/Transform.h"
 #include "Containers/Map.h"
@@ -164,6 +165,7 @@ namespace Perihelion
 			Algo::Transform(Clips, Timings, &TRigClip<PartType>::Timing);
 			FLane& Lane = Lanes.Add_GetRef({.Times = FLaneTimes(Timings), .FirstFact = ClipCount * PartType::Count});
 			Algo::Transform(Clips, Lane.Sets, &TRigClip<PartType>::Sets);
+			Algo::Transform(Clips, Lane.Places, &TRigClip<PartType>::Place);
 			ClipCount += Clips.Num();
 			NoteUnitsOf(Lanes.Num() - 1);
 		}
@@ -246,7 +248,110 @@ namespace Perihelion
 		}
 	}
 
-	template <typename PartType> auto TRigLanes<PartType>::Below(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments) const -> FState
+	template <typename PartType> TArray<FClipPlace> TRigLanes<PartType>::Brightening(const TConstArrayView<int32> Ids, const TOptional<double> Before, const double Gave, const double Beat, const FLight Light) const
+	{
+		// A Clip without which the units brighten as much as this counts for none of it.
+		constexpr double Nearly = 0.9;
+		FMoments Moments(*this);
+
+		/**
+		 * The light of all units at a beat without some Clips.
+		 */
+		const auto LightAt = [this, &Ids, &Light, &Moments](const double At, const TConstArrayView<FClipPlace> Without) {
+			double Sum = 0.0;
+
+			for (const int32 Id : Ids)
+			{
+				Sum += Light(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(At), Moments, Without), Id, At);
+			}
+
+			return Sum;
+		};
+
+		/**
+		 * How much they brighten without them.
+		 */
+		const auto RiseWithout = [&LightAt, &Before, Beat](const TConstArrayView<FClipPlace> Without) {
+			return LightAt(Beat, Without) - (Before ? LightAt(*Before, Without) : 0.0);
+		};
+
+		const double Now = LightAt(Beat, {});
+
+		if (Now <= 0.0)
+		{
+			return {};
+		}
+
+		// Light that was held back before comes out of the dark now, whatever changes in the meantime.
+		if (Before && LightAt(*Before, {}) > (Gave + 1.0 - Nearly) * Now)
+		{
+			return Brightening(Ids, {}, 0.0, Beat, Light);
+		}
+
+		TArray<FClipPlace> Clips;
+
+		if (Before)
+		{
+			NoteClipsOn(Ids, Moments.At(*Before), Clips);
+		}
+
+		NoteClipsOn(Ids, Moments.At(Beat), Clips);
+		Clips.StableSort([](const FClipPlace& One, const FClipPlace& Other) {
+			return One.Lane < Other.Lane;
+		});
+		TArray<FClipPlace> Spared;
+		TArray<FClipPlace> Needed;
+		// Without what covers a part of it, the rise of the rest may be larger.
+		double Most = RiseWithout({});
+
+		for (const FClipPlace& Clip : Clips)
+		{
+			Spared.Add(Clip);
+
+			if (const double Rise = RiseWithout(Spared); Rise < Nearly * Most)
+			{
+				Spared.Pop();
+				Needed.Add(Clip);
+			}
+			else
+			{
+				Most = FMath::Max(Most, Rise);
+			}
+		}
+
+		return Needed;
+	}
+
+	template <typename PartType> void TRigLanes<PartType>::NoteClipsOn(const TConstArrayView<int32> Ids, FMoment& Moment, TArray<FClipPlace>& Clips) const
+	{
+		for (int32 Lane = 0; Lane < Lanes.Num(); ++Lane)
+		{
+			const int32 Playing = Moment.PlayingIn(Lane);
+
+			if (Playing == INDEX_NONE)
+			{
+				continue;
+			}
+
+			const FLane& Noted = Lanes[Lane];
+			const FStandingClip& Standing = Noted.Times[Playing];
+			const int32 First = Standing.bFadesFromBefore && Standing.IsFadingIn(Moment.At()) ? Playing - 1 : Playing;
+
+			for (int32 Clip = First; Clip <= Playing; ++Clip)
+			{
+				const bool bIsOnOne = Algo::AnyOf(Ids, [&Noted, Clip](const int32 Id) {
+					return Noted.Find(Clip, Id) != nullptr;
+				});
+
+				if (bIsOnOne)
+				{
+					Clips.AddUnique(Noted.Places[Clip]);
+				}
+			}
+		}
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::Below(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments, const TConstArrayView<FClipPlace> Without) const -> FState
 	{
 		FState State = PartType::AtRest(Id);
 
@@ -257,13 +362,13 @@ namespace Perihelion
 				break;
 			}
 
-			LayLane(Asked, Id, Lower, Moment, Moments, State);
+			LayLane(Asked, Id, Lower, Moment, Moments, State, Without);
 		}
 
 		return State;
 	}
 
-	template <typename PartType> void TRigLanes<PartType>::LayLane(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments, FState& State) const
+	template <typename PartType> void TRigLanes<PartType>::LayLane(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments, FState& State, const TConstArrayView<FClipPlace> Without) const
 	{
 		const int32 Playing = Moment.PlayingIn(Lane);
 
@@ -275,8 +380,16 @@ namespace Perihelion
 		const FStandingClip& Clip = Lanes[Lane].Times[Playing];
 		const double Beat = Moment.At();
 		const bool bFadesIn = Clip.IsFadingIn(Beat);
-		const FHeld* const Held = Lanes[Lane].Find(Playing, Id);
-		const FHeld* const HeldBefore = bFadesIn && Clip.bFadesFromBefore ? Lanes[Lane].Find(Playing - 1, Id) : nullptr;
+
+		/**
+		 * What one of its Clips sets on the unit; null too for one it is to go without.
+		 */
+		const auto Find = [&Of = Lanes[Lane], &Without, Id](const int32 Each) {
+			return !Without.IsEmpty() && Without.Contains(Of.Places[Each]) ? nullptr : Of.Find(Each, Id);
+		};
+
+		const FHeld* const Held = Find(Playing);
+		const FHeld* const HeldBefore = bFadesIn && Clip.bFadesFromBefore ? Find(Playing - 1) : nullptr;
 
 		if (!Held && !HeldBefore)
 		{

@@ -61,6 +61,11 @@ namespace Perihelion::ScreenUses
 	FPanelsLight LightOver(const FShowState& State, TConstArrayView<FScreenUse> Uses, double Beat);
 
 	/**
+	 * The light of some pictures of a source on the LED faces, over black.
+	 */
+	FPanelsLight LightOf(TConstArrayView<FScreenUseDrawing> Pictures);
+
+	/**
 	 * That light of some uses at a beat, over the show's own
 	 * pictures as they were when it was made; any thread may ask.
 	 */

@@ -804,6 +804,7 @@ namespace Perihelion
 		const bool bIsShowMoving = Transport.bIsPlaying && Transport.Rate > 0.0;
 		const FShowMoment From = bIsOpening ? Playback.MomentAt(Moment, Opening::LengthSeconds) : Moment;
 		const bool bIsRinging = bIsShowMoving && From.OpeningSeconds.IsSet();
+		const bool bDoClipsPlay = bIsShowMoving && Playback.HasClips();
 		// On the heap: a look is over a megabyte, and Linux runs the game on the process's own stack of eight.
 		const TSharedRef<FLookAhead> Look = MakeShareable(new FLookAhead{
 			.Programmer = Programmer,
@@ -827,7 +828,7 @@ namespace Perihelion
 			Look->Lights.Play(AskedAt(Playback.MomentAt(Moment, Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Hoists.HeightsAt(SinceStep), Look->Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
 		}
 
-		if (!bIsRinging && (!bIsShowMoving || !Programmer.DoPicturesRun(Look->Under.Show.Clock.Beat)))
+		if (!bIsRinging && !bDoClipsPlay && (!bIsShowMoving || !Programmer.DoPicturesRun(Look->Under.Show.Clock.Beat)))
 		{
 			Forecaster.Tell(Look->WouldHoldBack(false));
 
@@ -839,7 +840,7 @@ namespace Perihelion
 			Pictures = MakeShared<FPicturesAhead>(Programmer, Playback, From, Transport.Rate);
 		}
 
-		// The pictures take far longer than a command may.
+		// The pictures, and all that Clips light, take far longer than a command may.
 		Look->Pictures = Pictures;
 		Forecaster.Run([Look](const std::atomic<bool>& bIsOvertaken) {
 			return Look->WouldHoldBack(bIsOvertaken);

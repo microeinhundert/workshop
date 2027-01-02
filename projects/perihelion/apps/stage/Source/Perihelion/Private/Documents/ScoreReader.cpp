@@ -6,6 +6,7 @@
 #include "Algo/AllOf.h"
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
+#include "Hash/CityHash.h"
 
 #include "EffectDevices.h"
 #include "PerihelionColorPreset.h"
@@ -586,7 +587,8 @@ namespace Perihelion::ScoreReader
 		 * Adds what a Lane plays on one part of the rig to the Lanes of that, by when its Clips
 		 * play and what each of them sets; not where none of them sets anything there.
 		 */
-		template <typename PartType> void AddLane(const TConstArrayView<FClipTiming> Timings, const TConstArrayView<const FPreparedRig*> Rigs, const TSharedPtr<const typename PartType::FPrepared> FPreparedRig::* const Part, TArray<TRigLane<PartType>>& Lanes)
+		template <typename PartType>
+		void AddLane(const int32 Place, const TConstArrayView<FClipTiming> Timings, const TConstArrayView<const FPreparedRig*> Rigs, const TSharedPtr<const typename PartType::FPrepared> FPreparedRig::* const Part, TArray<TRigLane<PartType>>& Lanes)
 		{
 			if (!Algo::AnyOf(Rigs, [Part](const FPreparedRig* const Rig) {
 				return (Rig->*Part).IsValid();
@@ -599,7 +601,7 @@ namespace Perihelion::ScoreReader
 
 			for (int32 Clip = 0; Clip < Timings.Num(); ++Clip)
 			{
-				Lane.Add({.Timing = Timings[Clip], .Sets = Rigs[Clip]->*Part});
+				Lane.Add({.Timing = Timings[Clip], .Sets = Rigs[Clip]->*Part, .Place = {.Lane = Place, .Clip = Clip}});
 			}
 		}
 
@@ -628,23 +630,26 @@ namespace Perihelion::ScoreReader
 		 */
 		void TakeLanes(const FJsonObject& Score, const FKeptClips& Ready, FScoreDocument& Played)
 		{
-			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
+			const TConstArrayView<TSharedPtr<FJsonValue>> Lanes = JsonLists::In(Score, TEXT("Lanes"));
+
+			for (int32 Place = 0; Place < Lanes.Num(); ++Place)
 			{
+				const FJsonObject& Lane = *Lanes[Place]->AsObject();
 				TArray<FClipTiming> Timings;
 				TArray<const FPreparedRig*> Rigs;
 
-				for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Lane, TEXT("Clips")))
 				{
 					const FJsonObject& Clip = *Each->AsObject();
 					Timings.Add(TimingOf(Clip));
 					Rigs.Add(&Ready[&Clip].Rig);
 				}
 
-				AddLane(Timings, Rigs, &FPreparedRig::Heads, Played.Heads);
-				AddLane(Timings, Rigs, &FPreparedRig::Lasers, Played.Lasers);
-				AddLane(Timings, Rigs, &FPreparedRig::Strobes, Played.Strobes);
-				AddLane(Timings, Rigs, &FPreparedRig::PixelTubes, Played.PixelTubes);
-				AddLane(Timings, Rigs, &FPreparedRig::Trusses, Played.Trusses);
+				AddLane(Place, Timings, Rigs, &FPreparedRig::Heads, Played.Heads);
+				AddLane(Place, Timings, Rigs, &FPreparedRig::Lasers, Played.Lasers);
+				AddLane(Place, Timings, Rigs, &FPreparedRig::Strobes, Played.Strobes);
+				AddLane(Place, Timings, Rigs, &FPreparedRig::PixelTubes, Played.PixelTubes);
+				AddLane(Place, Timings, Rigs, &FPreparedRig::Trusses, Played.Trusses);
 
 				if (!DoesPlayScreens(Rigs))
 				{
@@ -652,11 +657,11 @@ namespace Perihelion::ScoreReader
 				}
 
 				FScreenLane& Screens = Played.Screens.AddDefaulted_GetRef();
-				const TConstArrayView<TSharedPtr<FJsonValue>> Clips = JsonLists::In(*Lane->AsObject(), TEXT("Clips"));
+				const TConstArrayView<TSharedPtr<FJsonValue>> Clips = JsonLists::In(Lane, TEXT("Clips"));
 
 				for (int32 Clip = 0; Clip < Clips.Num(); ++Clip)
 				{
-					Screens.Add({.Timing = Timings[Clip], .Crossing = CrossingOf(*Clips[Clip]->AsObject()), .Sets = Rigs[Clip]->Screens});
+					Screens.Add({.Timing = Timings[Clip], .Crossing = CrossingOf(*Clips[Clip]->AsObject()), .Sets = Rigs[Clip]->Screens, .Place = {.Lane = Place, .Clip = Clip}});
 				}
 			}
 		}
@@ -819,19 +824,24 @@ namespace Perihelion::ScoreReader
 		{
 			FEffectClips Effects;
 
-			for (const TSharedPtr<FJsonValue>& Lane : JsonLists::In(Score, TEXT("Lanes")))
+			const TConstArrayView<TSharedPtr<FJsonValue>> Lanes = JsonLists::In(Score, TEXT("Lanes"));
+
+			for (int32 Place = 0; Place < Lanes.Num(); ++Place)
 			{
-				const TOptional<EEffect> Effect = ScoreRules::EffectOf(*Lane->AsObject());
+				const FJsonObject& Lane = *Lanes[Place]->AsObject();
+				const TOptional<EEffect> Effect = ScoreRules::EffectOf(Lane);
 
 				if (!Effect)
 				{
 					continue;
 				}
 
-				for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(*Lane->AsObject(), TEXT("Clips")))
+				const TConstArrayView<TSharedPtr<FJsonValue>> Clips = JsonLists::In(Lane, TEXT("Clips"));
+
+				for (int32 Index = 0; Index < Clips.Num(); ++Index)
 				{
-					const FJsonObject& Given = *Each->AsObject();
-					FEffectClip& Clip = Effects[static_cast<int32>(*Effect)].Add_GetRef({.StartBeat = Given.GetNumberField(TEXT("StartBeat")), .LengthBeats = Given.GetNumberField(TEXT("LengthBeats"))});
+					const FJsonObject& Given = *Clips[Index]->AsObject();
+					FEffectClip& Clip = Effects[static_cast<int32>(*Effect)].Add_GetRef({.StartBeat = Given.GetNumberField(TEXT("StartBeat")), .LengthBeats = Given.GetNumberField(TEXT("LengthBeats")), .Place = {.Lane = Place, .Clip = Index}});
 
 					if (double Level = 0.0; Given.TryGetNumberField(TEXT("FlameLevel"), Level))
 					{
@@ -895,13 +905,52 @@ namespace Perihelion::ScoreReader
 		}
 
 		/**
+		 * A number for a text that goes on from another.
+		 */
+		uint64 HashOf(const TConstArrayView<uint8> Text, const uint64 Before)
+		{
+			return CityHash64WithSeed(reinterpret_cast<const char*>(Text.GetData()), Text.Num(), Before);
+		}
+
+		/**
+		 * Which Clips a Score has that nothing is wrong with, its text being known.
+		 */
+		FScoreOutline OutlineOf(const FJsonObject& Score, const FKnownClips& Text)
+		{
+			FScoreOutline Outline;
+
+			for (const TSharedPtr<FJsonValue>& Each : JsonLists::In(Score, TEXT("Lanes")))
+			{
+				const FJsonObject& Written = *Each->AsObject();
+				FScoreLane& Lane = Outline.Lanes.Add_GetRef({.Plays = ScoreRules::PlayedBy(Written)});
+
+				for (const TSharedPtr<FJsonValue>& Clip : JsonLists::In(Written, TEXT("Clips")))
+				{
+					const TSharedPtr<FJsonObject> Object = Clip->AsObject();
+					const double Start = Object->GetNumberField(TEXT("StartBeat"));
+					Lane.Clips.Add({.Id = Object->GetStringField(TEXT("Id")), .Span = {.Start = Start, .End = Start + Object->GetNumberField(TEXT("LengthBeats"))}, .Written = Object});
+				}
+			}
+
+			Outline.Around = HashOf(Text.TextOf(TEXT("Acts")), 0);
+
+			for (const TCHAR* const List : NamedLists)
+			{
+				Outline.Around = HashOf(Text.TextOf(List), Outline.Around);
+			}
+
+			return Outline;
+		}
+
+		/**
 		 * What the stage plays of a Score that nothing is wrong with.
 		 */
-		FScoreDocument PlayedIn(const FJsonObject& Score, const FBrought& Brought, const FKeptClips& Clips)
+		FScoreDocument PlayedIn(const FJsonObject& Score, const FKnownClips& Text, const FBrought& Brought, const FKeptClips& Clips)
 		{
 			FScoreDocument Played;
 			Played.Colors = Brought.Colors;
 			Played.Drawings = Brought.Drawings;
+			Played.Outline = OutlineOf(Score, Text);
 			TakeLanes(Score, Clips, Played);
 			Played.Effects = EffectsIn(Score);
 			int32 Beat = 0;
@@ -1023,7 +1072,7 @@ namespace Perihelion::ScoreReader
 
 		Next->Ready = bNamesTheSame ? Kept->Ready : ReadyIn(Score, Brought);
 		Next->Clips = ClipsIn(Score, Next->Ready, Brought, KnownRight, Kept ? Kept->Clips : FKeptClips());
-		FScoreDocument Played = PlayedIn(Score, Brought, Next->Clips);
+		FScoreDocument Played = PlayedIn(Score, Next->Text, Brought, Next->Clips);
 		Refusal = RefusalOfPictures(Score, Next->Clips, Played.Screens);
 
 		if (Refusal)

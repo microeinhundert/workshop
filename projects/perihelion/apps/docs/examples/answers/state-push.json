@@ -4,9 +4,9 @@
   "State": {
     "Phase": "Show",
     "OpeningSecondsLeft": 0,
-    "Seconds": 1.048711711769996,
+    "Seconds": 0.99512284787453342,
     "LengthSeconds": 32.909090909090907,
-    "ShowSeconds": 1.048711711769996,
+    "ShowSeconds": 0.99512284787453342,
     "ShowLengthSeconds": 52.700000000000003,
     "Show": {
       "Tracks": [
@@ -38,7 +38,7 @@
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 100,
-    "Beat": 1.7478528529499933,
+    "Beat": 1.6585380797908891,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -56,6 +56,8 @@
     "MostFlashesInFiveSeconds": 11,
     "FlashesHeldBack": 0,
     "FlashForecast": "NoneHeldBack",
+    "bIsLookingOverScore": false,
+    "FlashesLeftOut": 1,
     "bAreFlashesSoftened": false,
     "bIsFlashWarningGiven": true,
     "ColorPresets": [

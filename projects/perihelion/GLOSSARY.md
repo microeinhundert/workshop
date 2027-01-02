@@ -399,9 +399,13 @@ How often everything that can light a large part of the picture may flash, taken
 _Avoid_: Safety mode, epilepsy filter
 
 **Flash forecast**:
-What the **Desk** expects of the **Flicker limit** in the seconds ahead, for the light of the whole room as it is programmed now: every flash passes, some are held back, or it is still looking.
+What the **Desk** expects of the **Flicker limit** in the seconds ahead, for the light of the whole room as it is programmed now and as the **Clips** of the **Score** go on to light it: every flash passes, some are held back, or it is still looking.
 _Avoid_: Flicker warning (the **Flash warning** is for the viewer), prediction
 _In the docs_: left out
+
+**Flash left out**:
+A flash of the **Score** that the **Flicker limit** does not let through when the **Score** is played from its start without the **Programmer**. The **Stage** looks for them once a **Score** is loaded and names each by its **Clips** and its beat.
+_Avoid_: Held back (what the limit does to any light while it plays), lost flash, violation
 
 **Flash warning**:
 What stands before the first **Show** of a session: it says that the lights flash and whom that can harm, offers **Softened flashes**, and holds the **Show** on its opening moment until the viewer answers.

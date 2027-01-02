@@ -14,8 +14,9 @@ UENUM(BlueprintType)
 enum class EPerihelionFlashForecast : uint8
 {
 	/**
-	 * The stage is still looking, as it does for a moment after a command while a picture the programmer has on the LED
-	 * panels moves. The state tells what it finds, and is pushed to the clients that subscribed to it.
+	 * The stage is still looking, as it does for a moment after a command while a
+	 * picture the programmer has on the LED panels moves, or a loaded score plays. The
+	 * state tells what it finds, and is pushed to the clients that subscribed to it.
 	 */
 	Looking,
 

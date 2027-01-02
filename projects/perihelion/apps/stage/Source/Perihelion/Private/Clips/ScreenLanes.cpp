@@ -92,6 +92,11 @@ namespace Perihelion
 		return Lanes[Shown.Lane].Clips[Shown.Clip].Sets->Pictures()[Shown.Entry];
 	}
 
+	const FClipPlace& FScreenLanes::ClipOf(const FShownPicture& Shown) const
+	{
+		return Lanes[Shown.Lane].Clips[Shown.Clip].Place;
+	}
+
 	int32 FScreenLanes::MostCostAt(const double Beat) const
 	{
 		int32 Most = 0;

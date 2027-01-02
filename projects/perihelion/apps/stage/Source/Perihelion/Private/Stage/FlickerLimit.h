@@ -6,6 +6,7 @@
 
 #include "DeviceSeconds.h"
 #include "Stage/FlashCount.h"
+#include "Stage/FlashWitness.h"
 
 namespace Perihelion
 {
@@ -104,8 +105,14 @@ namespace Perihelion
 
 		/**
 		 * Plays a step: takes what is asked of every source, the same sources in the same order each time.
+		 * Writes down what it did where there is a witness, which changes nothing of it.
 		 */
-		void Play(const FStep& Step, TConstArrayView<FSource> Asked);
+		void Play(const FStep& Step, TConstArrayView<FSource> Asked, FFlashWitness* Witness = nullptr);
+
+		/**
+		 * Whether two would do the same from the next step on, whatever they are asked.
+		 */
+		bool GoesOnLike(const FFlickerLimit& Other) const;
 
 		/**
 		 * How much of what was asked of a source in the last step passes, 0 to 1.
@@ -148,6 +155,11 @@ namespace Perihelion
 			 * The light a source that was switched on too soon waits at; none where it does not wait.
 			 */
 			TOptional<double> WaitsAt;
+
+			/**
+			 * Whether two are the same.
+			 */
+			bool operator==(const FPlayed& Other) const = default;
 		};
 
 		/**
@@ -204,6 +216,11 @@ namespace Perihelion
 		static double LightOf(FPlayed& Source, const FSource& Asked);
 
 		/**
+		 * Tells a witness, where there is one, which flashes of some groups another came too soon after.
+		 */
+		static void NoteTooSoon(uint32 Groups, TConstArrayView<double> Flashes, FFlashWitness* Witness);
+
+		/**
 		 * The sums of the lights as `Lights` has them.
 		 */
 		FSums Sum(const FStep& Step, TConstArrayView<FSource> Asked) const;
@@ -212,13 +229,13 @@ namespace Perihelion
 		 * Lays the sources that swell over the others, which are held to the limit already, and leaves
 		 * out each that may not come as far as it asks for. Says whether it left any out.
 		 */
-		bool LayOnSwelling(const FStep& Step, TConstArrayView<FSource> Asked);
+		bool LayOnSwelling(const FStep& Step, TConstArrayView<FSource> Asked, FFlashWitness* Witness);
 
 		/**
 		 * Holds back every source of what is counted that would
 		 * brighten in this step. Says whether any did not wait already.
 		 */
-		bool HoldBack(const FCounted& Of, TConstArrayView<FSource> Asked);
+		bool HoldBack(const FCounted& Of, TConstArrayView<FSource> Asked, FFlashWitness* Witness);
 
 		/**
 		 * What it does with each source.

@@ -4,6 +4,7 @@
 #include "Containers/StaticArray.h"
 #include "Misc/Optional.h"
 
+#include "Clips/ClipPlace.h"
 #include "ShowFrame.h"
 
 namespace Perihelion
@@ -38,6 +39,11 @@ namespace Perihelion
 		 * as many as the built-in show's. The confetti's alone.
 		 */
 		TOptional<int32> ConfettiPieces;
+
+		/**
+		 * Which Clip of the Score it is.
+		 */
+		FClipPlace Place;
 	};
 
 	/**

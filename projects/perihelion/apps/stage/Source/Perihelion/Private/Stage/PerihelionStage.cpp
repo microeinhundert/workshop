@@ -39,6 +39,7 @@
 #include "Stage/Desk.h"
 #include "Stage/DrawingMessage.h"
 #include "Stage/DrawingQueue.h"
+#include "Stage/FlashReviewer.h"
 #include "Stage/KeptSettings.h"
 #include "Stage/LaunchSwitches.h"
 #include "Stage/MaterialFallbacks.h"
@@ -126,7 +127,7 @@ namespace
 	}
 }
 
-APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>()), Tracks(MakeShared<FShowLoader>(FileFetch::Port()))
+APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>()), Tracks(MakeShared<FShowLoader>(FileFetch::Port())), Reviewer(MakeShared<FFlashReviewer>())
 {
 	Drawings = MakeShared<FDrawingQueue>([this](const TConstArrayView<FScreenDrawings::FBuilt> Built) -> FDrawingQueue::FOutcome {
 		if (TOptional<FRefusal> Refusal = CommandRules::RefusalOf(Built, StoredPresets()))
@@ -541,11 +542,13 @@ void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)
 void APerihelionStage::LoadTrack(const FPerihelionTrackLoad& Command)
 {
 	Tracks->Load(Command, Sound ? Sound->Rate() : TOptional<int32>());
+	FollowScore();
 }
 
 void APerihelionStage::LoadShow(const FPerihelionShowLoad& Command)
 {
 	Tracks->Load(Command, Sound ? Sound->Rate() : TOptional<int32>());
+	FollowScore();
 }
 
 void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
@@ -555,6 +558,7 @@ void APerihelionStage::UnloadTrack(const FPerihelionTrackUnload& /*Command*/)
 	const bool bWaitsToPlay = Desk->WaitsToPlay();
 	const bool bPlays = bWaitsToPlay || Desk->State().bIsPlaying;
 	const bool bWasLoaded = Tracks->Unload();
+	FollowScore();
 	TellNext(false);
 
 	if (!bWasLoaded)
@@ -591,6 +595,19 @@ void APerihelionStage::LetTracksLand()
 
 	// A show that is over stays so, though its list may have grown.
 	TellNext(Desk->Now().IsOver());
+	FollowScore();
+}
+
+void APerihelionStage::FollowScore()
+{
+	if (Tracks->IsScoreComing())
+	{
+		Reviewer->Await();
+	}
+	else
+	{
+		Reviewer->Follow(Tracks->Score());
+	}
 }
 
 void APerihelionStage::Land(const FTrackLanding& Landing)
@@ -689,6 +706,7 @@ void APerihelionStage::FollowTurn(const uint32 TurnsBefore)
 	}
 
 	Tracks->Turn();
+	FollowScore();
 	Told.Reset();
 
 	if (Conductor)
@@ -906,8 +924,18 @@ FPerihelionStageState APerihelionStage::Reported(FPerihelionStageState State) co
 	State.ShowSeconds = bIsOfMany ? Tracks->ShowSeconds(Desk->Now()) : State.Seconds;
 	State.ShowLengthSeconds = bIsOfMany ? Tracks->ShowLengthSeconds() : State.LengthSeconds;
 	State.HeadsWithoutImage = FrameLight->HeadsWithoutImage();
+	const TSharedPtr<const FFlashReview> Review = Reviewer->Review();
+	State.bIsLookingOverScore = Reviewer->IsLooking();
+	State.FlashesLeftOut = Review ? Review->LeftOut().Num() : 0;
 
 	return State;
+}
+
+FPerihelionFlashesLeftOut APerihelionStage::GetFlashesLeftOut() const
+{
+	const TSharedPtr<const FFlashReview> Review = Reviewer->Review();
+
+	return {.Score = Tracks->TrackState().Score, .bIsLooking = Reviewer->IsLooking(), .Flashes = Review ? Review->ByClips() : TArray<FPerihelionFlashesOfClips>()};
 }
 
 // NOLINTNEXTLINE(readability-convert-member-functions-to-static): Remote Control calls the stage actor's functions on its object, as it calls the others; a static function is the class's, not the actor's.

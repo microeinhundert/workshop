@@ -71,6 +71,10 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'remote-control/api-version',
     says: 'Check the API version',
   },
+  GetFlashesLeftOut: {
+    page: 'lights/flicker-limit',
+    says: 'The limit on flicker',
+  },
   GetState: {
     page: 'remote-control/state',
     says: 'Read and follow the state',

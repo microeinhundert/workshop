@@ -4,6 +4,7 @@ import { Option } from 'effect';
 
 import { WireColourPresetRemoval, WireColourPresets } from '#src/shared/api/colour-wire.ts';
 import { WireFixtures } from '#src/shared/api/fixtures-wire.ts';
+import { WireFlashesLeftOut } from '#src/shared/api/flashes-left-out-wire.ts';
 import { WireFlashes, WireStageAnswer } from '#src/shared/api/flashes-wire.ts';
 import { WireLasers } from '#src/shared/api/lasers-wire.ts';
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
@@ -20,6 +21,7 @@ import { WireTrusses } from '#src/shared/api/trusses-wire.ts';
 import { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
+import { FlashesLeftOut } from '#src/shared/model/flashes-left-out.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
@@ -208,6 +210,16 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     description: 'Reads where the Show stands, the View, where each channel’s values come from, and how the Stage has the flashes.',
     name: 'GetState',
     operation: 'state',
+    takes: Option.none(),
+  },
+  {
+    answers: Option.some({
+      client: FlashesLeftOut,
+      wire: WireFlashesLeftOut,
+    }),
+    description: 'Reads which flashes of the Score that plays the limit on flicker leaves out, by Clip and beat.',
+    name: 'GetFlashesLeftOut',
+    operation: 'flashesLeftOut',
     takes: Option.none(),
   },
   {

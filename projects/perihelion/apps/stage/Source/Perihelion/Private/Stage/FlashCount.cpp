@@ -24,15 +24,44 @@ namespace Perihelion
 
 	bool FFlashCount::Refuses(const FMoment& Moment) const
 	{
-		if (Begun.IsEmpty() || !Begins(Moment))
+		return Begins(Moment) && (!IsApart(Moment) || !IsFew(Moment));
+	}
+
+	TOptional<double> FFlashCount::LastBegun() const
+	{
+		return Begun.IsEmpty() ? TOptional<double>() : Begun.Last();
+	}
+
+	TArray<double> FFlashCount::TooSoonFor(const FMoment& Moment) const
+	{
+		if (!IsApart(Moment))
 		{
-			return false;
+			return {Begun.Last()};
 		}
 
-		const bool bIsApart = Moment.Beginning - Begun.Last() >= FlashLimits::LeastSeconds - SameMoment;
-		const bool bIsFew = Begun.Num() < FlashLimits::MostInFiveSeconds || Moment.Beginning - Begun[0] >= FiveSeconds - SameMoment;
+		return IsFew(Moment) ? TArray<double>() : Begun;
+	}
 
-		return !bIsApart || !bIsFew;
+	bool FFlashCount::GoesOnLike(const FFlashCount& Other, const double Now) const
+	{
+		/**
+		 * Whether a flash that began then is still within the five seconds.
+		 */
+		const auto StillCounts = [Now](const double Seconds) {
+			return Now - Seconds < FiveSeconds;
+		};
+
+		return Peak == Other.Peak && Foot == Other.Foot && Risen == Other.Risen && Recent == Other.Recent && Begun.FilterByPredicate(StillCounts) == Other.Begun.FilterByPredicate(StillCounts);
+	}
+
+	bool FFlashCount::IsApart(const FMoment& Moment) const
+	{
+		return Begun.IsEmpty() || Moment.Beginning - Begun.Last() >= FlashLimits::LeastSeconds - SameMoment;
+	}
+
+	bool FFlashCount::IsFew(const FMoment& Moment) const
+	{
+		return Begun.Num() < FlashLimits::MostInFiveSeconds || Moment.Beginning - Begun[0] >= FiveSeconds - SameMoment;
 	}
 
 	void FFlashCount::Take(const FMoment& Moment)

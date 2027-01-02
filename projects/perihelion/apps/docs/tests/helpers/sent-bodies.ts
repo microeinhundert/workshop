@@ -29,10 +29,15 @@ const asksVersion = callsFunction('GetApi');
 const asksState = callsFunction('GetState');
 
 /**
- * What a stage answered to a request: its version, its state, the moment, or, to a command, that it plays it as asked,
- * which the client reads of the commands that program lights.
+ * Whether a request asks which flashes of a Score are left out.
  */
-const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSeconds }) => {
+const asksFlashesLeftOut = callsFunction('GetFlashesLeftOut');
+
+/**
+ * What a stage answered to a request: its version, its state, the flashes of a Score it leaves out, the moment,
+ * or, to a command, that it plays it as asked, which the client reads of the commands that program lights.
+ */
+const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, flashesLeftOut, readSeconds }) => {
   return (request: RemoteRequest) => {
     if (asksVersion(request)) {
       return api;
@@ -40,6 +45,10 @@ const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSecon
 
     if (asksState(request)) {
       return firstState;
+    }
+
+    if (asksFlashesLeftOut(request)) {
+      return flashesLeftOut;
     }
 
     if (request.route !== '/remote/object/property') {

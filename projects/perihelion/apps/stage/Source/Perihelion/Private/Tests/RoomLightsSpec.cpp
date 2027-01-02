@@ -608,6 +608,17 @@ void FRoomLightsSpec::Define()
 			TestTrue(FString::Printf(TEXT("%d frames hold the wall"), Held), Held > 40);
 		});
 
+		It(TEXT("looks no further ahead once it is told to end early"), [this]() {
+			const FRoomLights Lights;
+			int32 Asked = 0;
+			Lights.WouldHoldBack({}, {.DeviceSeconds = FDeviceSeconds(0.0), .WorldSeconds = 1.0 / 44.0}, [&Asked](const double /*Ahead*/, FShowFrame& /*Frame*/) {
+				constexpr int32 EndsAt = 3;
+
+				return ++Asked < EndsAt;
+			});
+			TestEqual(TEXT("How many steps it asks for"), Asked, 3);
+		});
+
 		It(TEXT("says that the LED panels are held by what the whole frame shows of them, however its picture dims from step to step"), [this]() {
 			using enum EPerihelionScreenSurfaces;
 

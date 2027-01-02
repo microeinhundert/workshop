@@ -111,4 +111,11 @@ namespace Perihelion
 
 		return Effects;
 	}
+
+	TOptional<FClipPlace> FEffectLanes::FlamesOf(const double Seconds) const
+	{
+		const FShot* const Burst = LastOf(Shots[static_cast<int32>(EEffect::Flames)], Seconds);
+
+		return Burst ? Burst->Clip.Place : TOptional<FClipPlace>();
+	}
 }

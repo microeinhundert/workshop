@@ -313,7 +313,7 @@ namespace Perihelion
 		}
 	}
 
-	void FRoomLights::Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step)
+	void FRoomLights::Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step, FFlashWitness* const Witness)
 	{
 		PlayedAt = Step.DeviceSeconds;
 		Ask(Asked, Step.DeviceSeconds, AheadStep, Last);
@@ -329,7 +329,7 @@ namespace Perihelion
 			Strobes[Index] = Softened && Softened->Lamps[Index].bIsKept ? Strobes[Index] : Asked.Strobes[Index];
 		}
 
-		Limit.Play(Step, Last.Sources);
+		Limit.Play(Step, Last.Sources, Witness);
 
 		for (int32 Light = 0; Light < LightCount; ++Light)
 		{
@@ -342,6 +342,43 @@ namespace Perihelion
 		}
 
 		bIsFrameNew = false;
+	}
+
+	bool FRoomLights::GoesOnLike(const FRoomLights& Other) const
+	{
+		check(!Softened && !Other.Softened);
+
+		return Last.FlamesSince == Other.Last.FlamesSince && Last.FlamesBeganAt == Other.Last.FlamesBeganAt && Limit.GoesOnLike(Other.Limit);
+	}
+
+	FRoomLight FRoomLights::LightAt(const int32 Source)
+	{
+		if (Source < FixtureCount)
+		{
+			return {.Kind = FRoomLight::EKind::Head, .Index = Source};
+		}
+
+		if (Source < FirstLine)
+		{
+			return {.Kind = FRoomLight::EKind::Strobe, .Index = Source - FixtureCount};
+		}
+
+		if (Source < FlamesLight)
+		{
+			return {.Kind = FRoomLight::EKind::PixelLine, .Index = Source - FirstLine};
+		}
+
+		return Source == FlamesLight ? FRoomLight{.Kind = FRoomLight::EKind::Flames} : FRoomLight{.Kind = FRoomLight::EKind::Panels, .Index = Source - FirstGroup};
+	}
+
+	bool FRoomLights::IsIn(const int32 Source, const uint32 Groups)
+	{
+		return Groups == 0 || (Source >= FirstGroup && (Groups >> (Source - FirstGroup) & 1U) != 0);
+	}
+
+	TOptional<FDeviceSeconds> FRoomLights::BeganAt(const int32 Source) const
+	{
+		return Last.Sources[Source].BeganAt;
 	}
 
 	void FRoomLights::StartFrame()
@@ -488,9 +525,9 @@ namespace Perihelion
 			}
 
 			// Behind the clocks, so that a frame it plays anew has them as they are then.
-			if (RunOn)
+			if (RunOn && !RunOn((Played + 1) * DeviceStep, Asked))
 			{
-				RunOn((Played + 1) * DeviceStep, Asked);
+				break;
 			}
 		}
 

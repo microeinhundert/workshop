@@ -55,11 +55,12 @@ The package lives in the repository, so a workspace of the repository depends on
 | `removeScreenDrawings` | [RemoveScreenDrawings](/docs/reference/remove-screen-drawings)      |
 | `release`              | [Release](/docs/reference/release)                                  |
 | `state`                | [GetState](/docs/reference/get-state)                               |
+| `flashesLeftOut`       | [GetFlashesLeftOut](/docs/reference/get-flashes-left-out)           |
 | `api`                  | [GetApi](/docs/reference/get-api)                                   |
 | `readProperty`         | [One value of the state](/docs/remote-control/state#read-one-value) |
 | `info`                 | The routes Unreal has                                               |
 
-`skipOpening`, `unloadTrack`, `nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
+`skipOpening`, `unloadTrack`, `nextAct`, `state`, `flashesLeftOut`, `api` and `info` take nothing, so you use them without calling them.
 
 `setShow`, `setFixtures`, `setStrobes`, `setPixelLines`, `setScreens`, `setColourPresets`, `setScreenPresets` and `setScreenDrawings` give back `{ flashForecast }`: whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. The other commands give nothing back.
 

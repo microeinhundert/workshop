@@ -640,4 +640,18 @@ namespace Perihelion
 	{
 		return Present->State();
 	}
+
+	TSharedPtr<const FLoadedScore> FShowLoader::Score() const
+	{
+		return PresentTrack ? PresentTrack->Score : nullptr;
+	}
+
+	bool FShowLoader::IsScoreComing() const
+	{
+		const bool bIsListed = Check && Check->Tracks.ContainsByPredicate([](const FPerihelionShowTrack& Asked) {
+			return Asked.Score.IsSet();
+		});
+
+		return bIsListed || !TrackState().FetchingScore.IsEmpty();
+	}
 }

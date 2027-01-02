@@ -41,7 +41,7 @@ namespace Perihelion
 
 		const FShowState Then = Programmer.StateOver(Playback.StateAt(Moment), Rate);
 
-		return Moment.OpeningSeconds ? Programmer.PicturesFrom(Then)(Then.Clock.Beat) : PictureAt(Then.Clock.Beat);
+		return Moment.OpeningSeconds || Playback.HasClips() ? Programmer.PicturesFrom(Then)(Then.Clock.Beat) : PictureAt(Then.Clock.Beat);
 	}
 
 	TOptional<FPanelsLight> FPicturesAhead::At(const int32 Step, const int32 Last, const std::atomic<bool>& bIsOvertaken)

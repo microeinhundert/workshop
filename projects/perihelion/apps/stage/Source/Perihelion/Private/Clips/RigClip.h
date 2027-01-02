@@ -3,6 +3,7 @@
 #include "Containers/Array.h"
 #include "Templates/SharedPointer.h"
 
+#include "Clips/ClipPlace.h"
 #include "Clips/ClipTiming.h"
 
 namespace Perihelion
@@ -21,6 +22,11 @@ namespace Perihelion
 		 * What it sets there; null where it leaves the whole part alone, as a Look may do.
 		 */
 		TSharedPtr<const typename PartType::FPrepared> Sets;
+
+		/**
+		 * Which Clip of the Score it is.
+		 */
+		FClipPlace Place;
 	};
 
 	/**

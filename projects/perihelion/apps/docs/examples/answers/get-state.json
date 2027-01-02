@@ -2,9 +2,9 @@
   "ReturnValue": {
     "Phase": "Show",
     "OpeningSecondsLeft": 0,
-    "Seconds": 0.91673177494472957,
+    "Seconds": 0.86244977203612583,
     "LengthSeconds": 32.909090909090907,
-    "ShowSeconds": 0.91673177494472957,
+    "ShowSeconds": 0.86244977203612583,
     "ShowLengthSeconds": 52.700000000000003,
     "Show": {
       "Tracks": [
@@ -47,7 +47,7 @@
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 100,
-    "Beat": 1.5278862915745492,
+    "Beat": 1.4374162867268763,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -65,6 +65,8 @@
     "MostFlashesInFiveSeconds": 11,
     "FlashesHeldBack": 0,
     "FlashForecast": "NoneHeldBack",
+    "bIsLookingOverScore": false,
+    "FlashesLeftOut": 1,
     "bAreFlashesSoftened": false,
     "bIsFlashWarningGiven": true,
     "ColorPresets": [

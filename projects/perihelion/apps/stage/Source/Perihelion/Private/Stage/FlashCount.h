@@ -32,6 +32,11 @@ namespace Perihelion
 			 * flashes that brighten the light, and with the step's end where none does.
 			 */
 			double Beginning = 0.0;
+
+			/**
+			 * Whether two are the same.
+			 */
+			bool operator==(const FMoment& Other) const = default;
 		};
 
 		/**
@@ -49,12 +54,38 @@ namespace Perihelion
 		 */
 		void Take(const FMoment& Moment);
 
+		/**
+		 * When the last flash began, seconds; none before the first.
+		 */
+		TOptional<double> LastBegun() const;
+
+		/**
+		 * The flashes it remembers that leave no room for another one at a moment, by when they began, seconds.
+		 */
+		TArray<double> TooSoonFor(const FMoment& Moment) const;
+
+		/**
+		 * Whether two go on alike from a moment that both have come to, seconds, whatever
+		 * follows: only flashes that no longer count by then tell them apart.
+		 */
+		bool GoesOnLike(const FFlashCount& Other, double Now) const;
+
 	private:
 		/**
 		 * Whether a flash begins with a moment, too soon or not. The light as it is
 		 * first seen is what every rise is measured from, so none begins with it.
 		 */
 		bool Begins(const FMoment& Moment) const;
+
+		/**
+		 * Whether a flash that begins with a moment stands far enough from the last one.
+		 */
+		bool IsApart(const FMoment& Moment) const;
+
+		/**
+		 * Whether there are few enough in the five seconds up to it.
+		 */
+		bool IsFew(const FMoment& Moment) const;
 
 		/**
 		 * When the last rise by a swing that leads up to a moment was complete, seconds;

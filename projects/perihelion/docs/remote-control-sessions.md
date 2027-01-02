@@ -6,15 +6,13 @@ Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"ge
 
 ## A session with the screens, the spreads and the phasers
 
-Real requests and answers of a stage of version 10, but for two answers named below, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionWarned -PerihelionView=Floor -PerihelionTime=2.8 -AgentMode` (Unreal 5.9.0, 27 December 2026), in one run: every example of the documentation, a `Release` between them, the words of more than one word, what is refused, and the drawings.
+Real requests and answers of a stage of version 10, but for one answer named below, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionWarned -PerihelionView=Floor -PerihelionTime=2.8 -AgentMode` (Unreal 5.9.0, 27 December 2026), in one run: every example of the documentation, a `Release` between them, the words of more than one word, what is refused, and the drawings.
 
-The answers to `GetApi` and to the stack of 25 pictures are given as version 11 words them, by its specs, and were not sent again: version 11 counts a posterised layer three times, so it refuses some stacks that version 10 took. The state's palette starts with the Show's own two colours, which change with the moment, before the presets a client stores.
+The answer to the stack of 25 pictures is given as version 11 words it, by its specs, and was not sent again: version 11 counts a posterised layer three times, so it refuses some stacks that version 10 took. The state's palette starts with the Show's own two colours, which change with the moment, before the presets a client stores.
 
 An answer repeats its command with every field, so `…` stands for what was shown before: `"Command":…` for the form of a function, `"ScreenPresets":…` for the presets as they were stored. An answer longer than a line goes on in the lines below it:
 
 ```json
-GetApi {}
-→ 200 {"ReturnValue":{"Version":11,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
 GetState {}
 → 200 {"ReturnValue":{"Seconds":2.8666666701436041,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.1155555629730225,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
 SetView {"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}}
@@ -427,11 +425,9 @@ Over the WebSocket a drawing is stored by its own message, since an `http` messa
 
 ## A session with the Opening
 
-Version 12, sent from Node to a game started with `npm run unreal:game -- --warned` (Unreal 5.9.0, 28 December 2026), in one run. The answer to `GetApi` is given as version 13 words it and was not sent again. The state's other fields are written as `…` where the answer before has them:
+Version 12, sent from Node to a game started with `npm run unreal:game -- --warned` (Unreal 5.9.0, 28 December 2026), in one run. The state's other fields are written as `…` where the answer before has them:
 
 ```json
-GetApi {}
-→ 200 {"ReturnValue":{"Version":13,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
 GetState {}
 → 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":5.1292066492140291,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":10.942307518323263,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
 StartShow {"Command":{"Artist":{"Artist":"Nova Kestrel"},"bHasOpening":true}}
@@ -576,7 +572,7 @@ SetLasers {"Command":{"Lasers":[{"Bank":{"Bank":"Low"},"Parameters":{"Pattern":{
 
 ## A session with a Track
 
-Version 14, sent from Node to a game started as `unreal:game` starts it, with `-PerihelionWarned -ResX=1280 -ResY=720 -NonRealtimeAudio` and a server on `127.0.0.1` (Unreal 5.9.0, 31 December 2026). The Track is 150 seconds of clicks. The state is in the session with several Tracks.
+Version 14, sent from Node to a game started as `unreal:game` starts it, with `-PerihelionWarned -ResX=1280 -ResY=720 -NonRealtimeAudio` and a server on `127.0.0.1` (Unreal 5.9.0, 31 December 2026). The Track is 150 seconds of clicks. The state is in the session with the flashes of a Score.
 
 ```json
 LoadTrack {"Command":{"Track":"59670125be8595581c9853b29aa6db8958f400c75f49abebe9cba1299b45aa38"}}
@@ -614,35 +610,15 @@ LoadTrack {"Command":{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c
 
 ## A session with several Tracks
 
-Version 16, sent from Node to the game of `unreal:game -- --serve <folder> --warned --resolution 1280x720`, over the folder of `unreal:examples` (Unreal 5.9.0, 1 January 2027). Between two requests the Show plays on, so the states show the pause, the second Track and the end as the Show came to them. The last list names a Track that nobody serves.
+Version 16, sent from Node to the game of `unreal:game -- --serve <folder> --warned --resolution 1280x720`, over the folder of `unreal:examples` (Unreal 5.9.0, 1 January 2027). The last list names a Track that nobody serves.
 
 ```json
-GetApi {}
-→ 200 {"ReturnValue":{"Version":16,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
 LoadShow {"Command":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":{"Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3"},"Score":{"Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3"},"PauseSeconds":{"PauseSeconds":4}},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930"}]}}
 → 200 {"Command":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":{"Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3"},"Score":{"Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3"},"PauseSeconds":{"PauseSeconds":4}},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":{},"Score":{},"PauseSeconds":{}}]}}
 StartShow {"Command":{"bHasOpening":false}}
 → 200 {"Command":{"bHasOpening":false,"Artist":{},"Announcement":{}}}
-GetState {}
-→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":0.91673177494472957,"LengthSeconds":32.909090909090907,"ShowSeconds":0.91673177494472957,"ShowLengthSeconds":52.700000000000003,
-  "Show":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","StartSeconds":0,"LengthSeconds":32.899999999999999,"PauseSeconds":4,"Failure":""},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":"","Score":"","StartSeconds":36.899999999999999,"LengthSeconds":15.800000000000001,"PauseSeconds":0,"Failure":""}],"TrackIndex":{"TrackIndex":0},"NextIndex":{"NextIndex":1},"bIsNextReady":true,"JumpingToIndex":{},"bIsLoading":false,"Failure":""},
-  "Track":{"Loaded":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","Fetching":"","FetchingScore":"","Failed":"","FailedScore":"","Failure":""},
-  "bIsPlaying":true,"Rate":1,"Tempo":100,"Beat":1.5278862915745492,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
-  "ColorPresets":[{"Name":"Key","Color":{"R":0.89999997615814209,"G":0.60000002384185791,"B":0.30000001192092896}},{"Name":"Accent","Color":{"R":0.30000001192092896,"G":0.10000000149011612,"B":0.5}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
-→ {"MessageName":"stage.subscribe","Parameters":{}}
-← {"Type":"StageStateChanged","Extent":"Whole","State":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":1.048711711769996,"LengthSeconds":32.909090909090907,"ShowSeconds":1.048711711769996,"ShowLengthSeconds":52.700000000000003,
-  "Show":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","StartSeconds":0,"LengthSeconds":32.899999999999999,"PauseSeconds":4},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","StartSeconds":36.899999999999999,"LengthSeconds":15.800000000000001,"PauseSeconds":0}],"TrackIndex":{"TrackIndex":0},"NextIndex":{"NextIndex":1},"bIsNextReady":true,"bIsLoading":false},
-  "Track":{"Loaded":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3"},
-  "bIsPlaying":true,"Rate":1,"Tempo":100,"Beat":1.7478528529499933,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
-  "ColorPresets":[{"Name":"Key","Color":{"R":0.89999997615814209,"G":0.60000002384185791,"B":0.30000001192092896}},{"Name":"Accent","Color":{"R":0.30000001192092896,"G":0.10000000149011612,"B":0.5}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
 SetTransport {"Command":{"Seconds":{"Seconds":31.5},"bIsPlaying":true}}
 → 200 {"Command":{"TrackIndex":{},"Seconds":{"Seconds":31.5},"bIsPlaying":true,"Rate":{}}}
-GetState {}
-→ 200 {"ReturnValue":{"Phase":"Pause","OpeningSecondsLeft":0,"Seconds":32.909090909090907,"LengthSeconds":32.909090909090907,"ShowSeconds":34.044091707324554,"ShowLengthSeconds":52.700000000000003,
-  "Show":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","StartSeconds":0,"LengthSeconds":32.899999999999999,"PauseSeconds":4,"Failure":""},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":"","Score":"","StartSeconds":36.899999999999999,"LengthSeconds":15.800000000000001,"PauseSeconds":0,"Failure":""}],"TrackIndex":{"TrackIndex":0},"NextIndex":{"NextIndex":1},"bIsNextReady":true,"JumpingToIndex":{},"bIsLoading":false,"Failure":""},
-  "Track":{"Loaded":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","Fetching":"","FetchingScore":"","Failed":"","FailedScore":"","Failure":""},
-  "bIsPlaying":true,"Rate":1,"Tempo":140,"Beat":63.93484848484848,"Act":1,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
-  "ColorPresets":[{"Name":"Key","Color":{"R":0,"G":0,"B":0}},{"Name":"Accent","Color":{"R":0,"G":0,"B":0}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
 SetTransport {"Command":{"TrackIndex":{"TrackIndex":0},"bIsPlaying":true}}
 → 200 {"Command":{"TrackIndex":{"TrackIndex":0},"Seconds":{},"bIsPlaying":true,"Rate":{}}}
 SetTransport {"Command":{"TrackIndex":{"TrackIndex":1},"Seconds":{"Seconds":8},"bIsPlaying":true}}
@@ -653,18 +629,35 @@ LoadShow {"Command":{"Tracks":[]}}
 → 403 {"errorMessage":"Command.Tracks lists 0 Tracks; a Show is played to 1 to 100.","field":"Command.Tracks"}
 LoadShow {"Command":{"Tracks":[{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930"},{"Track":"0000000000000000000000000000000000000000000000000000000000000000"}]}}
 → 200 {"Command":{"Tracks":[{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":{},"Score":{},"PauseSeconds":{}},{"Track":"0000000000000000000000000000000000000000000000000000000000000000","Music":{},"Score":{},"PauseSeconds":{}}]}}
-GetState {}
-→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":8.3122169471306826,"LengthSeconds":15.818181818181818,"ShowSeconds":45.212216947130685,"ShowLengthSeconds":52.700000000000003,
-  "Show":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","StartSeconds":0,"LengthSeconds":32.899999999999999,"PauseSeconds":4,"Failure":""},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":"","Score":"","StartSeconds":36.899999999999999,"LengthSeconds":15.800000000000001,"PauseSeconds":0,"Failure":""}],"TrackIndex":{"TrackIndex":1},"NextIndex":{},"bIsNextReady":false,"JumpingToIndex":{},"bIsLoading":false,"Failure":"Tracks[1] cannot be played: http://127.0.0.1:51400/tracks/0000000000000000000000000000000000000000000000000000000000000000/sound.wav answers with 404."},
-  "Track":{"Loaded":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":"","Score":"","Fetching":"","FetchingScore":"","Failed":"","FailedScore":"","Failure":""},
-  "bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":17.732729487212122,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
-  "ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
-GetState {}
-→ 200 {"ReturnValue":{"Phase":"Over","OpeningSecondsLeft":0,"Seconds":15.818181818181818,"LengthSeconds":15.818181818181818,"ShowSeconds":52.700000000000003,"ShowLengthSeconds":52.700000000000003,
-  "Show":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","StartSeconds":0,"LengthSeconds":32.899999999999999,"PauseSeconds":4,"Failure":""},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":"","Score":"","StartSeconds":36.899999999999999,"LengthSeconds":15.800000000000001,"PauseSeconds":0,"Failure":""}],"TrackIndex":{"TrackIndex":1},"NextIndex":{},"bIsNextReady":false,"JumpingToIndex":{},"bIsLoading":false,"Failure":"Tracks[1] cannot be played: http://127.0.0.1:51400/tracks/0000000000000000000000000000000000000000000000000000000000000000/sound.wav answers with 404."},
-  "Track":{"Loaded":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":"","Score":"","Fetching":"","FetchingScore":"","Failed":"","FailedScore":"","Failure":""},
-  "bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":33.696969696969695,"Act":1,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
-  "ColorPresets":[{"Name":"Key","Color":{"R":0,"G":0,"B":0}},{"Name":"Accent","Color":{"R":0,"G":0,"B":0}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
 UnloadTrack {"Command":{}}
 → 200 {"Command":{}}
+```
+
+## A session with the flashes of a Score
+
+Version 17, sent from Node to the game of `unreal:game -- --serve <folder> --warned --silent --resolution 1280x720`, over the folder of `unreal:examples` (Unreal 5.9.0, 2 January 2027). It asks for the flashes that are left out while a Score is being loaded, and once it is looked over.
+
+```json
+GetApi {}
+→ 200 {"ReturnValue":{"Version":17,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
+LoadShow {"Command":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":{"Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3"},"Score":{"Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3"},"PauseSeconds":{"PauseSeconds":4}},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930"}]}}
+→ 200 {"Command":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":{"Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3"},"Score":{"Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3"},"PauseSeconds":{"PauseSeconds":4}},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":{},"Score":{},"PauseSeconds":{}}]}}
+GetFlashesLeftOut {}
+→ 200 {"ReturnValue":{"Score":"","bIsLooking":true,"Flashes":[]}}
+StartShow {"Command":{"bHasOpening":false}}
+→ 200 {"Command":{"bHasOpening":false,"Artist":{},"Announcement":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":0.86244977203612583,"LengthSeconds":32.909090909090907,"ShowSeconds":0.86244977203612583,"ShowLengthSeconds":52.700000000000003,
+  "Show":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","StartSeconds":0,"LengthSeconds":32.899999999999999,"PauseSeconds":4,"Failure":""},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","Music":"","Score":"","StartSeconds":36.899999999999999,"LengthSeconds":15.800000000000001,"PauseSeconds":0,"Failure":""}],"TrackIndex":{"TrackIndex":0},"NextIndex":{"NextIndex":1},"bIsNextReady":true,"JumpingToIndex":{},"bIsLoading":false,"Failure":""},
+  "Track":{"Loaded":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","Fetching":"","FetchingScore":"","Failed":"","FailedScore":"","Failure":""},
+  "bIsPlaying":true,"Rate":1,"Tempo":100,"Beat":1.4374162867268763,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bIsLookingOverScore":false,"FlashesLeftOut":1,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
+  "ColorPresets":[{"Name":"Key","Color":{"R":0.89999997615814209,"G":0.60000002384185791,"B":0.30000001192092896}},{"Name":"Accent","Color":{"R":0.30000001192092896,"G":0.10000000149011612,"B":0.5}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
+→ {"MessageName":"stage.subscribe","Parameters":{}}
+← {"Type":"StageStateChanged","Extent":"Whole","State":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":0.99512284787453342,"LengthSeconds":32.909090909090907,"ShowSeconds":0.99512284787453342,"ShowLengthSeconds":52.700000000000003,
+  "Show":{"Tracks":[{"Track":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","StartSeconds":0,"LengthSeconds":32.899999999999999,"PauseSeconds":4},{"Track":"4905d1905ed1b52cf39299885f12999add5cdcd1898d19a50d5be67b1317d930","StartSeconds":36.899999999999999,"LengthSeconds":15.800000000000001,"PauseSeconds":0}],"TrackIndex":{"TrackIndex":0},"NextIndex":{"NextIndex":1},"bIsNextReady":true,"bIsLoading":false},
+  "Track":{"Loaded":"9466121434a745f00aa41bac1c142fb5fe831f05cc14d715c577d182a44b9c3c","Music":"e6b45a55b9dd86bc0a6618aad3c6a7a6bc1207ad6e099828fd91e12c74f01fb3","Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3"},
+  "bIsPlaying":true,"Rate":1,"Tempo":100,"Beat":1.6585380797908891,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":11,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bIsLookingOverScore":false,"FlashesLeftOut":1,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,
+  "ColorPresets":[{"Name":"Key","Color":{"R":0.89999997615814209,"G":0.60000002384185791,"B":0.30000001192092896}},{"Name":"Accent","Color":{"R":0.30000001192092896,"G":0.10000000149011612,"B":0.5}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
+GetFlashesLeftOut {}
+→ 200 {"ReturnValue":{"Score":"c27bf0998782180a067cfe343554da7382907c0421524f7b7694553fc59c41c3","bIsLooking":false,"Flashes":[{"Clips":["panels-fast"],"TooSoonAfter":["truss-fast"],"Beats":[50.677]}]}}
 ```

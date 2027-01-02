@@ -39,7 +39,7 @@ namespace Perihelion
 		return Sum;
 	}
 
-	void FFlickerLimit::Play(const FStep& Step, const TConstArrayView<FSource> Asked)
+	void FFlickerLimit::Play(const FStep& Step, const TConstArrayView<FSource> Asked, FFlashWitness* const Witness)
 	{
 		Seconds += Step.WorldSeconds;
 		Sources.SetNum(Asked.Num());
@@ -61,25 +61,46 @@ namespace Perihelion
 
 		for (const FCounted& Of : Counted)
 		{
-			if (Of.Flashes.Refuses(Sums.SumOf(Of)))
+			const FFlashCount::FMoment Moment = Sums.SumOf(Of);
+
+			if (!Of.Flashes.Refuses(Moment))
 			{
-				bIsNew |= HoldBack(Of, Asked);
-				Sums = Sum(Step, Asked);
+				continue;
 			}
+
+			if (HoldBack(Of, Asked, Witness))
+			{
+				bIsNew = true;
+				NoteTooSoon(Of.Groups, Of.Flashes.TooSoonFor(Moment), Witness);
+			}
+
+			Sums = Sum(Step, Asked);
 		}
 
-		bIsNew |= LayOnSwelling(Step, Asked);
+		bIsNew |= LayOnSwelling(Step, Asked, Witness);
 		Sums = Sum(Step, Asked);
 		Count += bIsNew ? 1 : 0;
 
 		for (FCounted& Of : Counted)
 		{
+			const TOptional<double> Before = Of.Flashes.LastBegun();
 			Of.Flashes.Take(Sums.SumOf(Of));
+
+			if (const TOptional<double> Last = Of.Flashes.LastBegun(); Witness && Last != Before)
+			{
+				Witness->Begun.Add({.Groups = Of.Groups, .Seconds = *Last});
+			}
 		}
 
 		for (int32 Index = 0; Index < Asked.Num(); ++Index)
 		{
 			FPlayed& Source = Sources[Index];
+
+			if (Witness && Lights[Index] > Source.Light)
+			{
+				Witness->Passed.Add({.Source = Index, .Before = Source.Light, .Light = Lights[Index]});
+			}
+
 			Source.Light = Lights[Index];
 			Source.Share = Source.LeftOut ? 0.0 : 1.0;
 
@@ -88,6 +109,24 @@ namespace Perihelion
 				Source.Share = Source.Light / Asked[Index].Light;
 			}
 		}
+	}
+
+	bool FFlickerLimit::GoesOnLike(const FFlickerLimit& Other) const
+	{
+		if (Seconds != Other.Seconds || Sources != Other.Sources)
+		{
+			return false;
+		}
+
+		for (int32 Index = 0; Index < Counted.Num(); ++Index)
+		{
+			if (!Counted[Index].Flashes.GoesOnLike(Other.Counted[Index].Flashes, Seconds))
+			{
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	double FFlickerLimit::Passed(const int32 Source) const
@@ -106,6 +145,19 @@ namespace Perihelion
 	int32 FFlickerLimit::HeldBack() const
 	{
 		return Count;
+	}
+
+	void FFlickerLimit::NoteTooSoon(const uint32 Groups, const TConstArrayView<double> Flashes, FFlashWitness* const Witness)
+	{
+		if (!Witness)
+		{
+			return;
+		}
+
+		for (const double Began : Flashes)
+		{
+			Witness->TooSoonAfter.Add({.Groups = Groups, .Seconds = Began});
+		}
 	}
 
 	TStaticArray<FFlickerLimit::FCounted, 1 << FFlickerLimit::GroupCount> FFlickerLimit::Combinations()
@@ -169,7 +221,7 @@ namespace Perihelion
 		return Sums;
 	}
 
-	bool FFlickerLimit::LayOnSwelling(const FStep& Step, const TConstArrayView<FSource> Asked)
+	bool FFlickerLimit::LayOnSwelling(const FStep& Step, const TConstArrayView<FSource> Asked, FFlashWitness* const Witness)
 	{
 		bool bAny = false;
 
@@ -184,7 +236,7 @@ namespace Perihelion
 			Lights[Index] = Asked[Index].Light;
 			const FSums Now = Sum(Step, Asked);
 
-			const bool bIsRefused = Algo::AnyOf(Counted, [this, &Step, &Now, &Swell, &Source = Asked[Index]](const FCounted& Of) {
+			const bool bIsRefused = Algo::AnyOf(Counted, [this, &Step, &Now, &Swell, &Source = Asked[Index], Witness](const FCounted& Of) {
 				if (!Of.Holds(Source.Group))
 				{
 					return false;
@@ -194,6 +246,8 @@ namespace Perihelion
 
 				if (Of.Flashes.Refuses(Moment))
 				{
+					NoteTooSoon(Of.Groups, Of.Flashes.TooSoonFor(Moment), Witness);
+
 					return true;
 				}
 
@@ -208,11 +262,23 @@ namespace Perihelion
 				Moment.Seconds = Seconds + FMath::Max(Until, Steps * Step.WorldSeconds);
 				Moment.Beginning = Moment.Seconds;
 
-				return Flashes.Refuses(Moment);
+				if (!Flashes.Refuses(Moment))
+				{
+					return false;
+				}
+
+				NoteTooSoon(Of.Groups, Flashes.TooSoonFor(Moment), Witness);
+
+				return true;
 			});
 
 			if (bIsRefused)
 			{
+				if (Witness)
+				{
+					Witness->LeftOut.Add({.Source = Index, .Before = Sources[Index].Light, .Light = Swell.Light});
+				}
+
 				Lights[Index] = 0.0;
 				Sources[Index].LeftOut = Asked[Index].BeganAt;
 			}
@@ -223,7 +289,7 @@ namespace Perihelion
 		return bAny;
 	}
 
-	bool FFlickerLimit::HoldBack(const FCounted& Of, const TConstArrayView<FSource> Asked)
+	bool FFlickerLimit::HoldBack(const FCounted& Of, const TConstArrayView<FSource> Asked, FFlashWitness* const Witness)
 	{
 		bool bIsNew = false;
 
@@ -234,6 +300,11 @@ namespace Perihelion
 			if (!Of.Holds(Asked[Index].Group) || Lights[Index] <= Source.Light)
 			{
 				continue;
+			}
+
+			if (Witness && !Source.WaitsAt)
+			{
+				Witness->LeftOut.Add({.Source = Index, .Before = Source.Light, .Light = Lights[Index]});
 			}
 
 			if (Asked[Index].BeganAt)

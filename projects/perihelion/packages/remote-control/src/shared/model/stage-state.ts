@@ -28,13 +28,14 @@ export const FlashCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('FlashC
 export const HeadCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('HeadCount'));
 
 /**
- * What the stage reports of itself (`state`, and each push of `stateChanges`): whether the Show plays, its Opening, and
- * how long that still does, or nothing; the transport's moment in the Track and in the whole Show, whether it plays, at
- * what rate and how long; the Tracks the Show plays to and the one that plays; the tempo, beat and Act the Looks stand
- * on; the View with its added turn, tilt and zoom; where the values come from, overall and per channel; the colour and
- * screen presets and the drawings; what is programmed on the LED panels and whether their light is held back; how many
- * heads go without the image they were asked for; the limit on flicker, how many flashes it has left out and whether it
- * will leave out more; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
+ * What the stage reports of itself (`state`, and each push of `stateChanges`): whether the Show plays, its
+ * Opening, and how long that still does, or nothing; the transport's moment in the Track and in the whole Show,
+ * whether it plays, at what rate and how long; the Tracks the Show plays to and the one that plays; the tempo,
+ * beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the values come from,
+ * overall and per channel; the colour and screen presets and the drawings; what is programmed on the LED panels
+ * and whether their light is held back; how many heads go without the image they were asked for; the limit on
+ * flicker, how many flashes it has left out, whether it will leave out more and how many it leaves out of the
+ * Score; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -61,6 +62,9 @@ export const StageState = Schema.Struct({
   flashesHeldBack: FlashCount.annotate({
     description: 'How many flashes the limit on flicker has left out since the Stage started, those of one moment together as one.',
   }),
+  flashesLeftOut: FlashCount.annotate({
+    description: 'How many flashes the limit on flicker leaves out of the Score that plays, from its start to its end, those of one moment together as one. 0 while the Stage is looking. `GetFlashesLeftOut` names their Clips and beats.',
+  }),
   flashForecast: FlashForecast.annotate({
     description: 'Whether the limit on flicker leaves out a flash of the whole room in the five seconds after the last command that can change its light, as if nothing else came.',
   }),
@@ -69,6 +73,9 @@ export const StageState = Schema.Struct({
   }),
   isFlashWarningGiven: Schema.Boolean.annotate({
     description: 'Whether the viewer has been warned of the flashes. Until then every flash is softened, whatever the viewer chose. A run with no viewer to warn, such as a capture, reports `true` from its start.',
+  }),
+  isLookingOverScore: Schema.Boolean.annotate({
+    description: 'Whether the Stage is still loading a Score, or looking it over for flashes the limit on flicker leaves out.',
   }),
   isPlaying: Schema.Boolean.annotate({
     description: 'Whether the transport plays.',

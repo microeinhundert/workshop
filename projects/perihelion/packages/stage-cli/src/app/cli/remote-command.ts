@@ -3,6 +3,7 @@
 import { Command } from 'effect/cli';
 
 import { getApiCommand } from '#src/app/cli/get-api-command.ts';
+import { getFlashesLeftOutCommand } from '#src/app/cli/get-flashes-left-out-command.ts';
 import { getPropertyCommand } from '#src/app/cli/get-property-command.ts';
 import { getStateCommand } from '#src/app/cli/get-state-command.ts';
 import { infoCommand } from '#src/app/cli/info-command.ts';
@@ -39,6 +40,7 @@ export const remoteCommand = Command.make('remote').pipe(
     infoCommand,
     getApiCommand,
     getStateCommand,
+    getFlashesLeftOutCommand,
     watchCommand,
     setViewCommand,
     setTransportCommand,

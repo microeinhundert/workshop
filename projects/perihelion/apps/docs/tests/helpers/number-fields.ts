@@ -194,7 +194,7 @@ export interface PrintedRange {
  * The range a cell prints in one of the forms the stage's fields have, none for a cell that prints another.
  */
 export const printedRange = (cell: string): Option.Option<PrintedRange> => {
-  const matched = String.match(cell, /^(?:list of (?:(?:\d+ to|at most) )?\d+, each )?(?:\[channel\]\(#channels\): )?(?<whole>whole number, )?(?<off>0, or )?(?:any number|(?<lowest>-?[\d.]+) (?:or more|to (?<highest>-?[\d.]+)))$/u);
+  const matched = String.match(cell, /^(?:list(?: of (?:(?:\d+ to|at most) )?\d+)?, each )?(?:\[channel\]\(#channels\): )?(?<whole>whole number, )?(?<off>0, or )?(?:any number|(?<lowest>-?[\d.]+) (?:or more|to (?<highest>-?[\d.]+)))$/u);
 
   return Option.map(matched, ({ groups = {} }) => {
     return {

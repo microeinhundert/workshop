@@ -80,6 +80,11 @@ namespace Perihelion
 		const FPreparedPicture& PictureOf(const FShownPicture& Shown) const;
 
 		/**
+		 * Which Clip of the Score shows it.
+		 */
+		const FClipPlace& ClipOf(const FShownPicture& Shown) const;
+
+		/**
 		 * At most what the pictures that show at a beat draw together a texel on one panel, told from
 		 * the Clips alone: where that is little enough, nobody has to lay them on their panels to know.
 		 */

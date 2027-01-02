@@ -6,6 +6,7 @@
 #include "Templates/UniquePtr.h"
 
 #include "Clips/ClipMusic.h"
+#include "Clips/ClipPlace.h"
 #include "Clips/LaneTimes.h"
 #include "Clips/RigClip.h"
 
@@ -36,6 +37,20 @@ namespace Perihelion
 		 */
 		void Show(double Beat, TArrayView<FState> States) const;
 
+		/**
+		 * The light a unit gives in a state at a beat.
+		 */
+		using FLight = TFunctionRef<double(const FState& State, int32 Id, double Beat)>;
+
+		/**
+		 * The Clips that have some units brighten together from one beat to another, or from the dark where there is
+		 * none: each one without which they would not, or not as much. So where one Clip gives the light and another
+		 * has it flash, both are named, and one that stands meanwhile, or that another covers, is not. Of two that do
+		 * the same the upper one counts. The units are given by their places in the rig. Before, they gave a share of
+		 * what they are asked for now, which is less than they were asked for then where a limit held them back.
+		 */
+		TArray<FClipPlace> Brightening(TConstArrayView<int32> Ids, TOptional<double> Before, double Gave, double Beat, FLight Light) const;
+
 	private:
 		/**
 		 * What a Clip sets on a unit.
@@ -56,6 +71,11 @@ namespace Perihelion
 			 * What each of them sets.
 			 */
 			TArray<TSharedPtr<const typename PartType::FPrepared>> Sets;
+
+			/**
+			 * Which Clip of the Score each of them is.
+			 */
+			TArray<FClipPlace> Places;
 
 			/**
 			 * The place of what is known of its first Clip on the first unit (`Facts`).
@@ -140,14 +160,20 @@ namespace Perihelion
 		static void Join(TArray<FStretch>& Stretches);
 
 		/**
-		 * What a unit shows at a beat by the Lanes before one.
+		 * The Clips that set anything on some units at a moment, the lowest first, each there once.
 		 */
-		FState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments) const;
+		void NoteClipsOn(TConstArrayView<int32> Ids, FMoment& Moment, TArray<FClipPlace>& Clips) const;
 
 		/**
-		 * Lays what a Lane shows on a unit over what is below it.
+		 * What a unit shows at a beat by the Lanes before one, as if some Clips set nothing.
 		 */
-		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State) const;
+		FState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, TConstArrayView<FClipPlace> Without = {}) const;
+
+		/**
+		 * Lays what a Lane shows on a unit over what is below it, as if some Clips set
+		 * nothing. How its Clips fade is as it is with all of them (`EFact`).
+		 */
+		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State, TConstArrayView<FClipPlace> Without = {}) const;
 
 		/**
 		 * A fact of a Clip of a Lane on a unit.

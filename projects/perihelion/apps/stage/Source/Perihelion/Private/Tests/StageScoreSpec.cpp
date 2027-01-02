@@ -366,6 +366,102 @@ void FStageScoreSpec::Define()
 		}
 	});
 
+	It(TEXT("tells which of its flashes are left out, by clip and beat, once it has looked it over, and again after a change"), [this]() {
+		const TSharedRef<FJsonObject> Score = ScoreExamples::Json(TEXT("short.score.json"));
+		/**
+		 * A Lane whose Clip flashes all Strobes at a rate.
+		 */
+		const auto Busy = [](const double Rate) {
+			const FString Flashing = ScoreExamples::ClipOf(TEXT("busy"), 4.0, 8.0, 0.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1},"Mode":{"Mode":"Flash"},"Rate":{"Rate":%f}}}])"), Rate));
+
+			return FString::Printf(TEXT("[%s]"), *ScoreExamples::LaneOf(TEXT("\"Strobes\""), TEXT("strobes"), {Flashing}));
+		};
+		ScoreExamples::Set(Score, TEXT("ByHand"), FString());
+		ScoreExamples::Set(Score, TEXT("Lanes"), Busy(3.0));
+		ServeShow(ScoreExamples::Json(TEXT("short.music.json")), Score, 15.8);
+		ScoreExamples::Set(Score, TEXT("Lanes"), Busy(1.0));
+		Serve(1, Score);
+		Begin();
+		TestTrue(TEXT("The built-in Show has none"), Stage->GetFlashesLeftOut().Score.IsEmpty() && !Stage->GetFlashesLeftOut().bIsLooking && Stage->GetFlashesLeftOut().Flashes.IsEmpty());
+
+		/**
+		 * Plays the stage on until the Score at this place has landed and is looked over.
+		 */
+		const auto Look = [this](const int32 Index) {
+			FStandInLauncher::Work([this, Index]() {
+				Run(FRenderedSound::FrameSeconds);
+
+				return Stage->GetState().Track.Score == IdOf(Index) && !Stage->GetState().bIsLookingOverScore;
+			});
+		};
+		Stage->LoadTrack({.Track = Track, .Music = Music, .Score = IdOf(0)});
+		TestTrue(TEXT("It is not done before the Score has come"), Stage->GetFlashesLeftOut().bIsLooking && Stage->GetState().bIsLookingOverScore);
+		Look(0);
+		const FPerihelionFlashesLeftOut Found = Stage->GetFlashesLeftOut();
+		TestEqual(TEXT("Whose they are"), Found.Score, IdOf(0));
+		TestFalse(TEXT("It is still looking"), Found.bIsLooking);
+
+		if (TestEqual(TEXT("How many Clips lose some"), Found.Flashes.Num(), 1))
+		{
+			TestEqual(TEXT("The Clip"), FString::Join(Found.Flashes[0].Clips, TEXT("+")), FString(TEXT("busy")));
+			TestTrue(TEXT("It flashes too often by itself"), Found.Flashes[0].TooSoonAfter.IsEmpty());
+			TestEqual(TEXT("How many the state counts"), Stage->GetState().FlashesLeftOut, Found.Flashes[0].Beats.Num());
+			TestTrue(TEXT("They lie in the Clip"), Found.Flashes[0].Beats[0] > 4.0 && Found.Flashes[0].Beats.Last() < 12.0);
+		}
+
+		Stage->LoadTrack({.Track = Track, .Music = Music, .Score = IdOf(1)});
+		TestTrue(TEXT("It names none of the one before once another is asked for"), Stage->GetFlashesLeftOut().Flashes.IsEmpty() && Stage->GetState().FlashesLeftOut == 0 && Stage->GetState().bIsLookingOverScore);
+		Look(1);
+		TestEqual(TEXT("Whose they are after the change"), Stage->GetFlashesLeftOut().Score, IdOf(1));
+		TestTrue(TEXT("None is left out of the slower one"), Stage->GetFlashesLeftOut().Flashes.IsEmpty() && Stage->GetState().FlashesLeftOut == 0);
+	});
+
+	It(TEXT("names no flash of the Score before under the next Track's, nor once its Track is gone"), [this]() {
+		const TSharedRef<FJsonObject> Score = ScoreExamples::Json(TEXT("short.score.json"));
+		const FString Flashing = ScoreExamples::ClipOf(TEXT("busy"), 4.0, 8.0, 0.0, 0.0, TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1},"Mode":{"Mode":"Flash"},"Rate":{"Rate":3}}}])"));
+		ScoreExamples::Set(Score, TEXT("ByHand"), FString());
+		ScoreExamples::Set(Score, TEXT("Lanes"), FString::Printf(TEXT("[%s]"), *ScoreExamples::LaneOf(TEXT("\"Strobes\""), TEXT("strobes"), {Flashing})));
+		ServeShow(ScoreExamples::Json(TEXT("short.music.json")), Score, 15.8);
+		ScoreExamples::Set(Score, TEXT("Lanes"), TEXT("[]"));
+		Serve(1, Score);
+		Begin();
+		Stage->LoadShow({.Tracks = {{.Track = Track, .Music = Music, .Score = IdOf(0), .PauseSeconds = 0.0}, {.Track = Track, .Music = Music, .Score = IdOf(1)}}});
+
+		/**
+		 * Plays the stage on by a frame, and says whether it names the flashes
+		 * of a Score it has looked over: some of the first, and none of any other.
+		 */
+		const auto NamesItsOwn = [this]() {
+			Run(FRenderedSound::FrameSeconds);
+			const FPerihelionStageState State = Stage->GetState();
+			const bool bHasSome = State.FlashesLeftOut > 0;
+
+			return bHasSome == !Stage->GetFlashesLeftOut().Flashes.IsEmpty() && (State.bIsLookingOverScore ? !bHasSome : bHasSome == (State.Track.Score == IdOf(0)));
+		};
+		bool bAreItsOwn = true;
+		FStandInLauncher::Work([this, &NamesItsOwn, &bAreItsOwn]() {
+			bAreItsOwn &= NamesItsOwn();
+
+			return Stage->GetState().FlashesLeftOut > 0 && Stage->GetState().Show.bIsNextReady;
+		});
+		Stage->SetTransport({.TrackIndex = 0, .Seconds = 15.5, .bIsPlaying = true});
+		FStandInLauncher::Work([this, &NamesItsOwn, &bAreItsOwn]() {
+			bAreItsOwn &= NamesItsOwn();
+
+			return Stage->GetState().Track.Score == IdOf(1) && !Stage->GetState().bIsLookingOverScore;
+		});
+		TestTrue(TEXT("Each Score's own, at every frame"), bAreItsOwn);
+
+		Stage->LoadTrack({.Track = Track, .Music = Music, .Score = IdOf(0)});
+		FStandInLauncher::Work([this]() {
+			Run(FRenderedSound::FrameSeconds);
+
+			return Stage->GetState().FlashesLeftOut > 0;
+		});
+		Stage->UnloadTrack({});
+		TestTrue(TEXT("None once the Track is gone"), Stage->GetFlashesLeftOut().Score.IsEmpty() && Stage->GetFlashesLeftOut().Flashes.IsEmpty() && !Stage->GetFlashesLeftOut().bIsLooking);
+	});
+
 	It(TEXT("is there before the first frame of a run whose command line names it, at the moment that names"), [this]() {
 		ServeShow(ScoreExamples::Json(TEXT("moments.music.json")), ScoreExamples::Json(TEXT("moments.score.json")), 19.5);
 		BeginWith(TEXT("-PerihelionTime=9.5"));

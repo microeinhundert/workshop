@@ -225,6 +225,16 @@ namespace Perihelion
 		 */
 		const FPerihelionTrackState& TrackState() const;
 
+		/**
+		 * The Score that plays over its track; null while the built-in one does.
+		 */
+		TSharedPtr<const FLoadedScore> Score() const;
+
+		/**
+		 * Whether a Score is on its way that a command asked for, or a list with one that is still looked at.
+		 */
+		bool IsScoreComing() const;
+
 	private:
 		/**
 		 * A track of a list.

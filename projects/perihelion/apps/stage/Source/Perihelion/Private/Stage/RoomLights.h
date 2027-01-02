@@ -4,6 +4,7 @@
 
 #include "ShowFrame.h"
 #include "Stage/FlickerLimit.h"
+#include "Stage/RoomLight.h"
 #include "Stage/SoftenedLight.h"
 
 namespace Perihelion
@@ -32,9 +33,29 @@ namespace Perihelion
 		void Soften(bool bShouldSoften);
 
 		/**
-		 * Plays a step of what the desk asks.
+		 * Plays a step of what the desk asks, before a witness where one watches the limit.
 		 */
-		void Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step);
+		void Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step, FFlashWitness* Witness = nullptr);
+
+		/**
+		 * Whether two whose flashes flash would let the same pass from the next step on, whatever they are asked.
+		 */
+		bool GoesOnLike(const FRoomLights& Other) const;
+
+		/**
+		 * What a source of the limit's is.
+		 */
+		static FRoomLight LightAt(int32 Source);
+
+		/**
+		 * Whether a source is in what the limit counts for some groups, a bit each, or for the room, 0.
+		 */
+		static bool IsIn(int32 Source, uint32 Groups);
+
+		/**
+		 * When the flash that a source was asked for in the last step began; none where it burns.
+		 */
+		TOptional<FDeviceSeconds> BeganAt(int32 Source) const;
 
 		/**
 		 * Starts a new frame: what the steps from here on play is what it shows.
@@ -74,9 +95,10 @@ namespace Perihelion
 		bool AreScreensHeldBack() const;
 
 		/**
-		 * Has the lights a frame asks for run on: to so many seconds of the devices' clock ahead.
+		 * Has the lights a frame asks for run on: to so many seconds of
+		 * the devices' clock ahead. Whether to look on, or end early.
 		 */
-		using FRunOn = TFunction<void(double Ahead, FShowFrame& Frame)>;
+		using FRunOn = TFunction<bool(double Ahead, FShowFrame& Frame)>;
 
 		/**
 		 * How many steps of 1/44 s on the devices' clock `WouldHoldBack` looks ahead at a speed of that clock.
@@ -84,8 +106,9 @@ namespace Perihelion
 		static int32 StepsAhead(double DeviceSpeed);
 
 		/**
-		 * Whether the limit would leave out a flash over the next five seconds if the desk went on asking for a frame,
-		 * its flashes running on from a step, and its phasers as `RunOn` has them, which is empty where none runs.
+		 * Whether the limit would leave out a flash over the next five seconds if the desk went on
+		 * asking for a frame, its flashes running on from a step, and its phasers as `RunOn` has
+		 * them, which is empty where none runs. One that `RunOn` ends early has nothing to say.
 		 */
 		bool WouldHoldBack(FShowFrame Asked, FFlickerLimit::FStep Step, const FRunOn& RunOn = {}) const;
 

@@ -38,6 +38,11 @@ namespace Perihelion
 		return &ScoreSource.Get() == &Score;
 	}
 
+	bool FPlayback::HasClips() const
+	{
+		return ScoreSource->HasClips();
+	}
+
 	FShowMoment FPlayback::Within(const FShowMoment& Moment) const
 	{
 		if (Moment.Seconds >= Length - ShowSteps::RoundingSeconds)
