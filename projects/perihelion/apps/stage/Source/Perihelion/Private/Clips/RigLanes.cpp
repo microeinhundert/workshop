@@ -427,7 +427,7 @@ namespace Perihelion
 			return *Clips.Before;
 		}
 
-		const double With = LightOf({Id}, {.Alone = Clips.Now}, Step.Now, Step);
+		const double With = LightOf({Id}, {}, Step.Now, Step);
 
 		// Where the one that plays brings no light, the one before it kept some away, unless it is a flash itself.
 		return Nearly * With > LightOf({Id}, {.Spared = {Lane}}, Step.Now, Step) || GoesOut({Id}, *Clips.Now, Step) ? *Clips.Now : *Clips.Before;

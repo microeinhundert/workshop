@@ -393,6 +393,14 @@ void FFlashReviewSpec::Define()
 			return LaneOf(Kind, *FString::Printf(TEXT("%s-lane"), First), Clips);
 		};
 
+		TArray<FString> Slow;
+
+		for (int32 Half = 0; Half < ScoreBeats; ++Half)
+		{
+			Slow.Add(ClipOf(*FString::Printf(TEXT("blackout-%d"), Half), 0.5 * Half, 0.22, 0.0, 0.0, DarkAll));
+			Slow.Add(ClipOf(*FString::Printf(TEXT("drop-%d"), Half), 0.5 * Half + 0.225, 0.275, 0.275, 0.0, EvenAll));
+		}
+
 		const FString TurnedHeads = FString::Printf(TEXT(R"("Entries":[{%s"Parameters":{"Pan":{"Values":[30]}}}])"), AllOfThem);
 		const FString DarkHeads = FString::Printf(TEXT(R"("Entries":[{%s"Parameters":{"Dimmer":{"Values":[0]}}}])"), AllOfThem);
 
@@ -464,6 +472,7 @@ void FFlashReviewSpec::Define()
 			{TEXT("A dark Clip that fades into a bright one over a wash"), {Long(Lines, TEXT("wash"), TEXT(R"("Level":{"Level":0.4})")), ByTurns(Lines, TEXT("dark"), DarkAll, TEXT("full"), EvenAll, 0.15)}, TEXT("full")},
 			{TEXT("A strike beside light that fades from one half to the other"), {ByTurns(Lines, TEXT("left"), LeftMore, TEXT("right"), RightMore, 0.25, 0.25), Part(TEXT("struck"), 67.0, 87.0, LineLevel)}, TEXT("struck")},
 			{TEXT("A bright Clip that fades in as the light below goes"), {ByTurns(Lines, TEXT("wash"), HalfAll, TEXT("gone"), DarkAll, 0.0), ByTurns(Lines, TEXT("blackout"), DarkAll, TEXT("drop"), EvenAll, 0.05)}, TEXT("drop")},
+			{TEXT("A dark Clip that ends just before one that fades in slowly"), {Long(Lines, TEXT("wash"), TEXT(R"("Level":{"Level":0.5})")), LaneOf(Lines, TEXT("slow"), Slow)}, TEXT("blackout+wash")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},
