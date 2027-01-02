@@ -155,14 +155,16 @@ describe('Engine runs', () => {
     assert.deepStrictEqual(mcpListRun(STAND_IN_ENGINE, STAGE, call).clears, [STAGE.mcpRecord]);
   });
 
-  it('gameRun runs the game in a window of the resolution, with the Remote Control servers started', () => {
+  it('gameRun runs the game in a window of the resolution, with the Remote Control servers started and one picture on its way', () => {
     const { args } = gameRun(STAND_IN_ENGINE, STAGE, {
+      isSilent: false,
       isWarned: false,
+      logsPictures: false,
       resolution: QHD,
       variables: {},
     });
 
-    assert.deepStrictEqual(args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);
+    assert.deepStrictEqual(args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable', '-gpulockstep']);
   });
 
   it('captureRun captures one frame under its name in agent mode and quits', () => {

@@ -4,6 +4,7 @@ import { partReportOf, type TestPart } from '#src/features/automation-tests/mode
 import { measuredProfile, sequenceFolder } from '#src/features/captures/model/capture-file-names.ts';
 import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches, loadedSwitches } from '#src/features/captures/model/capture-request.ts';
 import type { AttendedRun, EngineRun, ToolRun, UnattendedRun } from '#src/features/engine-runs/model/engine-run.ts';
+import { type GameStart, gameSwitches } from '#src/features/engine-runs/model/game-switches.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/features/mcp/model/editor-mcp.ts';
 import type { McpCall } from '#src/features/mcp/model/mcp-call.ts';
 import { type Resolution, resolutionSwitches } from '#src/features/placement/model/resolution.ts';
@@ -334,11 +335,9 @@ export const mcpListRun = (engine: UnrealEngine, stage: ProjectLayout, call: Opt
 };
 
 /**
- * What a run of the game for a person is made from: the size of its window, and whether its viewer has been warned of
- * the flashes already, so that the show starts without the flash warning.
+ * What a run of the game for a person is made from: how it starts, and the size of its window.
  */
-interface GameRequest {
-  readonly isWarned: boolean;
+interface GameRequest extends GameStart {
   readonly resolution: Resolution;
   /**
    * What tells the stage where its files are served, nothing where none are.
@@ -347,19 +346,19 @@ interface GameRequest {
 }
 
 /**
- * The game in a window of the given resolution, with the Remote Control servers started, which outside the editor start
- * only for `-RCWebControlEnable`, and without the flash warning where its viewer has been warned (`-PerihelionWarned`).
+ * The game in a window of the given resolution, with the Remote Control servers started,
+ * which outside the editor start only for `-RCWebControlEnable`, and the switches of how it
+ * starts. `-gpulockstep` has Metal keep one picture on its way in place of three, so that a
+ * strobe hit comes with its beat (`Config/Mac/MacEngine.ini`); Vulkan does not read it.
  */
-export const gameRun = (engine: UnrealEngine, stage: ProjectLayout, { isWarned, resolution, variables }: GameRequest): AttendedRun => {
-  const warned = isWarned ? ['-PerihelionWarned'] : [];
-
+export const gameRun = (engine: UnrealEngine, stage: ProjectLayout, request: GameRequest): AttendedRun => {
   return {
-    args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable', ...warned],
+    args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution), '-RCWebControlEnable', '-gpulockstep', ...gameSwitches(request)],
     clears: [],
     command: engine.editor,
     cwd: stage.root,
     deadline: Duration.infinity,
-    environment: Struct.assign(NO_SDK_CHECK, variables),
+    environment: Struct.assign(NO_SDK_CHECK, request.variables),
     kind: 'attended',
     title: 'The game',
   };

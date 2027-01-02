@@ -35,7 +35,9 @@ const RUNS = [
   Tuple.make(
     'gameRun',
     gameRun(STAND_IN_ENGINE, STAGE, {
+      isSilent: false,
       isWarned: false,
+      logsPictures: false,
       resolution: QHD,
       variables: {},
     }),

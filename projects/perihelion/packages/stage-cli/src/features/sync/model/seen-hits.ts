@@ -4,6 +4,11 @@ import { BEAT_RATE } from '#src/features/sync/model/click-track.ts';
 import { median } from '#src/shared/model/percentile.ts';
 
 /**
+ * The beats of the built-in Score, after which it begins again.
+ */
+export const ROUND_BEATS = 192;
+
+/**
  * The first of `HIT_BEATS`, the drop's own.
  */
 export const FIRST_HIT_BEAT = 96;

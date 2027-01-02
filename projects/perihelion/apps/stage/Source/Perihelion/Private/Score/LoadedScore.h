@@ -43,7 +43,7 @@ namespace Perihelion
 
 		/**
 		 * Has the rest of its clock, the colours of the Act and the effects follow a beat the Programmer
-		 * holds, as its Clips do (`packages/score/SPECIFICATION.md`, **pure-moment**).
+		 * holds, as its Clips do (`projects/perihelion/packages/score/SPECIFICATION.md`, **pure-moment**).
 		 */
 		void FollowBeat(FShowState& State) const override;
 

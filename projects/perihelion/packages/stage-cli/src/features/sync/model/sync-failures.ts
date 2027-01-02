@@ -81,6 +81,25 @@ export class HitsUnseen extends Schema.TaggedError<
 }
 
 /**
+ * The log of a stage could not be read, or holds no picture of a strobe hit.
+ */
+export class HitsUnlogged extends Schema.TaggedError<
+  HitsUnlogged,
+  {
+    readonly brand: unique symbol;
+  }
+>()('HitsUnlogged', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which says how to have the pictures logged.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * The stage could not be recorded: none is open, the terminal may not record the screen, or a tool is missing.
  */
 export class StageUnrecorded extends Schema.TaggedError<

@@ -3,14 +3,21 @@ import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { hashOf } from '@microeinhundert/perihelion-stage-files';
 import { failing, printedText, temporaryDirectory, UNSTARTABLE } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Number, Option, pipe, Stream, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Function, Number, Option, pipe, Schema, Stream, String, Struct, Tuple } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { PictureReport } from '#src/features/sync/model/picture-report.ts';
 import { LINUX, MAC } from '#src/shared/model/engine-platform.ts';
 import { onPlatform } from '#tests/helpers/on-platform.ts';
+import { pictureLog } from '#tests/helpers/picture-logs.ts';
 import { failingTool, passingTools } from '#tests/helpers/scripted-processes.ts';
 import { type EngineWrites, runStage } from '#tests/helpers/stage-runs.ts';
 import { argumentsOf, withWrittenFiles } from '#tests/helpers/written-files.ts';
+
+/**
+ * Reads what `sync pictures` printed.
+ */
+const decodeReport = Schema.decodeEffect(Schema.fromJsonString(PictureReport));
 
 /**
  * How many bytes come before the samples of a sound.
@@ -212,6 +219,39 @@ layer(NodeServices.layer, {
       assert.strictEqual(text, 'an older one');
       assert.strictEqual(kept, 'the new one');
       assert.sameMembers(beside, ['mac.mov', 'mac.changes.mov']);
+    });
+  });
+
+  it.effect("sync pictures prints the hits in a stage's log, and refuses a log without any", () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({
+        'empty.log': 'nothing\n',
+        'stage.log': pictureLog({
+          ahead: 0.3,
+          count: 20,
+          from: 44.02,
+          startsAt: 1000,
+          takes: Function.constant(0.3),
+        }),
+      });
+
+      const { result } = yield* runStage(['sync', 'pictures', `${folder}/stage.log`]);
+      const { hits } = yield* Effect.flatMap(Effect.map(TestConsole.logLines, printedText), decodeReport);
+      const refused = yield* runStage(['sync', 'pictures', `${folder}/empty.log`]);
+      const failure = yield* Effect.flip(Effect.fromResult(refused.result));
+
+      assertSuccess(result, undefined);
+      assert.deepStrictEqual(Array.map(hits, Struct.pick(['beat', 'offset'])), [
+        {
+          beat: 96,
+          offset: 20,
+        },
+        {
+          beat: 97,
+          offset: 51.2,
+        },
+      ]);
+      assert.strictEqual(failure._tag, 'HitsUnlogged');
     });
   });
 
