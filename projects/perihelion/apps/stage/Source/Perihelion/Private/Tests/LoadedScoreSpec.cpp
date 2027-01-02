@@ -15,6 +15,7 @@
 #include "Stage/Desk.h"
 #include "Stage/NamedPlaces.h"
 #include "Tests/ScoreExamples.h"
+#include "Tests/Yardstick.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -26,11 +27,6 @@ namespace
 	 * How far a value may be from the one that the format's table of moments has.
 	 */
 	constexpr double Close = 0.000001;
-
-	/**
-	 * How long a step of the desk may take, milliseconds (ADR 0042).
-	 */
-	constexpr double MostStep = 3.0;
 
 	/**
 	 * A channel of a head as the table names it; none for a name it does not have.
@@ -483,7 +479,7 @@ void FLoadedScoreSpec::Define()
 		TestEqual(TEXT("At half the rate"), Desk->State().Tempo, 0.5 * Tempo, 1e-9);
 	});
 
-	It(TEXT("takes a step of the desk under 3 ms with 15 minutes and 3,500 Clips in Lanes of every kind"), [this]() {
+	It(TEXT("keeps a step of the desk within its bound with 15 minutes and 3,500 Clips in Lanes of every kind"), [this]() {
 		const auto [Music, Json] = ScoreExamples::Longest();
 		const TArray<uint8> MusicBytes = ScoreExamples::BytesOf(Music);
 		const TArray<uint8> ScoreBytes = ScoreExamples::BytesOf(Json);
@@ -517,26 +513,12 @@ void FLoadedScoreSpec::Define()
 			Desk.Frame();
 			const double Jump = FPlatformTime::Seconds() - Start;
 
-			// A machine that is busy with other parts of the tests can only make a step look dearer for a while.
-			constexpr int32 Tries = 10;
-			constexpr int32 Steps = 60;
-			double Step = MAX_dbl;
-
-			for (int32 Try = 0; Try < Tries && Step >= MostStep; ++Try)
-			{
-				Start = FPlatformTime::Seconds();
-
-				for (int32 Taken = 0; Taken < Steps; ++Taken)
-				{
-					Desk.Advance(1.0 / 60.0);
-					Desk.Frame();
-				}
-
-				Step = FMath::Min(Step, (FPlatformTime::Seconds() - Start) * 1000.0 / Steps);
-			}
-
-			AddInfo(FString::Printf(TEXT("At %.0f s a step takes %.2f ms and the jump there took %.0f ms"), Moment, Step, Jump * 1000.0));
-			TestTrue(FString::Printf(TEXT("A step at %.0f s takes %.2f ms"), Moment, Step), Step < MostStep);
+			const Yardstick::FCost Step = Yardstick::Of([&Desk]() {
+				Desk.Advance(1.0 / 60.0);
+				Desk.Frame();
+			});
+			AddInfo(FString::Printf(TEXT("At %.0f s a step takes %.2f yardsticks, %.2f ms, and the jump there took %.0f ms"), Moment, Step.Yardsticks, Step.Milliseconds, Jump * 1000.0));
+			TestTrue(FString::Printf(TEXT("A step at %.0f s takes %.2f yardsticks"), Moment, Step.Yardsticks), Step.Yardsticks < Yardstick::MostOfDeskStep);
 		}
 	});
 }
