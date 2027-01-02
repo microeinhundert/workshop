@@ -356,6 +356,16 @@ void FFlashReviewSpec::Define()
 		constexpr const TCHAR* White = TEXT(R"("Color":{"Color":{"R":1,"G":1,"B":1}})");
 		constexpr const TCHAR* LineLevel = TEXT(R"("Level":{"Level":1})");
 		const FString Front = LaneOf(Lines, TEXT("front"), {ClipOf(TEXT("front"), 0.0, ScoreBeats, 0.0, 0.0, TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":43},"Parameters":{"Level":{"Level":1}}}])"))});
+		const FString BlueFront = ClipOf(TEXT("blue"), 0.0, ScoreBeats, 0.0, 0.0, TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":60},"Parameters":{"Level":{"Level":1},"Color":{"Color":{"R":0,"G":0,"B":1}}}}])"));
+		// White on one part of it and then on the other, by turns from one strike to the next.
+		TArray<FString> Whites;
+
+		for (int32 Half = 0; Half < ScoreBeats; ++Half)
+		{
+			const double From = Half % 2 == 0 ? 0.0 : 30.0;
+			Whites.Add(ClipOf(*FString::Printf(TEXT("white-%d"), Half), 0.5 * Half, 0.5, 0.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"From":{"From":%f},"To":{"To":%f},"Parameters":{%s}}])"), From, From + 30.0, White)));
+		}
+
 		// Half of every line at half its level, and at full on every half beat for as long as the strikes are.
 		TArray<FString> Rising;
 
@@ -401,6 +411,7 @@ void FFlashReviewSpec::Define()
 			{TEXT("A strike over one that brightens with it, beside another"), {Part(TEXT("covered"), 0.0, 43.0, LineLevel), Part(TEXT("struck"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back+struck")},
 			{TEXT("A level that a strike covers as it rises"), {LaneOf(Lines, TEXT("rising"), Rising), Part(TEXT("struck"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 65.0, LineLevel)}, TEXT("back+struck")},
 			{TEXT("A strike beside light that runs along the line"), {LaneOf(Lines, TEXT("runner"), {ClipOf(TEXT("runner"), 0.0, ScoreBeats, 0.0, 0.0, Running)}), Part(TEXT("struck"), 67.0, 87.0, LineLevel)}, TEXT("struck")},
+			{TEXT("White that goes from one part of a blue line to another, beside a strike"), {LaneOf(Lines, TEXT("blue"), {BlueFront}), LaneOf(Lines, TEXT("white"), Whites), Part(TEXT("back"), 60.0, 87.0, LineLevel)}, TEXT("back+blue+white")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},
@@ -425,6 +436,19 @@ void FFlashReviewSpec::Define()
 				Names.Sort();
 				TestEqual(Case.Name, FString::Join(Names, TEXT("+")), FString(Case.Whose));
 			}
+		}
+	});
+
+	It(TEXT("names the Clip that flashes at the beat, and not the one before it on its Lane"), [this]() {
+		const FString Level = LaneOf(Strobes, TEXT("level"), {ClipOf(TEXT("level"), 0.0, ScoreBeats, 0.0, 0.0, TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1}}}])"))});
+		const FString Flashes = Repeated(Strobes, TEXT("mode"), 0.0, 0.25, 0.25, TEXT(R"("Entries":[{"Parameters":{"Mode":{"Mode":"Flash"},"Rate":{"Rate":0},"FlashSeconds":{"FlashSeconds":0.03},"TailSeconds":{"TailSeconds":0.15}}}])"));
+		const TArray<FPerihelionFlashesOfClips> Found = Looked(ScoreOf({Level, Flashes}, MusicOf(120.0)))->ByClips();
+		TestTrue(TEXT("Some are left out"), Found.Num() > 2);
+
+		for (const FPerihelionFlashesOfClips& Each : Found)
+		{
+			const FString Flash = FString::Printf(TEXT("mode-%d"), FMath::RoundToInt32(4.0 * Each.Beats[0]));
+			TestTrue(FString::Printf(TEXT("At beat %.3f: %s"), Each.Beats[0], *FString::Join(Each.Clips, TEXT("+"))), Each.Beats.Num() == 1 && Each.Clips.Num() == 2 && Each.Clips.Contains(TEXT("level")) && Each.Clips.Contains(Flash));
 		}
 	});
 

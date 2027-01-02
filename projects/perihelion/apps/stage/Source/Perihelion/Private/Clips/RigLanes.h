@@ -44,13 +44,13 @@ namespace Perihelion
 
 		/**
 		 * The Clips that have some units brighten together from one beat to another, or from the dark where there is
-		 * none: each one without which a unit would not, or not as much. So where one Clip gives the light and another
-		 * has it flash, both are named, and one that stands meanwhile, that another covers, or that moves as much light
-		 * away as it brings, is not. Of two that do the same the upper one counts. The units are given by their places
-		 * in the rig. Before, they gave a share of what they are asked for now, which is less than they were asked for
-		 * then where a limit held them back.
+		 * none: of each Lane without which a unit would not, or not as much, the one that plays there now, or that has
+		 * just ended. So where one Clip gives the light and another has it flash, both are named, and one that stands
+		 * meanwhile, that another covers, or that moves as much light away as it brings, is not. Of two that do the
+		 * same the upper one counts. The units are given by their places in the rig. Before, they gave a share of what
+		 * they are asked for now, which is less than they were asked for then where a limit held them back.
 		 */
-		TArray<FClipPlace> Brightening(TConstArrayView<int32> Ids, TOptional<double> Before, double Gave, double Beat, FLight Light) const;
+		TArray<FClipPlace> Brightening(TConstArrayView<int32> Ids, TOptional<double> Before, double Gave, double Beat, const FLight& Light) const;
 
 	private:
 		/**
@@ -171,7 +171,7 @@ namespace Perihelion
 			FClipPlace Clip;
 
 			/**
-			 * What the units that need it brighten by, less what those that need it to darken do.
+			 * What the units that need it brighten by, less what those that it darkens lose.
 			 */
 			double Rise = 0.0;
 		};
@@ -185,23 +185,33 @@ namespace Perihelion
 		 * The shares of the Clips in what some units brighten by from one beat to another, or
 		 * from the dark, where so much of the light that was asked for at the first was passed.
 		 */
-		TArray<FShare> SharesOf(TConstArrayView<int32> Ids, TOptional<double> Before, double Passed, double Beat, FLight Light, FMoments& Moments) const;
+		TArray<FShare> SharesOf(TConstArrayView<int32> Ids, TOptional<double> Before, double Passed, double Beat, const FLight& Light, FMoments& Moments) const;
 
 		/**
-		 * The Clips that set anything on a unit at a moment, the lowest first, each there once.
+		 * The Clip of a Lane that a unit shows at a moment: the one that plays, or
+		 * the one before it where that alone is on the unit and fades away yet.
 		 */
-		void NoteClipsOn(int32 Id, FMoment& Moment, TArray<FClipPlace>& Clips) const;
+		TOptional<FClipPlace> ClipOn(int32 Id, int32 Lane, FMoment& Moment) const;
 
 		/**
-		 * What a unit shows at a beat by the Lanes before one, as if some Clips set nothing.
+		 * What a unit shows at a moment as if some Lanes were not there. How the Clips fade is as it is with all.
 		 */
-		FState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, TConstArrayView<FClipPlace> Without = {}) const;
+		FState Without(TConstArrayView<int32> Spared, int32 Id, FMoment& Moment, FMoments& Moments) const;
 
 		/**
-		 * Lays what a Lane shows on a unit over what is below it, as if some Clips set
-		 * nothing. How its Clips fade is as it is with all of them (`EFact`).
+		 * What a unit shows at a moment as if one Lane had stood still since another.
 		 */
-		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State, TConstArrayView<FClipPlace> Without = {}) const;
+		FState Holding(int32 Held, FMoment& Until, int32 Id, FMoment& Moment, FMoments& Moments) const;
+
+		/**
+		 * What a unit shows at a beat by the Lanes before one.
+		 */
+		FState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments) const;
+
+		/**
+		 * Lays what a Lane shows on a unit over what is below it.
+		 */
+		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State) const;
 
 		/**
 		 * A fact of a Clip of a Lane on a unit.
