@@ -94,7 +94,9 @@ void FShowParametersSpec::Define()
 			 * The act that is written for a state.
 			 */
 			const auto ActOf = [this, Written](const FShowState& State) {
-				ShowParameters::Push(*Written, State);
+				FShowFrame Frame;
+				Frame.Show = State;
+				ShowParameters::Push(*Written, Frame);
 				float Act = 0.0f;
 				TestTrue(TEXT("The act is there"), Written->GetScalarParameterValue(ShowParameters::Act, Act));
 

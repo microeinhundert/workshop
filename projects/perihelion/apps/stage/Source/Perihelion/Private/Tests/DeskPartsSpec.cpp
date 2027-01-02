@@ -5,6 +5,7 @@
 #include "ScoreExamples.h"
 #include "Stage/Desk.h"
 #include "Stage/ShowPart.h"
+#include "StageHaze.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -81,6 +82,28 @@ static double Brightest(const Perihelion::FDesk& Desk)
 	}
 
 	return Most;
+}
+
+/**
+ * A part over the whole of the short example, whose jets and confetti fire at its eighth second and whose
+ * smoke columns run up to it, entered at its start where it follows another.
+ */
+static Perihelion::FShowPart Firing(const bool bDoesFollow)
+{
+	const TSharedRef<const Perihelion::FLoadedScore> Score = Perihelion::ScoreExamples::LoadPair(TEXT("short"));
+
+	return {.Score = Score, .ForSeconds = Score->LengthSeconds(), .EntersAt = bDoesFollow ? 0.0 : TOptional<double>()};
+}
+
+/**
+ * How far the hall's air moved on between two frames, seconds: by less than half its round.
+ */
+static double AirBetween(const Perihelion::FShowFrame& Before, const Perihelion::FShowFrame& After)
+{
+	const double Round = Perihelion::StageAirLayout::AirLoopSeconds;
+	const double Way = After.AirSeconds - Before.AirSeconds;
+
+	return Way - Round * FMath::RoundToDouble(Way / Round);
 }
 
 END_DEFINE_SPEC(FDeskPartsSpec)
@@ -218,6 +241,143 @@ void FDeskPartsSpec::Define()
 			TestEqual(FString::Printf(TEXT("Whether one comes in %.0f s"), Seconds), bHasAct, Seconds > 90.0 + FDesk::NextActEntrySeconds);
 			Desk->NextAct();
 			TestEqual(FString::Printf(TEXT("Whether the next act lies ahead in %.0f s"), Seconds), Desk->Seconds() > 80.0, bHasAct);
+		}
+	});
+
+	It(TEXT("has the air and the crane go on over a change of part, with a pause and without one"), [this]() {
+		for (const double PauseSeconds : {0.0, 3.0})
+		{
+			const TSharedRef<FDesk> Desk = Playing(4.0, PauseSeconds, Next());
+			FShowFrame Before = Desk->Frame();
+			FVector Camera = Desk->Crane().Position;
+			double Least = TNumericLimits<double>::Max();
+			double Most = 0.0;
+			double Furthest = 0.0;
+
+			for (int32 Index = 0; Index < 60 * 12; ++Index)
+			{
+				Desk->Advance(Frame);
+				FShowFrame Here = Desk->Frame();
+				Least = FMath::Min(Least, AirBetween(Before, Here));
+				Most = FMath::Max(Most, AirBetween(Before, Here));
+				Furthest = FMath::Max(Furthest, FVector::Dist(Camera, Desk->Crane().Position));
+				Camera = Desk->Crane().Position;
+				Before = MoveTemp(Here);
+			}
+
+			TestEqual(TEXT("It went over"), Desk->Turns(), 1U);
+			TestEqual(FString::Printf(TEXT("With a pause of %.0f s, the least the air moves in a frame, seconds"), PauseSeconds), Least, Frame, 1e-6);
+			TestEqual(FString::Printf(TEXT("With a pause of %.0f s, the most"), PauseSeconds), Most, Frame, 1e-6);
+			TestTrue(FString::Printf(TEXT("With a pause of %.0f s, the crane goes at %.2f m/s at most"), PauseSeconds, Furthest / Frame), Furthest / Frame <= 2.2);
+			TestEqual(TEXT("The second of the whole show"), Desk->AmbientSeconds(), 16.0, 1e-6);
+		}
+	});
+
+	It(TEXT("holds the air while the stage waits for a part that is late, and has it go on from there"), [this]() {
+		const TSharedRef<FDesk> Desk = Playing(4.0, 0.5, {});
+		Run(*Desk, 4.0);
+		TestEqual(TEXT("It waits at the end of the pause, seconds of the show"), Desk->AmbientSeconds(), FirstEndsAt + 0.5, 1e-6);
+
+		Desk->FollowWith(FFollowing{.PauseSeconds = 0.5, .Part = Next()});
+		Desk->Advance(Frame);
+		TestEqual(TEXT("And goes on from there"), Desk->AmbientSeconds(), FirstEndsAt + 0.5, 1e-6);
+		Run(*Desk, 1.0);
+		TestEqual(TEXT("With the show"), Desk->AmbientSeconds(), FirstEndsAt + 1.5, 1e-6);
+	});
+
+	It(TEXT("runs the air on through the opening and past every round of it"), [this]() {
+		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 211.0});
+		Desk->SetFlashes({.bIsWarningGiven = true});
+
+		for (const double Seconds : {0.0, 90.0, 180.0})
+		{
+			Desk->StartShow({.OpeningSeconds = Opening::LengthSeconds + Seconds - 0.5 * Frame});
+			const FShowFrame Before = Desk->Frame();
+			Desk->Advance(Frame);
+			const FShowFrame After = Desk->Frame();
+			TestTrue(TEXT("The air is in its round"), Before.AirSeconds >= 0.0 && Before.AirSeconds < StageAirLayout::AirLoopSeconds);
+			TestEqual(FString::Printf(TEXT("How far it moves over %.0f s, seconds"), Seconds), AirBetween(Before, After), Frame, 1e-6);
+			TestEqual(TEXT("It is at its first moment there"), After.AirSeconds, 0.5 * Frame, 1e-6);
+		}
+	});
+
+	It(TEXT("keeps the air and the crane where they are when the Score changes in the opening"), [this]() {
+		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+		Desk->SetFlashes({.bIsWarningGiven = true});
+		Desk->StartShow({.OpeningSeconds = 10.0});
+		const FShowFrame Before = Desk->Frame();
+		const FCranePose Crane = Desk->Crane();
+		Desk->PlayScore(Firing(false));
+		TestTrue(TEXT("It is still the opening"), Desk->Now().IsOpening());
+		TestEqual(TEXT("The air stays, seconds"), AirBetween(Before, Desk->Frame()), 0.0, 1e-9);
+		TestEqual(TEXT("It counts back from the first beat, seconds"), Desk->AmbientSeconds(), 10.0 - Opening::LengthSeconds, 1e-9);
+		TestTrue(TEXT("The crane stays"), Desk->Crane().Position.Equals(Crane.Position, 1e-6));
+		TestEqual(TEXT("Its head too, degrees"), Desk->Crane().Pan, Crane.Pan, 1e-6);
+	});
+
+	It(TEXT("has the air and the crane at a moment of a later part the same played to and jumped to"), [this]() {
+		const TSharedRef<FDesk> Played = Playing(4.0, 0.0, Next());
+		Run(*Played, 9.0);
+		FShowPart Part = Next();
+		Part.StartsAt = FirstEndsAt - 0.5;
+		const TSharedRef<FDesk> Jumped = MakeShared<FDesk>();
+		Jumped->PlayPart(Part, {.Seconds = Played->Seconds(), .bIsPlaying = true});
+		TestEqual(TEXT("The air, seconds"), Jumped->Frame().AirSeconds, Played->Frame().AirSeconds, 1e-6);
+		TestTrue(TEXT("The crane"), Jumped->Crane().Position.Equals(Played->Crane().Position, 1e-6));
+		TestEqual(TEXT("Its head, degrees"), Jumped->Crane().Pan, Played->Crane().Pan, 1e-6);
+	});
+
+	It(TEXT("leaves the fog, the smoke and the confetti of a part in the air of the next, until they fire there or the show jumps"), [this]() {
+		for (const double PauseSeconds : {0.0, 2.0})
+		{
+			const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+			Desk->PlayScore(Firing(false));
+			Desk->FollowWith(FFollowing{.PauseSeconds = PauseSeconds, .Part = Firing(true)});
+			Desk->SetTransport({.Seconds = 5.0, .bIsPlaying = true});
+			FEffectDevicesState Before;
+
+			while (Desk->Turns() == 0)
+			{
+				Before = Desk->Frame().Show.Effects.Devices;
+				Desk->Advance(Frame);
+			}
+
+			const FEffectDevicesState After = Desk->Frame().Show.Effects.Devices;
+			TestTrue(TEXT("The cannons had fired"), Before.Confetti.Shot.bHasFired);
+			TestEqual(TEXT("The confetti falls on, seconds since it was fired"), After.Confetti.Shot.SinceFiredSeconds, Before.Confetti.Shot.SinceFiredSeconds + Frame, 1e-3);
+			TestEqual(TEXT("As many pieces of it"), After.Confetti.Pieces, Before.Confetti.Pieces);
+			TestEqual(TEXT("A jet's fog hangs on"), After.Co2Jets[0].Shot.SinceFiredSeconds, Before.Co2Jets[0].Shot.SinceFiredSeconds + Frame, 1e-3);
+			int32 Smoking = 0;
+
+			for (int32 Machine = 0; Machine < SmokeMachineCount; ++Machine)
+			{
+				const FDeviceShot& Left = Before.SmokeMachines[Machine].Shot;
+				const FSmokeMachineState& Here = After.SmokeMachines[Machine];
+
+				if (Left.bHasFired)
+				{
+					// One that fires at the next part's first beat has it as the shot before.
+					const FDeviceShot& Hanging = Here.Shot.SinceFiredSeconds < 1.0 ? Here.Earlier : Here.Shot;
+					++Smoking;
+					TestTrue(FString::Printf(TEXT("The smoke of machine %d hangs on"), Machine), Hanging.bHasFired);
+					TestEqual(FString::Printf(TEXT("Seconds since machine %d fired"), Machine), Hanging.SinceFiredSeconds, Left.SinceFiredSeconds + Frame, 1e-3);
+				}
+			}
+
+			TestTrue(TEXT("There was smoke"), Smoking > 0);
+
+			while (Desk->Seconds() < 9.0)
+			{
+				Desk->Advance(Frame);
+			}
+
+			const FConfettiState Cannons = Desk->Frame().Show.Effects.Devices.Confetti;
+			TestEqual(TEXT("The next part's own shot, seconds ago"), Cannons.Shot.SinceFiredSeconds, Desk->Seconds() - 8.0, 1e-3);
+			TestTrue(TEXT("The one left in the air is the one before it"), Cannons.Earlier.bHasFired && Cannons.Earlier.SinceFiredSeconds > 10.0);
+
+			Desk->SetTransport({.Seconds = 4.0});
+			TestFalse(TEXT("A jump clears the air of it"), Desk->Frame().Show.Effects.Devices.Confetti.Shot.bHasFired);
 		}
 	});
 }

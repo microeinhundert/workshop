@@ -3,7 +3,7 @@
 #include "Math/RotationMatrix.h"
 #include "UObject/Class.h"
 
-#include "Stage/CraneMoves.h"
+#include "Stage/CraneFlight.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
 
@@ -83,7 +83,7 @@ namespace Perihelion::Views
 
 		/**
 		 * The design sheet, in the order of `EPerihelionView`, for the closed acts (0 to 3). The crane's operators
-		 * place and turn it (`CraneMoves`); its row holds its tilt alone.
+		 * place and turn it (`FCraneFlight`); its row holds its tilt alone.
 		 */
 		const FViewDesign Sheet[ViewCount] = {
 			{FVector(0.0, 2.58, 34.0), 0.0, 11.75, 54.0},
@@ -145,7 +145,7 @@ namespace Perihelion::Views
 		return State.bHasOwnActs ? 0 : State.Clock.Act;
 	}
 
-	FViewPose At(const EPerihelionView View, const int32 Act, const double Seconds, const double Zoom, const double Yaw, const double Pitch)
+	FViewPose At(const EPerihelionView View, const int32 Act, const FCranePose& Crane, const double Zoom, const double Yaw, const double Pitch)
 	{
 		const bool bIsOpenAct = Act >= FirstOpenAct;
 		FViewDesign Design = View == EPerihelionView::Floor && bIsOpenAct ? OpenFloor : Sheet[static_cast<int32>(View)];
@@ -159,7 +159,6 @@ namespace Perihelion::Views
 			}
 			case EPerihelionView::Crane:
 			{
-				const FCranePose Crane = CraneMoves::At(Seconds);
 				Design.Position = Crane.Position;
 				Design.Yaw = YawToStageCentre(Crane.Position) + Crane.Pan;
 				Design.Pitch += Crane.Tilt;
@@ -194,21 +193,31 @@ namespace Perihelion::Views
 		};
 	}
 
+	FViewPose At(const EPerihelionView View, const int32 Act, const double Seconds, const double Zoom, const double Yaw, const double Pitch)
+	{
+		return At(View, Act, FCraneFlight::OverBuiltIn(Seconds), Zoom, Yaw, Pitch);
+	}
+
 	bool IsCut(const FViewPose& Before, const FViewPose& After)
 	{
 		return Before.VerticalFieldOfView != After.VerticalFieldOfView || FVector::Distance(Before.Position, After.Position) > FurthestMove;
 	}
 
-	FCameraPlaces Places(const int32 Act, const double Seconds)
+	FCameraPlaces Places(const int32 Act, const FCranePose& Crane)
 	{
 		FCameraPlaces Cameras;
 
 		for (int32 View = 0; View < ViewCount; ++View)
 		{
-			Cameras.Add(At(static_cast<EPerihelionView>(View), Act, Seconds, 1.0, 0.0, 0.0).Position);
+			Cameras.Add(At(static_cast<EPerihelionView>(View), Act, Crane, 1.0, 0.0, 0.0).Position);
 		}
 
 		return Cameras;
+	}
+
+	FCameraPlaces Places(const int32 Act, const double Seconds)
+	{
+		return Places(Act, FCraneFlight::OverBuiltIn(Seconds));
 	}
 
 	FTransform Placement(const FViewPose& Pose)

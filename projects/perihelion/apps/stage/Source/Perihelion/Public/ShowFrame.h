@@ -1562,6 +1562,13 @@ namespace Perihelion
 		FDeviceSeconds DeviceSeconds;
 
 		/**
+		 * The clock of the hall's air, seconds, from 0 up to the 90 it goes round
+		 * in (`StageAirLayout::AirLoopSeconds`): it counts from the show's first
+		 * beat, and runs on through the opening and from one track into the next.
+		 */
+		double AirSeconds = 0.0;
+
+		/**
 		 * The rails, from x = -30 m (the audience's left) to x = 30 m.
 		 */
 		TStaticArray<FTrussState, RailCount> Rails;
@@ -1603,6 +1610,11 @@ namespace Perihelion
 		 * out of them all. The one place both read, so neither can move without the other.
 		 */
 		FCameraPlaces Cameras;
+
+		/**
+		 * How fast the crane's camera moves, metres a second, filled in with them: no other moves within an act.
+		 */
+		FVector CraneVelocity = FVector::ZeroVector;
 
 		/**
 		 * How far each view's camera is opened over its line-up, stops, in `EPerihelionView`'s order and below 0

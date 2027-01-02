@@ -16,8 +16,8 @@ class UPrimitiveComponent;
 namespace Perihelion::ShowParameters
 {
 	/**
-	 * The show time, seconds (`FShowClock::Seconds`): the
-	 * clock of every animated material, the dust's drift included.
+	 * The clock of the hall's air, seconds (`FShowFrame::AirSeconds`), which
+	 * every animated material goes by, the dust's drift included.
 	 */
 	inline constexpr const TCHAR* Time = TEXT("Time");
 
@@ -217,10 +217,11 @@ namespace Perihelion::ShowParameters
 	PERIHELION_API UMaterialParameterCollection* FindCollection();
 
 	/**
-	 * Writes a show state into an instance of the show's parameter collection, every field but the held ones
-	 * (`HeldScalarCount`), by field names made once, so a frame's push makes no name and looks up no asset.
+	 * Writes a frame's show state and the clock of its air into an instance of the
+	 * show's parameter collection, every field but the held ones (`HeldScalarCount`),
+	 * by field names made once, so a frame's push makes no name and looks up no asset.
 	 */
-	PERIHELION_API void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State);
+	PERIHELION_API void Push(UMaterialParameterCollectionInstance& Collection, const FShowFrame& Frame);
 
 	/**
 	 * Sets the LED wall's master level, clamped to 0 to 1 of its rated white.

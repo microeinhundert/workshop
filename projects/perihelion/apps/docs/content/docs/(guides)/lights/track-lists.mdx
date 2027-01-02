@@ -42,7 +42,8 @@ Loading starts nothing. [Start the Show](/docs/lights/opening#start-the-show-wit
 ## What happens between two Tracks
 
 - **Without a pause** the next Track starts exactly where the one before it ends. They do not fade into each other.
-- **With `PauseSeconds`** the lights and the sound go out for that long. The haze, the smoke and the confetti that are in the air stay, and the crowd waits. `Phase` in the state is `Pause`.
+- **With `PauseSeconds`** the lights and the sound go out for that long, and the crowd waits. `Phase` in the state is `Pause`.
+- **What is in the air** stays there either way: the haze, the smoke and the confetti. A [jump to another Track](#jump-to-another-track) clears the smoke and the confetti.
 - **What the Programmer holds** [stays held](/docs/lights/playback-and-programmer) from Track to Track. In a pause it is dark too.
 - **After the last Track** [the Show is over](/docs/lights/transport-and-views#when-the-show-is-over). A pause you gave the last Track is not played.
 

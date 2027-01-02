@@ -14,7 +14,7 @@ The seven places a person watches from, at 16:9. Yaw 0 looks upstage at the LED 
 | Hall      | (−12.6, 8.32, −12.1)                        | −6.53°         | 209.79°                  | 61°                    |
 | Front row | (0, 1.78, 5.76)                             | −6.02°         | 180°                     | 68°                    |
 
-- The Crane is flown by an operator in seven moves over the show, each held where it lands (decision 21):
+- The Crane is flown by an operator in seven moves over the built-in show, each held where it lands (decision 21):
 
   | Move | Seconds of the show | Lands at (x, y) | Through                                      |
   | ---- | ------------------- | --------------- | -------------------------------------------- |
@@ -25,6 +25,11 @@ The seven places a person watches from, at 16:9. Yaw 0 looks upstage at the LED 
   | 5    | 57.4 to 68.4        | (−1, 8.2)       | the way into the finale                      |
   | 6    | 71.6 to 80.2        | (−8.5, 11.4)    | the finale                                   |
   | 7    | 83 to 87.4          | (−9.5, 9)       | the last bars, sinking                       |
+
+- Over a loaded Score the Crane flies the same seven moves in their order, over and over, each to its mark and as long as in the table:
+  - **When a move begins.** On a phrase: the first one that leaves the arm 2.4 s on its mark. Every act begins with a move, so the arm waits for it where a phrase's move would not be over and held by then. Where an act begins while the arm is still on its way, the arm lands first and goes on with the next phrase.
+  - **Where it starts and ends.** Where move 7 lands, which is where the Opening leaves it. Before the end it is flown home from whichever mark it holds, in 8 s or more, and stays there, so the next Track takes it up without a jump. The built-in show under a Track ends so too.
+  - **Between two Tracks** it holds there, and the wander of the hands goes on.
 
 ## Decision 6
 
@@ -66,5 +71,5 @@ The seven places a person watches from, at 16:9. Yaw 0 looks upstage at the LED 
 **A camera shows its gain, and a hand flies the Crane (#2722).** Of the seven things that gave a film of the Crane away as rendered, these two were cheap and wrong; the owner wants the low-hanging fruit, not a simulated camera.
 
 - **The noise follows the gain in use**, from one figure: a live system camera's 62 dB under white at ISO 1,000. At ISO 3,200, 6,400 and 8,000 it is 7, 13 and 16 % of a shadow (two stops under a grey card), 2.5, 4 and 5 % of a grey card and 0.9, 1.4 and 1.6 % of white. A ride that opens the iris adds none, as on a real camera; one that takes gain, in the working light, does. The two Views that stand for a person keep the faint grain they had, under a hundredth of every tone, which every View had before.
-- **The Crane is flown in seven moves**, on the marks of [section 1(h)](#h-views): each starts gently, carries on its weight, lands a touch past its mark with its height the last to settle, eases back and holds for three to five seconds. It travels for two thirds of the show, at 2.2 m a second at most. Its head follows the arm a quarter of a second behind, and neither is ever quite still: they wander by a few centimetres and a tenth of a degree. The show starts over where it ended.
+- **The Crane is flown in seven moves**, on the marks of [section 1(h)](#h-views): each starts gently, carries on its weight, lands a touch past its mark with its height the last to settle, eases back and holds for three to five seconds. It travels for two thirds of the show, at 2.2 m a second at most. Its head follows the arm a quarter of a second behind, and neither is ever quite still: they wander by a few centimetres and a tenth of a degree. The show starts over where it ended, and a loaded Score is flown by the same hand.
 - **What stays as it was:** the lasers' straightness, the lens's little flare, the screens without pixels and the clean rig, which a broadcast shows too.

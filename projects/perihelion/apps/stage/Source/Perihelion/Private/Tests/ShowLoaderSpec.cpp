@@ -267,12 +267,14 @@ void FShowLoaderSpec::Define()
 		{
 			TestEqual(TEXT("At its moment, seconds"), Third->Jump->Transport.Seconds.Get(0.0), 0.3, 1e-9);
 			TestFalse(TEXT("Held as the last command said"), Third->Jump->Transport.bIsPlaying);
+			TestEqual(TEXT("After the two before it, seconds of the show"), Third->StartsAt, 1.1, 1e-9);
 		}
 
 		TestStands(TEXT("after the jump"), 2, INDEX_NONE);
 		TestTrue(TEXT("A new start is taken"), Loader->StartOver({.bHasOpening = true}, {.bIsPlaying = true}));
 		const TOptional<FTrackLanding> First = Settled();
 		TestTrue(TEXT("The first lands, for the opening"), First && First->Jump && First->Jump->Start && First->Jump->Start->bHasOpening && !First->bDoesFollow);
+		TestEqual(TEXT("At the show's first second"), First ? First->StartsAt : -1.0, 0.0, 1e-9);
 		TestStands(TEXT("after the start"), 0, 1);
 	});
 

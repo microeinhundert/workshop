@@ -625,7 +625,8 @@ void APerihelionStage::Land(const FTrackLanding& Landing)
 
 	// The desk is to know what follows before it stands at a moment of the track: at its end that makes it a pause.
 	TellNext(false);
-	const FShowPart Part = PartOf(Landing.Track, Landing.bDoesFollow);
+	FShowPart Part = PartOf(Landing.Track, Landing.bDoesFollow);
+	Part.StartsAt = Landing.StartsAt;
 
 	if (Landing.Jump)
 	{
@@ -993,12 +994,14 @@ void APerihelionStage::ShowFrame()
 
 	Frame = MoveTemp(Next);
 	// By the transport, not the show's clock, which a console may program to another moment.
-	Frame.Cameras = Views::Places(Views::ActFraming(Frame.Show), Desk->AmbientSeconds());
+	const FCranePose Crane = Desk->Crane();
+	Frame.Cameras = Views::Places(Views::ActFraming(Frame.Show), Crane);
+	Frame.CraneVelocity = Crane.Velocity;
 	FrameRevision = Revision;
 
 	if (UMaterialParameterCollectionInstance* const Written = GetWorld()->GetParameterCollectionInstance(Collection))
 	{
-		ShowParameters::Push(*Written, Frame.Show);
+		ShowParameters::Push(*Written, Frame);
 		ShowParameters::SetWallLevel(*Written, static_cast<float>(Frame.Show.Screens.WallLevel));
 	}
 
@@ -1046,7 +1049,7 @@ void APerihelionStage::PlaceCamera()
 	}
 
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
-	FViewPose Pose = Views::At(ViewCommand.View, Views::ActFraming(Frame.Show), Desk->AmbientSeconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	FViewPose Pose = Views::At(ViewCommand.View, Views::ActFraming(Frame.Show), Desk->Crane(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
 	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
 	const FCameraExposure Exposure = ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]);
 	CameraLens::Expose(*Camera->GetCineCameraComponent(), Exposure);

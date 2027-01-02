@@ -5,6 +5,7 @@
 #include "Stage/LookAhead.h"
 #include "Stage/MeasuredPicture.h"
 #include "Stage/ShowSteps.h"
+#include "StageHaze.h"
 
 namespace Perihelion
 {
@@ -115,7 +116,9 @@ namespace Perihelion
 		const FShowMoment Stood = Now();
 		// The score that plays already goes on in its round once its track is gone, so the light stays as it is.
 		const bool bGoesOn = !Part.ForSeconds && Playback.IsOf(*Part.Score);
-		Playback.Play(Part);
+		FShowPart Played = Part;
+		Played.StartsAt = bGoesOn ? Playback.StartsAt() : Part.StartsAt;
+		Playback.Play(Played);
 
 		if (Stood.IsDark())
 		{
@@ -206,6 +209,7 @@ namespace Perihelion
 
 		if (!Following->Part || PastPause < -ShowSteps::RoundingSeconds)
 		{
+			Dark.WaitedSeconds = FMath::Max(PastPause, 0.0);
 			StandAt(Dark);
 
 			return ECrossing::Dark;
@@ -213,15 +217,17 @@ namespace Perihelion
 
 		// One that the stage waited for in the dark is late already, and is played from its first moment all the same.
 		const bool bWasWaitedFor = Before.IsDark() && Before.OverSeconds > Following->PauseSeconds;
-		Turn(bWasWaitedFor ? 0.0 : FMath::Max(PastPause, 0.0));
+		Turn(bWasWaitedFor ? 0.0 : FMath::Max(PastPause, 0.0), Position - Before.Position());
 
 		return ECrossing::Turned;
 	}
 
-	void FDesk::Turn(const double Past)
+	void FDesk::Turn(const double Past, const double Moved)
 	{
 		const double Before = BeatNow();
-		const FShowPart Part = *Following->Part;
+		const FEffectDevicesState Devices = AgedDevices(ShowStateAt(Now()).Effects.Devices, Heads.ClockAt(SinceStep) + Moved);
+		FShowPart Part = *Following->Part;
+		Part.StartsAt = Playback.NextStartsAt(Part, Following->PauseSeconds);
 		Following.Reset();
 		Playback.Play(Part);
 		// A fast show may move on by more in a frame than a short part lasts.
@@ -230,6 +236,7 @@ namespace Perihelion
 		Confetti.Clear();
 		++TurnCount;
 		PreRoll();
+		LeftInAir.Take(Devices, Heads.ClockAt(SinceStep));
 		LookAheadAnew();
 	}
 
@@ -647,6 +654,7 @@ namespace Perihelion
 		Exposures.Show(Shown, SinceStep);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
+		Shown.AirSeconds = ShowSteps::Wrapped(AmbientSeconds(), StageAirLayout::AirLoopSeconds);
 		Lights.Show(Shown, *Asked);
 
 		return Shown;
@@ -723,9 +731,12 @@ namespace Perihelion
 
 	double FDesk::AmbientSeconds() const
 	{
-		const FShowMoment Moment = Now();
+		return Playback.ShowSeconds(Now());
+	}
 
-		return Moment.IsOpening() ? Playback.InScore(Moment.Position() - Opening::LengthSeconds) : Moment.SinceStart();
+	FCranePose FDesk::Crane() const
+	{
+		return Playback.CraneAt(Now());
 	}
 
 	FStringView FDesk::Announcement() const
@@ -933,7 +944,7 @@ namespace Perihelion
 		FEffectDevicesState Aged = Firings.Shown(MoveTemp(Devices), DeviceSeconds);
 		Aged.Confetti = Confetti.Shown(Aged.Confetti, DeviceSeconds);
 
-		return Aged;
+		return LeftInAir.Shown(MoveTemp(Aged), DeviceSeconds);
 	}
 
 	const FDeviceHistory& FDesk::DeviceFirings() const
@@ -943,6 +954,8 @@ namespace Perihelion
 
 	void FDesk::PreRoll()
 	{
+		LeftInAir.Clear();
+
 		// The run ends on the show's last step before the moment, and the moment
 		// stands the rest of a step after it, as playing up to it leaves them.
 		const FShowMoment Moment = Now();

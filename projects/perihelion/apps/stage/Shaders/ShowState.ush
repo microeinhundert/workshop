@@ -18,7 +18,7 @@ static const float PerihelionFlameAgeWhenOut = -1.0;
 struct FPerihelionShow
 {
 	/**
-	 * How far the show has played, seconds, 0 to 900.
+	 * The clock of the hall's air, seconds, 0 to 90: it goes round.
 	 */
 	float Time;
 

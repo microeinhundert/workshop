@@ -5,6 +5,7 @@
 #include "Score/EndSource.h"
 #include "Score/OpeningSource.h"
 #include "Score/ScoreSource.h"
+#include "Stage/CraneFlight.h"
 #include "Stage/ShowMoment.h"
 #include "Stage/ShowPart.h"
 
@@ -109,6 +110,28 @@ namespace Perihelion
 		double LastStep() const;
 
 		/**
+		 * The second of the whole show a moment is, counted from its first beat and under 0 in the opening. It runs on
+		 * over the dark and from one part into the next, but for what the stage waited for a part that was late.
+		 */
+		double ShowSeconds(const FShowMoment& Moment) const;
+
+		/**
+		 * The second of the whole show a part that follows has to start at, after a
+		 * pause, seconds, for that count to run on (`FShowPart::StartsAt`).
+		 */
+		double NextStartsAt(const FShowPart& Next, double PauseSeconds) const;
+
+		/**
+		 * The second of the whole show its own moment 0 falls on (`FShowPart::StartsAt`).
+		 */
+		double StartsAt() const;
+
+		/**
+		 * Where the crane's operators have its camera at a moment.
+		 */
+		FCranePose CraneAt(const FShowMoment& Moment) const;
+
+		/**
 		 * Whether an act of the show begins after a moment of it,
 		 * and the part lasts for some seconds more of it at least.
 		 */
@@ -142,6 +165,11 @@ namespace Perihelion
 		FShowMoment InShow(double Seconds) const;
 
 		/**
+		 * A moment on the part's own clock, seconds: under 0 in the opening, and past its end in the dark.
+		 */
+		double SinceFirstBeat(const FShowMoment& Moment) const;
+
+		/**
 		 * When the next act after a moment of the show begins, seconds, past the part's end too.
 		 */
 		double NextActStart(double Seconds) const;
@@ -165,6 +193,16 @@ namespace Perihelion
 		 * The moment the part is entered at from the one before, seconds; none for the first.
 		 */
 		TOptional<double> EntersAt;
+
+		/**
+		 * What `StartsAt` says.
+		 */
+		double StartSeconds;
+
+		/**
+		 * How the crane is flown over it.
+		 */
+		TSharedRef<const FCraneFlight> Crane;
 
 		/**
 		 * What follows its end; null where it begins again.

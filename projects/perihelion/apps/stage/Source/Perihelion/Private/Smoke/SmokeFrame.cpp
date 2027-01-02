@@ -222,7 +222,7 @@ namespace Perihelion::SmokeAir
 		Hung.WhiteNits = ScreenLuminance::LedWall * static_cast<float>(Frame.Show.Screens.WallLevel);
 		Hung.HazeDensities = StageHaze::Densities * Haze;
 		Hung.BeamExtinction = static_cast<float>(StageHaze::BeamExtinction) * Haze;
-		Hung.Seconds = static_cast<float>(Frame.Show.Clock.Seconds);
+		Hung.Seconds = static_cast<float>(Frame.AirSeconds);
 		Hung.Stage = Stage;
 
 		return Hung;

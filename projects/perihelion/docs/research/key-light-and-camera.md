@@ -1,6 +1,6 @@
 # The performer's key light, a camera's noise and a crane operator's hand
 
-What the stage's key light (`apps/stage/Source/Perihelion/Private/Score/KeyLight.cpp`), the noise in its cameras' pictures (`Private/Image/SensorNoise.cpp`) and the Crane's moves (`Private/Stage/CraneMoves.cpp`) are held to: how much light a show puts on its performer's face and from where, how noisy a broadcast camera's picture is at a gain, and how an operator flies a camera crane. For the issues #2720 and #2722.
+What the stage's key light (`apps/stage/Source/Perihelion/Private/Score/KeyLight.cpp`), the noise in its cameras' pictures (`Private/Image/SensorNoise.cpp`) and the Crane's moves (`Private/Stage/CraneFlight.cpp`) are held to: how much light a show puts on its performer's face and from where, how noisy a broadcast camera's picture is at a gain, and how an operator flies a camera crane. For the issues #2720 and #2722.
 
 Read on 23 December 2026. A claim taken from a search engine's summary, because the page is a PDF or refused the fetch, is marked **(search snippet)**, one from a forum **(forum)** and one from the trade press or a maker **(trade)**; what follows by arithmetic from a source is marked **Inference**, and what no source gives **Estimate**. No file was downloaded and no picture kept.
 

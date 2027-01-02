@@ -30,22 +30,6 @@ namespace
 	TAutoConsoleVariable<int32> MotesShown(TEXT("Perihelion.Air.Motes"), 1, TEXT("1 draws the dust in the beams near the camera, 0 leaves it out."));
 
 	/**
-	 * How fast a camera at a place moves at a moment, metres a second: as fast as
-	 * the View whose camera stands there, or not at all where it is no View's.
-	 */
-	FVector SpeedOf(const FVector& Camera, const int32 Act, const double Seconds)
-	{
-		constexpr double Near = 0.02;
-		constexpr double Step = 0.01;
-		const FCameraPlaces Places = Views::Places(Act, Seconds);
-		const int32 View = Places.IndexOfByPredicate([&Camera](const FVector& Place) {
-			return FVector::Dist(Place, Camera) < Near;
-		});
-
-		return View == INDEX_NONE ? FVector::ZeroVector : (Views::Places(Act, Seconds + Step)[View] - Places[View]) / Step;
-	}
-
-	/**
 	 * Holds the heads' beams and the lasers' stretches of a light
 	 * against a block of air, which takes those that cross it.
 	 */
@@ -110,8 +94,8 @@ bool UPerihelionMotesPart::Prepare()
 
 void UPerihelionMotesPart::ShowFrame(const FShowFrame& Frame)
 {
-	Act = Views::ActFraming(Frame.Show);
-	Seconds = Frame.Show.Clock.Seconds;
+	Crane = Frame.Cameras.IsEmpty() ? TOptional<FVector>() : Frame.Cameras[static_cast<int32>(EPerihelionView::Crane)];
+	CraneVelocity = Frame.CraneVelocity;
 }
 
 void UPerihelionMotesPart::ShowLight(const FShowFrame& /*Frame*/, const UPerihelionFrameLight& Light, UPerihelionLightReach& Reach)
@@ -154,7 +138,9 @@ void UPerihelionMotesPart::ShowBefore(const FVector& Camera, const FVector& Look
 
 	Dust->SetRelativeTransform(StageSpace::Transform(FTransform(FQuat::Identity, Crossing.Middle(), FVector(StageMoteLayout::MoteBlock))));
 	Material->SetVectorParameterValue(Motes::MiddleParameter, FLinearColor(Crossing.Middle()));
-	Material->SetVectorParameterValue(Motes::CameraSpeedParameter, FLinearColor(SpeedOf(Camera, Act, Seconds)));
+	constexpr double Near = 0.02;
+	const bool bIsCrane = Crane && FVector::Dist(*Crane, Camera) < Near;
+	Material->SetVectorParameterValue(Motes::CameraSpeedParameter, FLinearColor(bIsCrane ? CraneVelocity : FVector::ZeroVector));
 
 	if (UTextureRenderTarget2D* const Images = Shown->Images())
 	{

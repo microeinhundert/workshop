@@ -13,8 +13,8 @@ namespace Perihelion
 	}
 
 	FPlayback::FPlayback(const FShowPart& Part)
-		: ScoreSource(Part.Score), Length(ShowSteps::MomentOf(ShowSteps::From(Part.ForSeconds.Get(ScoreSource->LengthSeconds())))), SoundEndsAt(Part.SoundEndsAt.Get(Part.ForSeconds.Get(Length))), EntersAt(Part.EntersAt),
-		  OpeningSource(MakeShared<FOpeningSource>(ScoreSource))
+		: ScoreSource(Part.Score), Length(ShowSteps::MomentOf(ShowSteps::From(Part.ForSeconds.Get(ScoreSource->LengthSeconds())))), SoundEndsAt(Part.SoundEndsAt.Get(Part.ForSeconds.Get(Length))), EntersAt(Part.EntersAt), StartSeconds(Part.StartsAt),
+		  Crane(MakeShared<FCraneFlight>(*ScoreSource, FirstSeconds(), FMath::Min(Length, SoundEndsAt), !Part.ForSeconds)), OpeningSource(MakeShared<FOpeningSource>(ScoreSource))
 	{
 		// Each time round would else sample the show a little off the steps of the time before.
 		check(ScoreSource->LengthSeconds() == ShowSteps::MomentOf(ShowSteps::Nearest(ScoreSource->LengthSeconds())));
@@ -77,7 +77,7 @@ namespace Perihelion
 	{
 		if (Run.IsDark() && Position >= Run.Seconds)
 		{
-			return {.Seconds = Run.Seconds, .Ended = Run.Ended, .OverSeconds = Position - Run.Seconds, .bGoesOn = Run.bGoesOn};
+			return {.Seconds = Run.Seconds, .Ended = Run.Ended, .OverSeconds = Position - Run.Seconds, .bGoesOn = Run.bGoesOn, .WaitedSeconds = Run.WaitedSeconds};
 		}
 
 		if (!Run.OpeningSeconds)
@@ -155,6 +155,37 @@ namespace Perihelion
 	double FPlayback::LengthSeconds() const
 	{
 		return Length;
+	}
+
+	double FPlayback::SinceFirstBeat(const FShowMoment& Moment) const
+	{
+		if (Moment.IsOpening())
+		{
+			return Moment.Position() - Opening::LengthSeconds;
+		}
+
+		// A pause is counted from the end of the sound, and the dark after the show from that of the light.
+		return (Moment.IsPause() ? SoundEndsAt + Moment.OverSeconds : Moment.SinceStart()) - Moment.WaitedSeconds;
+	}
+
+	double FPlayback::ShowSeconds(const FShowMoment& Moment) const
+	{
+		return StartSeconds + SinceFirstBeat(Moment);
+	}
+
+	double FPlayback::NextStartsAt(const FShowPart& Next, const double PauseSeconds) const
+	{
+		return StartSeconds + SoundEndsAt + PauseSeconds - Next.EntersAt.Get(0.0);
+	}
+
+	double FPlayback::StartsAt() const
+	{
+		return StartSeconds;
+	}
+
+	FCranePose FPlayback::CraneAt(const FShowMoment& Moment) const
+	{
+		return Crane->At(SinceFirstBeat(Moment), ShowSeconds(Moment));
 	}
 
 	double FPlayback::NextActStart(const double Seconds) const
