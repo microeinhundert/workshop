@@ -38,6 +38,12 @@ namespace Perihelion
 		void Show(double Beat, TArrayView<FState> States) const;
 
 		/**
+		 * The same over what every unit has already, in place of rest. It gives light
+		 * where rest does and nowhere else, since what fades hang on is remembered.
+		 */
+		void ShowOver(double Beat, TArrayView<FState> States) const;
+
+		/**
 		 * The light a unit gives in a state at a beat.
 		 */
 		using FLight = TFunctionRef<double(const FState& State, int32 Id, double Beat)>;
@@ -149,6 +155,11 @@ namespace Perihelion
 
 		class FMoment;
 		class FMoments;
+
+		/**
+		 * Gives every unit what it shows at a beat, by the moments of what the Lanes lie over.
+		 */
+		void ShowFrom(double Beat, FMoments& Moments, TArrayView<FState> States) const;
 
 		/**
 		 * Notes on each unit of a Lane that the Lane has a Clip on it, and when one lights it.

@@ -8,6 +8,7 @@
 
 namespace Perihelion
 {
+	class FMusic;
 	class IScoreSource;
 }
 
@@ -101,6 +102,25 @@ namespace Perihelion::Opening
 	inline constexpr double RingSeconds = RingBeats * 60.0 / Tempo;
 
 	/**
+	 * The ember as a lamp or a pixel shows it in the hottest of the fire, sRGB: what the hit strikes everything in.
+	 */
+	inline constexpr uint32 Fire = 0xffa865;
+
+	/**
+	 * Seconds in beats.
+	 */
+	constexpr double BeatsOf(const double Seconds)
+	{
+		return Seconds * Tempo / 60.0;
+	}
+
+	/**
+	 * Through how many of the last beats of the music it leads into the audience stands: those
+	 * the show's clock runs through as the opening plays, all of them where it plays longer.
+	 */
+	int32 StoodBeatsOf(const FMusic& Music);
+
+	/**
 	 * The show's state at a moment of an opening that leads into a score, seconds
 	 * since it began, and in that score's show from its first beat on.
 	 */
@@ -131,11 +151,6 @@ namespace Perihelion::Opening
 	 * The rig's frame for a state that `StateAt` gave, but for the light of the screens.
 	 */
 	FShowFrame RigFrom(const FShowState& State);
-
-	/**
-	 * Lays what the opening struck over the first beats of the show it led into.
-	 */
-	void RingOn(FShowFrame& Frame);
 
 	/**
 	 * How much of the lens's flares a state keeps, 0 to 1: none as the hit falls, since the ghosts of the strobes over
