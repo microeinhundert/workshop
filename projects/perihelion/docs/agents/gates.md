@@ -13,13 +13,11 @@ For a change to `Source/`, `Shaders/` or `Config/` ([Work tracking](../../../../
   - `npm run unreal:lint -- --since <base>`;
   - `npm run unreal:global-shaders` where `Shaders/`, or C++ that registers a global shader or sets how it is compiled, changed;
   - `npm run unreal:generate -- --only <its steps>` where the Generator, or HLSL a material includes, changed;
-  - `npm run unreal:test -- --filter Perihelion.<Spec> --filter Perihelion.<Spec>`, every affected Spec in this one command and never one command for each, after [the generate it needs](engine-runs.md#what-needs-a-generate);
+  - `npm run unreal:test -- --filter Perihelion.<Spec> --filter Perihelion.<Spec>`, every affected Spec in this one command, after [the generate it needs](engine-runs.md#what-needs-a-generate);
   - `npm run -s comments -- --since <base>` and `npm run fmt:source:check`;
   - its pictures.
-- **Many groups of Specs go in one run, never one after another.** Each `unreal:test -- --filter` starts the engine anew, about 25 s before its first test: thirty groups in a row took 20 to 35 minutes, the whole suite on its several engines 14m 27s.
-  - **Where `--filter` takes several prefixes** (`unreal:test -- --help` says "repeatable"), give them all in one call.
-  - **Where it takes one**, up to about five short groups take a call each. For more, or with `Perihelion.StageShow` (7m 40s) or `Perihelion.Opening` (4m 47s, most of it `OpeningVoice`) among them, run the whole `unreal:test` in their place.
-- **The lint beside the tests.** `unreal:lint -- --since <base>` over a few units runs beside `unreal:test -- --filter`, within [the load a machine carries](../../../../docs/agents/environments.md#local-sessions). The whole lint and the whole `unreal:test` run one after the other: each takes as many processes as the machine's memory holds for it alone.
+- **Never one command for each Spec.** Every command starts the engine anew, about 25 s before its first test: thirty groups took 9m 57s in one and about 32 minutes in thirty, the whole suite 12m 7s.
+- **The lint beside the tests.** `unreal:lint -- --since <base>` over a few units runs beside `unreal:test -- --parts 1 --filter …`, within [the load a machine carries](../../../../docs/agents/environments.md#local-sessions). The whole lint and the whole `unreal:test` run one after the other: each takes as many processes as the machine's memory holds for it alone.
 - **On which system.** One is enough for a change that says nothing of either. What is under `#if PLATFORM_…`, in a section of `Config/` for one system, or in `engine-platform.ts` is run on the system it is for, and a change to HLSL compiled on both before a pull request into `main`, since Metal and Vulkan refuse different things. Say in the pull request what was run on one alone.
 - **While `unreal:test` runs, edit nothing in `Shaders/`**: the binary is built, but the engine reads the shaders from the checkout as it runs, so Specs fail that the change has nothing to do with.
 - **The wide checks** run once each, after the review and beside CI, as [Work tracking](../../../../docs/agents/work-tracking.md#the-steps-of-a-tickets-session) says:
