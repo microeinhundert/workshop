@@ -367,6 +367,7 @@ namespace Perihelion
 			Entries[Place].Measure = {.SoundSeconds = PresentTrack->SoundSeconds, .StartsAt = PresentTrack->Sound.StartsAt};
 			Arrange(Entries);
 			Landing.bDoesFollow = bDoesFollow;
+			Landing.StartsAt = PresentStartsAt();
 
 			return Landing;
 		}
@@ -426,7 +427,7 @@ namespace Perihelion
 		Jump.bStays = Jump.bStays && !bIsOver && (!bIsPause || NextPlace() != INDEX_NONE);
 		bDoesFollow = Jump.bStays ? bDoesFollow : Place > 0 && !Jump.Start;
 
-		return FTrackLanding{.Track = *PresentTrack, .bDoesFollow = bDoesFollow, .Jump = MoveTemp(Jump)};
+		return FTrackLanding{.Track = *PresentTrack, .bDoesFollow = bDoesFollow, .Jump = MoveTemp(Jump), .StartsAt = PresentStartsAt()};
 	}
 
 	bool FShowLoader::IsComing(const FPerihelionShowTrack& Asked) const
@@ -591,9 +592,24 @@ namespace Perihelion
 			return Moment.IsPause() ? End + FMath::Clamp(Moment.OverSeconds, 0.0, Entry.Asked.PauseSeconds.Get(0.0)) : End;
 		}
 
-		const double First = Place > 0 ? Entry.Measure.StartsAt : 0.0;
+		return FMath::Clamp(Entry.StartSeconds + Moment.Seconds - PresentEntersAt(), Entry.StartSeconds, End);
+	}
 
-		return FMath::Clamp(Entry.StartSeconds + Moment.Seconds - First, Entry.StartSeconds, End);
+	double FShowLoader::PresentEntersAt() const
+	{
+		return Place > 0 ? Entries[Place].Measure.StartsAt : 0.0;
+	}
+
+	double FShowLoader::PresentStartsAt() const
+	{
+		double PassedOver = 0.0;
+
+		for (const FEntry& Entry : MakeArrayView(Entries).Left(Place))
+		{
+			PassedOver += Entry.Failure.IsEmpty() ? 0.0 : Entry.LengthSeconds + Entry.Asked.PauseSeconds.Get(0.0);
+		}
+
+		return Entries[Place].StartSeconds - PassedOver - PresentEntersAt();
 	}
 
 	double FShowLoader::ShowLengthSeconds() const

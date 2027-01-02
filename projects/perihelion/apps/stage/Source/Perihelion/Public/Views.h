@@ -48,6 +48,7 @@ enum class EPerihelionView : uint8
 
 namespace Perihelion
 {
+	struct FCranePose;
 	struct FShowState;
 
 	/**
@@ -179,8 +180,13 @@ namespace Perihelion
 		PERIHELION_API int32 ActFraming(const FShowState& State);
 
 		/**
-		 * A view's camera at a moment of the show, in an act, with the
-		 * watcher's zoom and the turn and tilt they added, degrees.
+		 * A view's camera in an act, with the crane's where its operators have it,
+		 * the watcher's zoom and the turn and tilt they added, degrees.
+		 */
+		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, const FCranePose& Crane, double Zoom, double Yaw, double Pitch);
+
+		/**
+		 * The same at a moment of the built-in show, seconds.
 		 */
 		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, double Seconds, double Zoom, double Yaw, double Pitch);
 
@@ -191,8 +197,13 @@ namespace Perihelion
 		PERIHELION_API bool IsCut(const FViewPose& Before, const FViewPose& After);
 
 		/**
-		 * Where every view's camera stands at a moment of the show, in
-		 * an act: whichever is watched, the lasers keep out of them all.
+		 * Where every view's camera stands in an act, with the crane's where its operators
+		 * have it: whichever is watched, the lasers keep out of them all.
+		 */
+		PERIHELION_API FCameraPlaces Places(int32 Act, const FCranePose& Crane);
+
+		/**
+		 * The same at a moment of the built-in show, seconds.
 		 */
 		PERIHELION_API FCameraPlaces Places(int32 Act, double Seconds);
 

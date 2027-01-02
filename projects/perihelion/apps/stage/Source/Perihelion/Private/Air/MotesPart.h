@@ -35,7 +35,7 @@ public:
 	UPerihelionMotesPart();
 
 	/**
-	 * Remembers the moment, which the camera's own way through the hall follows.
+	 * Remembers where the crane's camera stands and how fast it moves, which streaks the motes before it.
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -101,12 +101,12 @@ private:
 	TArray<FVector4f> Lit;
 
 	/**
-	 * The act of the last frame.
+	 * Where the crane's camera stands in the last frame, the one that moves; none before the first.
 	 */
-	int32 Act = 0;
+	TOptional<FVector> Crane;
 
 	/**
-	 * Its time, seconds.
+	 * How fast it moves there, metres a second.
 	 */
-	double Seconds = 0.0;
+	FVector CraneVelocity = FVector::ZeroVector;
 };

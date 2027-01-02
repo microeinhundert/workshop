@@ -2,6 +2,7 @@
 
 #include "Effects/ConfettiMemory.h"
 #include "Effects/DeviceHistory.h"
+#include "Effects/LeftInAir.h"
 #include "Fixtures/HoistMechanics.h"
 #include "Fixtures/RigMechanics.h"
 #include "Image/ExposureRides.h"
@@ -308,10 +309,15 @@ namespace Perihelion
 		double Rate() const;
 
 		/**
-		 * The moment, seconds, that what moves through a show without a cue goes by, such as the crane's camera: the
-		 * transport's, and while the opening plays the score's last seconds, so that it moves on into the first beat.
+		 * The moment, seconds, that what moves through a show without a cue goes by, such as the hall's air: counted
+		 * from the show's first beat over all its parts and the pauses between them, and under 0 in the opening.
 		 */
 		double AmbientSeconds() const;
+
+		/**
+		 * Where the crane's operators have its camera now.
+		 */
+		FCranePose Crane() const;
 
 		/**
 		 * The ID of the announcement that goes with the opening that plays; empty where that has none, and in the show.
@@ -430,9 +436,10 @@ namespace Perihelion
 		ECrossing Cross(const FShowMoment& Before, double Position);
 
 		/**
-		 * Goes over into the part that follows, some seconds past its first moment.
+		 * Goes over into the part that follows, some seconds past its first
+		 * moment, in a move of the show by some seconds.
 		 */
-		void Turn(double Past);
+		void Turn(double Past, double Moved);
 
 		/**
 		 * The show state the stage plays at a moment: playback's, its tempo
@@ -702,6 +709,11 @@ namespace Perihelion
 		 * The confetti cannons' last shots, which outlive the show's start over.
 		 */
 		FConfettiMemory Confetti;
+
+		/**
+		 * What the part before left in the air, as long as the show plays on from it.
+		 */
+		FLeftInAir LeftInAir;
 
 		/**
 		 * The View last commanded with the watcher's zoom, turn and tilt, the turn within half a circle either way.

@@ -44,6 +44,12 @@ namespace Perihelion
 		bool bGoesOn = false;
 
 		/**
+		 * How much of that time the stage waited for the next part past the
+		 * pause between the two, seconds, which the show does not count.
+		 */
+		double WaitedSeconds = 0.0;
+
+		/**
 		 * Whether the opening plays.
 		 */
 		bool IsOpening() const

@@ -75,6 +75,11 @@ namespace Perihelion
 		 * The jump it was made ready for; none where it comes in at the moment the show stands at.
 		 */
 		TOptional<FTrackJump> Jump;
+
+		/**
+		 * The second of the whole show its own moment 0 falls on (`FShowPart::StartsAt`).
+		 */
+		double StartsAt = 0.0;
 	};
 
 	/**
@@ -314,6 +319,18 @@ namespace Perihelion
 			 */
 			bool bIsLeft = false;
 		};
+
+		/**
+		 * Where in its own score the track that plays is entered, seconds: one
+		 * that is not the first begins where its sound starts, which may be later.
+		 */
+		double PresentEntersAt() const;
+
+		/**
+		 * The second of the whole show that track has its own moment 0 at (`FTrackLanding::StartsAt`). A
+		 * track that failed has its place in the list and not in the show, which passes over it.
+		 */
+		double PresentStartsAt() const;
 
 		/**
 		 * The command that loads a track of a list.

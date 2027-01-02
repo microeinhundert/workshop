@@ -5,6 +5,7 @@
 #include "Stage/LookAhead.h"
 #include "Stage/MeasuredPicture.h"
 #include "Stage/ShowSteps.h"
+#include "StageHaze.h"
 
 namespace Perihelion
 {
@@ -71,17 +72,13 @@ namespace Perihelion
 
 		if (bIsJump)
 		{
-			StandAt(Wanted);
-			bIsNameDue = false;
-			++JumpCount;
-			PreRoll();
-		}
-		else
-		{
-			Transport.bIsPlaying &= !Stands.IsOver();
-			Retarget();
+			JumpTo(Wanted);
+
+			return;
 		}
 
+		Transport.bIsPlaying &= !Stands.IsOver();
+		Retarget();
 		LookAheadAnew();
 		++Changes;
 	}
@@ -99,6 +96,7 @@ namespace Perihelion
 			Confetti.Clear();
 		}
 
+		Playback.Follow(Stands, Moment);
 		Stands = Moment;
 		Stands.bGoesOn = Stands.IsDark() && Following.IsSet();
 		Transport.bIsPlaying &= !Stands.IsOver();
@@ -115,10 +113,18 @@ namespace Perihelion
 		const FShowMoment Stood = Now();
 		// The score that plays already goes on in its round once its track is gone, so the light stays as it is.
 		const bool bGoesOn = !Part.ForSeconds && Playback.IsOf(*Part.Score);
+		const FPlayback Played = Playback;
+		const double ShowSeconds = Playback.ShowSeconds(Stood);
 		Playback.Play(Part);
 
 		if (Stood.IsDark())
 		{
+			// Frozen, a moment goes by its part alone.
+			if (!bIsFrozen)
+			{
+				Playback.GoOnFrom(Played, ShowSeconds, Stood, false);
+			}
+
 			Programmer.PlayOver(Part.Score, Before, Before);
 			LookAheadAnew();
 			++Changes;
@@ -129,6 +135,15 @@ namespace Perihelion
 		StandAt(bGoesOn ? Playback.MomentAt(Stood, Stood.Position()) : Playback.Within(Stood));
 		Programmer.PlayOver(Part.Score, Before, BeatNow());
 		Confetti.Clear();
+
+		if (bGoesOn || (!Stands.IsDark() && Stands.Position() == Stood.Position()))
+		{
+			Playback.GoOnFrom(Played, ShowSeconds, Stands, Stands.Seconds <= Playback.FirstSeconds());
+		}
+		else
+		{
+			LeftInAir.Clear();
+		}
 
 		// The sound knows no score: where the moment stays it plays on, under a changed one as in the opening.
 		if (!Stands.OpeningSeconds && (Stands.IsDark() || Stands.Seconds != Stood.Seconds))
@@ -206,6 +221,7 @@ namespace Perihelion
 
 		if (!Following->Part || PastPause < -ShowSteps::RoundingSeconds)
 		{
+			Dark.WaitedSeconds = FMath::Max(PastPause, 0.0);
 			StandAt(Dark);
 
 			return ECrossing::Dark;
@@ -213,23 +229,30 @@ namespace Perihelion
 
 		// One that the stage waited for in the dark is late already, and is played from its first moment all the same.
 		const bool bWasWaitedFor = Before.IsDark() && Before.OverSeconds > Following->PauseSeconds;
-		Turn(bWasWaitedFor ? 0.0 : FMath::Max(PastPause, 0.0));
+		Turn(bWasWaitedFor ? 0.0 : FMath::Max(PastPause, 0.0), Position - Before.Position());
 
 		return ECrossing::Turned;
 	}
 
-	void FDesk::Turn(const double Past)
+	void FDesk::Turn(const double Past, const double Moved)
 	{
 		const double Before = BeatNow();
-		const FShowPart Part = *Following->Part;
+		const FEffectDevicesState Devices = AgedDevices(ShowStateAt(Now()).Effects.Devices, Heads.ClockAt(SinceStep) + Moved);
+		FShowPart Part = *Following->Part;
+		Part.StartsAt = Playback.NextStartsAt(Part, Following->PauseSeconds);
 		Following.Reset();
+		const FPlayback Played = Playback;
 		Playback.Play(Part);
 		// A fast show may move on by more in a frame than a short part lasts.
 		StandAt(Playback.MomentInShow({}, FMath::Min(Playback.FirstSeconds() + Past, Playback.LastStep())));
 		Programmer.PlayOver(Part.Score, Before, BeatNow());
 		Confetti.Clear();
+
+		// A part that was too short to fly home from, or whose score changed near its end, leaves the crane on its way.
+		Playback.GoOnFrom(Played, Playback.ShowSeconds(Stands) + Played.AheadSeconds(), Stands, true);
 		++TurnCount;
 		PreRoll();
+		LeftInAir.Take(Devices, Heads.ClockAt(SinceStep));
 		LookAheadAnew();
 	}
 
@@ -479,6 +502,8 @@ namespace Perihelion
 		StandAt(Moment);
 		bIsNameDue = false;
 		++JumpCount;
+		Playback.StartAnew();
+		LeftInAir.Clear();
 		PreRoll();
 		LookAheadAnew();
 		++Changes;
@@ -647,6 +672,7 @@ namespace Perihelion
 		Exposures.Show(Shown, SinceStep);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
+		Shown.AirSeconds = ShowSteps::Wrapped(AmbientSeconds(), StageAirLayout::AirLoopSeconds);
 		Lights.Show(Shown, *Asked);
 
 		return Shown;
@@ -723,9 +749,12 @@ namespace Perihelion
 
 	double FDesk::AmbientSeconds() const
 	{
-		const FShowMoment Moment = Now();
+		return Playback.ShowSeconds(Now());
+	}
 
-		return Moment.IsOpening() ? Playback.InScore(Moment.Position() - Opening::LengthSeconds) : Moment.SinceStart();
+	FCranePose FDesk::Crane() const
+	{
+		return Playback.CraneAt(Now());
 	}
 
 	FStringView FDesk::Announcement() const
@@ -933,7 +962,7 @@ namespace Perihelion
 		FEffectDevicesState Aged = Firings.Shown(MoveTemp(Devices), DeviceSeconds);
 		Aged.Confetti = Confetti.Shown(Aged.Confetti, DeviceSeconds);
 
-		return Aged;
+		return LeftInAir.Shown(MoveTemp(Aged), DeviceSeconds);
 	}
 
 	const FDeviceHistory& FDesk::DeviceFirings() const
@@ -956,10 +985,14 @@ namespace Perihelion
 		// The programmer's flashes run on across the jump, and the limit on flicker goes on counting: a jump lifts
 		// neither. Frozen, the lights are those of the run-up alone, so a moment always looks the same.
 		StoodSince = FDeviceSeconds(Position);
-		Programmer.OnClockSet(StoodSince - Heads.ClockAt(SinceStep));
+		const double SetBy = StoodSince - Heads.ClockAt(SinceStep);
+		Programmer.OnClockSet(SetBy);
+		LeftInAir.OnClockSet(SetBy);
 
 		if (bIsFrozen)
 		{
+			Playback.StartAnew();
+			LeftInAir.Clear();
 			Lights = FRoomLights();
 			Lights.Soften(ShouldSoften());
 		}

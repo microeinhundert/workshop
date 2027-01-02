@@ -450,7 +450,7 @@ void FPlaybackSpec::Define()
 
 		TestTrue(TEXT("The opening plays"), Desk.State().Phase == EPerihelionPhase::Opening);
 		TestEqual(TEXT("The baffles as the score begins with them"), Desk.Targets().Show.BafflesDown, 0.25, 1e-9);
-		TestEqual(TEXT("What moves without a cue runs up to the score's end, s"), Desk.AmbientSeconds(), 6.75, 1e-9);
+		TestEqual(TEXT("What moves without a cue runs up to the first beat, s"), Desk.AmbientSeconds(), -Opening::LengthSeconds, 1e-9);
 
 		Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds - 0.01});
 		TestEqual(TEXT("The rails come to its first pose, m"), Desk.Targets().Rails[0].Height, 12.0, 0.01);

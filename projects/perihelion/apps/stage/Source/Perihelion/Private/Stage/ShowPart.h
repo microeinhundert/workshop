@@ -33,6 +33,12 @@ namespace Perihelion
 		 * score has before that is not played. None for the first part, which begins with its score.
 		 */
 		TOptional<double> EntersAt;
+
+		/**
+		 * The second of the whole show its own moment 0 falls on, which is never
+		 * played where it is entered later. 0 for the first part.
+		 */
+		double StartsAt = 0.0;
 	};
 
 	/**

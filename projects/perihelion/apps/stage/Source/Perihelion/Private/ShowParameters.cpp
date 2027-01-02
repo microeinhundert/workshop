@@ -60,16 +60,18 @@ namespace Perihelion::ShowParameters
 		}
 
 		/**
-		 * A scalar field's value in a show state. The wall's level is the desk's, which
+		 * A scalar field's value in a frame. The wall's level is the desk's, which
 		 * `SetWallLevel` writes, and the mist, the haze and the smoke are the air's
-		 * parts' (`SetMist`, `SetHaze`, `SetSmoke`), as designed whatever the state.
+		 * parts' (`SetMist`, `SetHaze`, `SetSmoke`), as designed whatever the frame.
 		 */
-		double ValueOf(const EShowScalar Field, const FShowState& State)
+		double ValueOf(const EShowScalar Field, const FShowFrame& Frame)
 		{
+			const FShowState& State = Frame.Show;
+
 			switch (Field)
 			{
 				case EShowScalar::Time:
-					return State.Clock.Seconds;
+					return Frame.AirSeconds;
 				case EShowScalar::Beat:
 					return State.Clock.Beat;
 				case EShowScalar::Pulse:
@@ -122,17 +124,17 @@ namespace Perihelion::ShowParameters
 		return Collection;
 	}
 
-	void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State)
+	void Push(UMaterialParameterCollectionInstance& Collection, const FShowFrame& Frame)
 	{
 		static const TStaticArray<FName, StateScalarCount> ScalarNames = NamesOf<StateScalarCount>(Scalars);
 		static const TStaticArray<FName, VectorCount> VectorNames = NamesOf<VectorCount>(Vectors);
 
 		for (int32 Field = 0; Field < StateScalarCount; ++Field)
 		{
-			Collection.SetScalarParameterValue(ScalarNames[Field], static_cast<float>(ValueOf(Scalars[Field].Field, State)));
+			Collection.SetScalarParameterValue(ScalarNames[Field], static_cast<float>(ValueOf(Scalars[Field].Field, Frame)));
 		}
 
-		const TStaticArray<FLinearColor, VectorCount> Colors = VectorsOf(State);
+		const TStaticArray<FLinearColor, VectorCount> Colors = VectorsOf(Frame.Show);
 
 		for (int32 Field = 0; Field < VectorCount; ++Field)
 		{
