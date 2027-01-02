@@ -40,6 +40,11 @@ const ONE_FAILED =
   '{"succeeded":1,"succeededWithWarnings":0,"failed":1,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.Desk.holds","state":"Success","duration":2,"entries":[]},{"fullTestPath":"Perihelion.Score.loops","state":"Fail","duration":1,"entries":[]}]}';
 
 /**
+ * The report of an engine whose stage had no test.
+ */
+const NONE_RAN = '{"succeeded":0,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[]}';
+
+/**
  * The log of a part of the tests, of which the second had none to run.
  */
 const logOfIdleSecond = (command: ChildProcess.Command) => {
@@ -169,6 +174,21 @@ layer(NodeServices.layer, {
       assert.include(causeProblem(failure), 'Perihelion.Score.loops (Fail)');
       assert.deepStrictEqual(now, {
         'Perihelion.Desk.holds': 2,
+        'Perihelion.Score.loops': 90,
+      });
+    });
+  });
+
+  it.effect('test keeps all it remembers after a run of every test in which the stage had none', () => {
+    return Effect.gen(function* () {
+      const remembered = '{"Perihelion.Desk.holds":5,"Perihelion.Score.loops":90}';
+      const { project, result } = yield* runStage(['test'], remembering(remembered, NONE_RAN));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const now = yield* secondsIn(`${project}/Saved/TestSeconds.json`);
+
+      assert.instanceOf(failure, AutomationTestsFailed);
+      assert.deepStrictEqual(now, {
+        'Perihelion.Desk.holds': 5,
         'Perihelion.Score.loops': 90,
       });
     });

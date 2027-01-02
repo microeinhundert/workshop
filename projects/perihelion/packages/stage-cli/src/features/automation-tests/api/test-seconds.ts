@@ -1,5 +1,5 @@
 import { writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, Function, Path, Record, Schema, Struct } from 'effect';
+import { Array, Boolean, Effect, FileSystem, Function, Path, Record, Schema, Struct } from 'effect';
 
 import { TestSecondsUnusable } from '#src/features/automation-tests/model/automation-failures.ts';
 import { type AutomationReport, holdsTest, secondsOf } from '#src/features/automation-tests/model/automation-report.ts';
@@ -90,13 +90,15 @@ export const dealBy = (stage: ProjectLayout, seconds: TestSeconds) => {
 
 /**
  * Remembers how long the tests of a report took beside what is remembered of the others. After
- * a run of every test a test that the report does not hold is gone, and is forgotten.
+ * a run of every test a test that the report does not hold is gone, and is forgotten; but a report
+ * of none comes from a stage that did not load its tests, and says nothing of them.
  */
 export const rememberSeconds = Effect.fn('rememberSeconds')(function* (stage: ProjectLayout, report: AutomationReport, isOfEveryTest: boolean) {
   const known = yield* readSeconds(stage.rememberedSeconds);
+  const keepsAll = Boolean.some([!isOfEveryTest, Array.isReadonlyArrayEmpty(report.tests)]);
 
   const kept = Record.filter(known, (_seconds, name) => {
-    return !isOfEveryTest || holdsTest(report, name);
+    return keepsAll || holdsTest(report, name);
   });
 
   yield* writeSeconds(stage.rememberedSeconds, Struct.assign(kept, secondsOf(report)));
