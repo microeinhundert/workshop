@@ -14,9 +14,7 @@ const CHECK_TIMEOUT = Duration.seconds(120);
  */
 const modelCheck = modelCheckOf(import.meta.dirname, '../../../../tooling/models/GateLock.tla');
 
-layer(NodeServices.layer, {
-  timeout: CHECK_TIMEOUT,
-})('GateLock', (it) => {
+layer(NodeServices.layer)('GateLock', (it) => {
   it.effect(
     'every reachable state of the kit’s design keeps one command group running per lock and answers awaits soundly',
     () => {
