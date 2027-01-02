@@ -74,27 +74,27 @@ namespace Perihelion
 		return Brought;
 	}
 
-	void FOpeningClips::Hang(const double Beat, const TArrayView<FTrussState> Poses) const
+	void FOpeningClips::Hang(const double Beat, const TArrayView<FTrussState> Hung) const
 	{
 		TArray<double, TInlineAllocator<MovingCarrierCount>> Above;
 
 		for (int32 Index = 0; Index < MovingCarrierCount; ++Index)
 		{
 			const double Rest = FTrussPart::AtRest(Index).Height;
-			Above.Add(Poses[Index].Height - Rest);
-			Poses[Index].Height = Rest;
+			Above.Add(Hung[Index].Height - Rest);
+			Hung[Index].Height = Rest;
 		}
 
-		Trusses.ShowOver(Beat, Poses);
+		Trusses.ShowOver(Beat, Hung);
 
 		for (int32 Index = 0; Index < MovingCarrierCount; ++Index)
 		{
-			Poses[Index].Height += Above[Index];
+			Hung[Index].Height += Above[Index];
 		}
 	}
 
-	void FOpeningClips::Light(const double Beat, const TArrayView<FFixtureState> Dark) const
+	void FOpeningClips::Light(const double Beat, const TArrayView<FFixtureState> Lit) const
 	{
-		Heads.ShowOver(Beat, Dark);
+		Heads.ShowOver(Beat, Lit);
 	}
 }

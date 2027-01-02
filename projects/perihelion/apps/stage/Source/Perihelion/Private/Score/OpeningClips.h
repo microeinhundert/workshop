@@ -46,12 +46,12 @@ namespace Perihelion
 		 * Lays where they send the trusses at a beat over the poses given, in the order of
 		 * `RigLayout::MovingCarriers()`. They count heights as the Rig hangs the trusses at rest.
 		 */
-		void Hang(double Beat, TArrayView<FTrussState> Trusses) const;
+		void Hang(double Beat, TArrayView<FTrussState> Hung) const;
 
 		/**
 		 * Lays what they light at a beat over heads that are dark.
 		 */
-		void Light(double Beat, TArrayView<FFixtureState> Heads) const;
+		void Light(double Beat, TArrayView<FFixtureState> Lit) const;
 
 	private:
 		/**
