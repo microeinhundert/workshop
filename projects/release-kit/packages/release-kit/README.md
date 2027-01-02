@@ -10,7 +10,7 @@ This package releases the targets of a Project from GitHub Actions: npm packages
 You need macOS or Linux, Node.js 26 or later, and a repository that uses npm workspaces. The root `package.json` needs `"type": "module"`. Install the package and Changesets as development dependencies:
 
 ```sh
-npm install --save-dev --save-exact @microeinhundert/release-kit@0.4.1 @changesets/cli
+npm install --save-dev --save-exact @microeinhundert/release-kit@0.5.0 @changesets/cli
 ```
 
 1. Describe the Project in `release.config.ts`:
