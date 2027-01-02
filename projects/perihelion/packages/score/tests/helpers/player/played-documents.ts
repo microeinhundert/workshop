@@ -143,6 +143,7 @@ export type PlayedReaction = typeof PlayedReaction.Type;
 const PLAYED = {
   FadeInBeats: Schema.Finite,
   FadeOutBeats: Schema.Finite,
+  FadeRampBeats: Schema.optionalKey(Schema.Finite),
   LengthBeats: Schema.Finite,
   OffsetBeats: Schema.optionalKey(Schema.Finite),
   Reaction: Schema.optionalKey(PlayedReaction),

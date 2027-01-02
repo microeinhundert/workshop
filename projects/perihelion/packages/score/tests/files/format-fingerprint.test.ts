@@ -60,7 +60,7 @@ layer(Digest.layerWebCrypto)('The version of a format', (it) => {
     },
     {
       document: 'a Score',
-      fingerprint: '41850adc73cb00fcaa07e8f89406644221465cdc3c27d584d90b4a60cec1ed93',
+      fingerprint: '8a852c3f2fe2acd54c47c8a1e427457f3ac8c37dd8c7cb820fe4586b4b7adbae',
       now: SCORE_VERSION,
       struct: SCORE_STRUCT,
       version: 1,

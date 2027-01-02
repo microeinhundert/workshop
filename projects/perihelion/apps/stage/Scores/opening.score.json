@@ -1,0 +1,4941 @@
+{
+  "Version": 1,
+  "Track": "0000000000000000000000000000000000000000000000000000000000000000",
+  "Song": {
+    "Title": "The Opening"
+  },
+  "Acts": [
+    {
+      "Id": "opening",
+      "bIsChangedByHand": false,
+      "Beats": 56,
+      "PhraseBeats": 8,
+      "AudienceRide": 0,
+      "bIsCheered": false,
+      "Energy": 0,
+      "Palette": {
+        "Primary": {
+          "R": 1,
+          "G": 0.391572478,
+          "B": 0.130136477
+        },
+        "Secondary": {
+          "R": 1,
+          "G": 0.391572478,
+          "B": 0.130136477
+        }
+      },
+      "WallRide": 0
+    }
+  ],
+  "ColourPresets": [
+    {
+      "Name": "Ember",
+      "Color": {
+        "R": 1,
+        "G": 0.391572478,
+        "B": 0.130136477
+      }
+    }
+  ],
+  "ScreenPresets": [],
+  "Drawings": [],
+  "Positions": [],
+  "Looks": [],
+  "Lanes": [
+    {
+      "Kind": "Rails",
+      "Id": "rails-rise",
+      "Clips": [
+        {
+          "Id": "rails-rise",
+          "StartBeat": 0,
+          "LengthBeats": 46,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 32,
+          "FadeRampBeats": 5,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Index": 0,
+              "Parameters": {
+                "Height": {
+                  "Height": 16.6
+                }
+              }
+            },
+            {
+              "Index": 1,
+              "Parameters": {
+                "Height": {
+                  "Height": 16.6
+                }
+              }
+            },
+            {
+              "Index": 2,
+              "Parameters": {
+                "Height": {
+                  "Height": 16.6
+                }
+              }
+            },
+            {
+              "Index": 3,
+              "Parameters": {
+                "Height": {
+                  "Height": 16.6
+                }
+              }
+            },
+            {
+              "Index": 4,
+              "Parameters": {
+                "Height": {
+                  "Height": 16.6
+                }
+              }
+            },
+            {
+              "Index": 5,
+              "Parameters": {
+                "Height": {
+                  "Height": 16.6
+                }
+              }
+            },
+            {
+              "Index": 6,
+              "Parameters": {
+                "Height": {
+                  "Height": 16.6
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Flown",
+      "Id": "flown-front-rise",
+      "Clips": [
+        {
+          "Id": "flown-front-rise",
+          "StartBeat": 0,
+          "LengthBeats": 46,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 32,
+          "FadeRampBeats": 5,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Index": 0,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 1,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 2,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 3,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 4,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 5,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Flown",
+      "Id": "flown-second-rise",
+      "Clips": [
+        {
+          "Id": "flown-second-rise",
+          "StartBeat": 0,
+          "LengthBeats": 47,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 32,
+          "FadeRampBeats": 5,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Index": 6,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 7,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 8,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 9,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Flown",
+      "Id": "flown-third-rise",
+      "Clips": [
+        {
+          "Id": "flown-third-rise",
+          "StartBeat": 0,
+          "LengthBeats": 48,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 32,
+          "FadeRampBeats": 5,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Index": 10,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 11,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 12,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 13,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 14,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 15,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Flown",
+      "Id": "flown-rear-rise",
+      "Clips": [
+        {
+          "Id": "flown-rear-rise",
+          "StartBeat": 0,
+          "LengthBeats": 49,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 32,
+          "FadeRampBeats": 5,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Index": 16,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 17,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 18,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            },
+            {
+              "Index": 19,
+              "Parameters": {
+                "Height": {
+                  "Height": 11.5
+                },
+                "Tilt": {
+                  "Tilt": 0
+                },
+                "Travel": {
+                  "Travel": 0.5
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "apron-colour",
+      "Group": "Apron",
+      "Clips": [
+        {
+          "Id": "apron-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Apron"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "rear-truss-colour",
+      "Group": "RearTruss",
+      "Clips": [
+        {
+          "Id": "rear-truss-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "RearTruss"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "rails-colour",
+      "Group": "Rails",
+      "Clips": [
+        {
+          "Id": "rails-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Rails"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "ladders-colour",
+      "Group": "Ladders",
+      "Clips": [
+        {
+          "Id": "ladders-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "back-row-colour",
+      "Group": "BackRow",
+      "Clips": [
+        {
+          "Id": "back-row-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "flown-front-colour",
+      "Group": "FlownFront",
+      "Clips": [
+        {
+          "Id": "flown-front-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "FlownFront"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "flown-second-colour",
+      "Group": "FlownSecond",
+      "Clips": [
+        {
+          "Id": "flown-second-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "FlownSecond"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "flown-third-colour",
+      "Group": "FlownThird",
+      "Clips": [
+        {
+          "Id": "flown-third-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "FlownThird"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "flown-rear-colour",
+      "Group": "FlownRear",
+      "Clips": [
+        {
+          "Id": "flown-rear-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "FlownRear"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "gap-columns-colour",
+      "Group": "GapColumns",
+      "Clips": [
+        {
+          "Id": "gap-columns-ember",
+          "StartBeat": 0,
+          "LengthBeats": 56,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "GapColumns"
+              },
+              "Parameters": {
+                "Color": {
+                  "Values": [
+                    {
+                      "Preset": "Ember"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "ladders-light",
+      "Group": "Ladders",
+      "Clips": [
+        {
+          "Id": "ladders-sun",
+          "StartBeat": 20,
+          "LengthBeats": 10.2,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Order": "Lines",
+                "Every": 2,
+                "Offset": 0
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.013114,
+                        "Width": 0.0627
+                      },
+                      {
+                        "Value": 0.027137,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.146021,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.186142,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.20658,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.220527,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.223607,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.223607,
+                        "Width": 1.6485
+                      },
+                      {
+                        "Value": 0.220106,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.198634,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.168187,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.101529,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.017451,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 6.9273
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Order": "Lines",
+                "Every": 2,
+                "Offset": 1
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.013114,
+                        "Width": 0.0627
+                      },
+                      {
+                        "Value": 0.027137,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.146021,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.186142,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.206237,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.220527,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.223607,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.223607,
+                        "Width": 5.1879
+                      },
+                      {
+                        "Value": 0.187308,
+                        "Width": 0.8243
+                      },
+                      {
+                        "Value": 0.087647,
+                        "Width": 1.9394
+                      },
+                      {
+                        "Value": 0.03362,
+                        "Width": 0.8727
+                      },
+                      {
+                        "Value": 0.012483,
+                        "Width": 0.2424
+                      },
+                      {
+                        "Value": 0.003008,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0424
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "ladders-fire-climbs",
+          "StartBeat": 43.5,
+          "LengthBeats": 4.5,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 4.5,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.001873,
+                        "Width": 0.0294
+                      },
+                      {
+                        "Value": 0.005972,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.01217,
+                        "Width": 0.291
+                      },
+                      {
+                        "Value": 0.0182,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.02171,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.031064,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 0.043709,
+                        "Width": 1.1151
+                      },
+                      {
+                        "Value": 0.044841,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.052005,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.055847,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.05802,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.060296,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.061531,
+                        "Width": 0.3879
+                      },
+                      {
+                        "Value": 0.063382,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.068924,
+                        "Width": 1.2606
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "ladders-fire-grows",
+          "StartBeat": 48,
+          "LengthBeats": 4,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 4,
+                    "Steps": [
+                      {
+                        "Value": 0.069541,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.080937,
+                        "Width": 0.0385
+                      },
+                      {
+                        "Value": 0.088471,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.092312,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.095041,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.093232,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.094806,
+                        "Width": 0.2909
+                      },
+                      {
+                        "Value": 0.092905,
+                        "Width": 0.3879
+                      },
+                      {
+                        "Value": 0.092888,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 0.118866,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.125329,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.130215,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.123202,
+                        "Width": 0.4364
+                      },
+                      {
+                        "Value": 0.12594,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.118841,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 0.115228,
+                        "Width": 0.7515
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "ladders-fire-stands",
+          "StartBeat": 52,
+          "LengthBeats": 3,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 3,
+                    "Steps": [
+                      {
+                        "Value": 0.122765,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.142053,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.151295,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.155602,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.157488,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.140653,
+                        "Width": 0.7272
+                      },
+                      {
+                        "Value": 0.145942,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.163037,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.171156,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.174711,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.17552,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.153232,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 0.184287,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.191184,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.195166,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.167835,
+                        "Width": 0.7455
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "back-row-light",
+      "Group": "BackRow",
+      "Clips": [
+        {
+          "Id": "back-row-sun",
+          "StartBeat": 20,
+          "LengthBeats": 10.2,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Index": {
+                "Index": 0
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.018545,
+                        "Width": 0.0627
+                      },
+                      {
+                        "Value": 0.038377,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.206505,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.263245,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.292084,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.311872,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.316227,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.316228,
+                        "Width": 2.6667
+                      },
+                      {
+                        "Value": 0.310175,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.284749,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.220173,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.132945,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.027679,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 5.8606
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Index": {
+                "Index": 1
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.018545,
+                        "Width": 0.0627
+                      },
+                      {
+                        "Value": 0.038377,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.208184,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.263245,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.291663,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.311872,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.316227,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.316228,
+                        "Width": 2.8606
+                      },
+                      {
+                        "Value": 0.315486,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.295639,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.263001,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.220382,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.133628,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.1939
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 5.6667
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Index": {
+                "Index": 2
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.036207,
+                        "Width": 0.1112
+                      },
+                      {
+                        "Value": 0.184008,
+                        "Width": 0.2909
+                      },
+                      {
+                        "Value": 0.246375,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.292154,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.311872,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.316227,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.316212,
+                        "Width": 3.0546
+                      },
+                      {
+                        "Value": 0.308366,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.2807,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.242855,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.194776,
+                        "Width": 0.097
+                      },
+                      {
+                        "Value": 0.106748,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.002926,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 5.4242
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Index": {
+                "Index": 26
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.018545,
+                        "Width": 0.0627
+                      },
+                      {
+                        "Value": 0.038377,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.206505,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.263245,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.291663,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.311872,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.316227,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.316228,
+                        "Width": 5.1879
+                      },
+                      {
+                        "Value": 0.264893,
+                        "Width": 0.8243
+                      },
+                      {
+                        "Value": 0.123952,
+                        "Width": 1.9394
+                      },
+                      {
+                        "Value": 0.047546,
+                        "Width": 0.8727
+                      },
+                      {
+                        "Value": 0.017654,
+                        "Width": 0.2424
+                      },
+                      {
+                        "Value": 0.004254,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0424
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Index": {
+                "Index": 27
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.018545,
+                        "Width": 0.0627
+                      },
+                      {
+                        "Value": 0.038377,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.206505,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.263245,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.291663,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.311872,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.316227,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.316228,
+                        "Width": 5.1879
+                      },
+                      {
+                        "Value": 0.264893,
+                        "Width": 0.8243
+                      },
+                      {
+                        "Value": 0.123952,
+                        "Width": 1.9394
+                      },
+                      {
+                        "Value": 0.047546,
+                        "Width": 0.8727
+                      },
+                      {
+                        "Value": 0.017654,
+                        "Width": 0.2424
+                      },
+                      {
+                        "Value": 0.004254,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0424
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Index": {
+                "Index": 28
+              },
+              "Parameters": {
+                "Dimmer": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 0,
+                        "Width": 0.01,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 0.018545,
+                        "Width": 0.0627
+                      },
+                      {
+                        "Value": 0.038377,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0.206505,
+                        "Width": 0.3394
+                      },
+                      {
+                        "Value": 0.263245,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.291663,
+                        "Width": 0.0969
+                      },
+                      {
+                        "Value": 0.311872,
+                        "Width": 0.1455
+                      },
+                      {
+                        "Value": 0.316227,
+                        "Width": 0.1454
+                      },
+                      {
+                        "Value": 0.316228,
+                        "Width": 5.1879
+                      },
+                      {
+                        "Value": 0.264893,
+                        "Width": 0.8243
+                      },
+                      {
+                        "Value": 0.123952,
+                        "Width": 1.9394
+                      },
+                      {
+                        "Value": 0.047546,
+                        "Width": 0.8727
+                      },
+                      {
+                        "Value": 0.017654,
+                        "Width": 0.2424
+                      },
+                      {
+                        "Value": 0.004254,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0485
+                      },
+                      {
+                        "Value": 0,
+                        "Width": 0.0424
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "ladders-aim",
+      "Group": "Ladders",
+      "Clips": [
+        {
+          "Id": "ladders-wait",
+          "StartBeat": 0,
+          "LengthBeats": 20,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Parameters": {
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 0,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [92.848223]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 1,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [95.117378]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 2,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [97.370558]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 3,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [99.601057]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 4,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [101.802576]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 5,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [103.969319]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 6,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [106.096066]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 7,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [108.178229]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 8,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [110.211878]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 9,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [112.193753]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 10,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [114.121248]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 11,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [115.992392]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 12,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [5.710593]
+                },
+                "Tilt": {
+                  "Values": [117.805807]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "ladders-open",
+          "StartBeat": 20,
+          "LengthBeats": 10.2,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Parameters": {
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 0,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 92.848337,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 92.847335,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 92.844529,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 92.839383,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 92.832456,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 92.823925,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 92.812871,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 92.799239,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 92.780252,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 92.710291,
+                        "Width": 1.8424
+                      },
+                      {
+                        "Value": 92.69156,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 92.678563,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 92.668903,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 92.662543,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 92.658861,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 92.657982,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 1,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 95.117543,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 95.115789,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 95.110764,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 95.101505,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 95.089152,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 95.073879,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 95.054051,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 95.029683,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 94.995667,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 94.870424,
+                        "Width": 1.8424
+                      },
+                      {
+                        "Value": 94.836838,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 94.813628,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 94.79633,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 94.784842,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 94.778305,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 94.776704,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 2,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 97.370809,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 97.368282,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 97.361175,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 97.347637,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 97.330443,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 97.305712,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 97.276664,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 97.241139,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 97.196251,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 97.016742,
+                        "Width": 1.8424
+                      },
+                      {
+                        "Value": 96.968607,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 96.935374,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 96.910482,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 96.894142,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 96.884703,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 96.88242,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 3,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 99.601116,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 99.598116,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 99.588675,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 99.571429,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 99.549146,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 99.517086,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 99.479538,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 99.433738,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 99.375515,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 99.143647,
+                        "Width": 1.8424
+                      },
+                      {
+                        "Value": 99.08132,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 99.038251,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 99.006122,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 98.984856,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 98.972791,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 98.969625,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 4,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 101.802576,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 101.798995,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 101.787173,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 101.766503,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 101.738953,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 101.700306,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 101.654602,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 101.598818,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 101.527081,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 101.246189,
+                        "Width": 1.8424
+                      },
+                      {
+                        "Value": 101.169382,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 101.117258,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 101.077991,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 101.052029,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 101.037366,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 101.033112,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 5,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 103.969619,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 103.965128,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 103.951921,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 103.927109,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 103.895415,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 103.849802,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 103.796202,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 103.730841,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 103.647964,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 103.316747,
+                        "Width": 1.8424
+                      },
+                      {
+                        "Value": 103.227556,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 103.166123,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 103.120034,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 103.089764,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 103.072345,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 103.068031,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 6,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 106.096612,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 106.091301,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 106.076508,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 106.048066,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 106.012181,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 105.960229,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 105.899376,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 105.824805,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 105.730666,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 105.353262,
+                        "Width": 1.8424
+                      },
+                      {
+                        "Value": 105.251744,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 105.181343,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 105.129269,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 105.094459,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 105.07459,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 105.069957,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 7,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 108.180037,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 108.172927,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 108.157232,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 108.124816,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 108.085819,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 108.028559,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 107.960817,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 107.876285,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 107.761295,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": 107.350543,
+                        "Width": 1.7939
+                      },
+                      {
+                        "Value": 107.238001,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 107.158546,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 107.101834,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 107.061323,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 107.039461,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 107.034925,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 8,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 110.213832,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 110.206078,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 110.188887,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 110.153449,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 110.110761,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 110.048107,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 109.973973,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 109.881471,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 109.755548,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": 109.305589,
+                        "Width": 1.7939
+                      },
+                      {
+                        "Value": 109.182182,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 109.095084,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 109.032856,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 108.988449,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 108.964467,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 108.959462,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 9,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 112.195209,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 112.187496,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 112.168299,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 112.130717,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 112.084005,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 112.016394,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 111.935543,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 111.837175,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 111.700547,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": 111.215241,
+                        "Width": 1.7939
+                      },
+                      {
+                        "Value": 111.08008,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 110.987988,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 110.918555,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 110.872624,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 110.846675,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 110.840602,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 10,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 114.122005,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 114.114575,
+                        "Width": 1.0667
+                      },
+                      {
+                        "Value": 114.09363,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 114.05402,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 114.003722,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 113.931271,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 113.845898,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 113.740821,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 113.595577,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": 113.076334,
+                        "Width": 1.7939
+                      },
+                      {
+                        "Value": 112.931367,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 112.832886,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 112.75975,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 112.710616,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 112.682099,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 112.675881,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 11,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 115.993995,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 115.984409,
+                        "Width": 1.1152
+                      },
+                      {
+                        "Value": 115.960519,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 115.918071,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 115.861133,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 115.791467,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 115.701252,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 115.59043,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 115.436186,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": 114.887605,
+                        "Width": 1.7939
+                      },
+                      {
+                        "Value": 114.73398,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 114.629674,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 114.553341,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 114.498947,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 114.470267,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 114.463333,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 12,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 5.708811,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 5.780511,
+                        "Width": 0.7758
+                      },
+                      {
+                        "Value": 6.019919,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 6.428206,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 7.062547,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 7.90244,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 9.063714,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 10.681142,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 16.47008,
+                        "Width": 1.9879
+                      },
+                      {
+                        "Value": 18.112539,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 19.367753,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 20.32697,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.008288,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 21.464063,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 21.728635,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 21.801399,
+                        "Width": 0.8667
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 117.806796,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 117.797445,
+                        "Width": 1.1152
+                      },
+                      {
+                        "Value": 117.772282,
+                        "Width": 0.7273
+                      },
+                      {
+                        "Value": 117.727401,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 117.6683,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 117.595001,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 117.500164,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 117.384583,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 117.222278,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": 116.648203,
+                        "Width": 1.7939
+                      },
+                      {
+                        "Value": 116.48583,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 116.376256,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 116.296051,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 116.238892,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 116.20932,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 116.201461,
+                        "Width": 0.7697
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "ladders-stand-open",
+          "StartBeat": 30.2,
+          "LengthBeats": 25.8,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Parameters": {
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 0,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [92.657981]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 1,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [94.776704]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 2,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [96.882419]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 3,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [98.969625]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 4,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [101.033111]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 5,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [103.06803]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 6,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [105.069956]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 7,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [107.034923]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 8,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [108.959461]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 9,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [110.8406]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 10,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [112.67588]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 11,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [114.463332]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "Ladders"
+              },
+              "Selection": {
+                "Every": 13,
+                "Offset": 12,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [21.801409]
+                },
+                "Tilt": {
+                  "Values": [116.20146]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
+      "Id": "back-row-aim",
+      "Group": "BackRow",
+      "Clips": [
+        {
+          "Id": "back-row-wait",
+          "StartBeat": 0,
+          "LengthBeats": 20,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Selection": {
+                "Every": 26,
+                "Offset": 0,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [-45]
+                },
+                "Tilt": {
+                  "Values": [22.989768]
+                },
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Selection": {
+                "Every": 26,
+                "Offset": 1,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [-45]
+                },
+                "Tilt": {
+                  "Values": [22.989768]
+                },
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Selection": {
+                "Every": 26,
+                "Offset": 2,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Values": [-45]
+                },
+                "Tilt": {
+                  "Values": [22.989768]
+                },
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Id": "back-row-open",
+          "StartBeat": 20,
+          "LengthBeats": 10.2,
+          "FadeInBeats": 0,
+          "FadeOutBeats": 0,
+          "bIsChangedByHand": false,
+          "Entries": [
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Selection": {
+                "Every": 26,
+                "Offset": 0,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": -44.985405,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": -45.11411,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -45.453984,
+                        "Width": 0.4364
+                      },
+                      {
+                        "Value": -46.236914,
+                        "Width": 0.4364
+                      },
+                      {
+                        "Value": -47.221938,
+                        "Width": 0.3879
+                      },
+                      {
+                        "Value": -48.745698,
+                        "Width": 0.4363
+                      },
+                      {
+                        "Value": -50.767926,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": -58.974818,
+                        "Width": 1.6969
+                      },
+                      {
+                        "Value": -61.679771,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -63.763242,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": -65.54381,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": -66.984777,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -68.10174,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -68.836213,
+                        "Width": 0.6788
+                      },
+                      {
+                        "Value": -69.335062,
+                        "Width": 0.7757
+                      },
+                      {
+                        "Value": -69.443946,
+                        "Width": 1.1576
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 22.98977,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 23.069896,
+                        "Width": 0.8243
+                      },
+                      {
+                        "Value": 23.371478,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 23.839676,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 24.543389,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 25.490609,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 26.665834,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 28.323047,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 34.619633,
+                        "Width": 1.9394
+                      },
+                      {
+                        "Value": 36.443409,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 37.824033,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 38.85644,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 39.616913,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 40.120148,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 40.422548,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 40.510578,
+                        "Width": 0.9152
+                      }
+                    ]
+                  }
+                },
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Selection": {
+                "Every": 26,
+                "Offset": 1,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": -44.985405,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": -45.11411,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -45.453984,
+                        "Width": 0.4364
+                      },
+                      {
+                        "Value": -46.236914,
+                        "Width": 0.4364
+                      },
+                      {
+                        "Value": -47.221938,
+                        "Width": 0.3879
+                      },
+                      {
+                        "Value": -48.745698,
+                        "Width": 0.4363
+                      },
+                      {
+                        "Value": -50.767926,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": -58.974818,
+                        "Width": 1.6969
+                      },
+                      {
+                        "Value": -61.679771,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -63.763242,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": -65.54381,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": -66.984777,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -68.10174,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -68.836213,
+                        "Width": 0.6788
+                      },
+                      {
+                        "Value": -69.335062,
+                        "Width": 0.7757
+                      },
+                      {
+                        "Value": -69.443946,
+                        "Width": 1.1576
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 22.98977,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 23.069896,
+                        "Width": 0.8243
+                      },
+                      {
+                        "Value": 23.371478,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 23.839676,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 24.543389,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 25.490609,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 26.665834,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 28.323047,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 34.619633,
+                        "Width": 1.9394
+                      },
+                      {
+                        "Value": 36.443409,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 37.824033,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 38.85644,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 39.616913,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 40.120148,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 40.422548,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 40.510578,
+                        "Width": 0.9152
+                      }
+                    ]
+                  }
+                },
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            },
+            {
+              "Group": {
+                "Group": "BackRow"
+              },
+              "Selection": {
+                "Every": 26,
+                "Offset": 2,
+                "Wings": 2,
+                "bIsPanMirrored": true
+              },
+              "Parameters": {
+                "Pan": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": -44.985405,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": -45.11411,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -45.453984,
+                        "Width": 0.4364
+                      },
+                      {
+                        "Value": -46.236914,
+                        "Width": 0.4364
+                      },
+                      {
+                        "Value": -47.221938,
+                        "Width": 0.3879
+                      },
+                      {
+                        "Value": -48.745698,
+                        "Width": 0.4363
+                      },
+                      {
+                        "Value": -50.767926,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": -58.974818,
+                        "Width": 1.6969
+                      },
+                      {
+                        "Value": -61.679771,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -63.763242,
+                        "Width": 0.5819
+                      },
+                      {
+                        "Value": -65.54381,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": -66.984777,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -68.10174,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": -68.836213,
+                        "Width": 0.6788
+                      },
+                      {
+                        "Value": -69.335062,
+                        "Width": 0.7757
+                      },
+                      {
+                        "Value": -69.443946,
+                        "Width": 1.1576
+                      }
+                    ]
+                  }
+                },
+                "Tilt": {
+                  "Phaser": {
+                    "Beats": 10.2,
+                    "Steps": [
+                      {
+                        "Value": 22.98977,
+                        "Width": 0.0242,
+                        "Transition": 0
+                      },
+                      {
+                        "Value": 23.069896,
+                        "Width": 0.8243
+                      },
+                      {
+                        "Value": 23.371478,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 23.839676,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 24.543389,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 25.490609,
+                        "Width": 0.4848
+                      },
+                      {
+                        "Value": 26.665834,
+                        "Width": 0.4849
+                      },
+                      {
+                        "Value": 28.323047,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 34.619633,
+                        "Width": 1.9394
+                      },
+                      {
+                        "Value": 36.443409,
+                        "Width": 0.6303
+                      },
+                      {
+                        "Value": 37.824033,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 38.85644,
+                        "Width": 0.5334
+                      },
+                      {
+                        "Value": 39.616913,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 40.120148,
+                        "Width": 0.5333
+                      },
+                      {
+                        "Value": 40.422548,
+                        "Width": 0.5818
+                      },
+                      {
+                        "Value": 40.510578,
+                        "Width": 0.9152
+                      }
+                    ]
+                  }
+                },
+                "Zoom": {
+                  "Values": [5]
+                },
+                "FocusDistance": {
+                  "Values": [40]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

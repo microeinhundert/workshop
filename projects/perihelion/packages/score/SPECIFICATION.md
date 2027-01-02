@@ -91,7 +91,8 @@ A reaction scales the light of a Clip by `r`: `Dimmer` for heads, `Level` for la
 
 ### Fade
 
-- **fade**: `w = min((b - S) / FadeInBeats, (E - b) / FadeOutBeats, 1)`, where a fade of 0 beats counts as 1. A channel shows `from + (value - from) * w`, and `from` is what is below. A head's colours fade as flags, others in linear RGB.
+- **fade**: `w = min(way((b - S) / FadeInBeats), way((E - b) / FadeOutBeats), 1)`, where a fade of 0 beats counts as 1. A channel shows `from + (value - from) * w`, and `from` is what is below. A head's colours fade as flags, others in linear RGB.
+- **fade-ramp**: Without `FadeRampBeats`, `way(x) = x`. With it, a fade of `F` beats gathers pace over `r = min(FadeRampBeats / F, 1/2)` and loses it so at its end. Below `r`, `way(x) = r/(1-r) * k^3 * (1-k/2)` with `k = x/r`. Above `1-r`, `way(x) = 1-way(1-x)`. Between them, `way(x) = (x-r/2)/(1-r)`.
 - **fade-from-clip-before**: If the Clip before ends on `S` (**one-beat**) and has no fade out, it plays on past its end, on its own clock, until the fade in is over. Until then `from` is that Clip over what is below. A channel that only it sets goes to what is below. Only such a Clip is "the Clip before" in the rules here.
 - **light**: The light of a head is `Dimmer` and `Shutter`, and it has none if one of them is 0. The light of another lamp is its channels under "Reaction", and it has none if all are 0. A Clip lights a lamp if it sets its light, for a head its `Dimmer`. It does not if it only sets `Values` that are 0 for this lamp.
 - **steps-in-a-fade**: These do not blend and are the Clip's from `S` to `E`: `ShutterMode`, `StrobeRate`, `Prism`, all wheels and speeds, `Beams`, `Pattern`, and each field of a Strobe or a Pixel line but its light and colours. One that only the Clip before sets goes to what is below at `S`.
@@ -103,7 +104,7 @@ A reaction scales the light of a Clip by `r`: `Dimmer` for heads, `Level` for la
 ## Screens and effects
 
 - **picture-order**: On a panel, a later entry covers an earlier one, and a Clip covers what is below. `r` scales a picture over black.
-- **picture-crossing**: A picture comes in by its `Crossing`, whose progress is `(b - S) / FadeInBeats`, or 1 without a fade in, over `from`. It goes out as a fade, in linear light. On a panel that only the Clip before covers, that Clip's picture goes out as a fade over `FadeInBeats`.
+- **picture-crossing**: A picture comes in by its `Crossing`, whose progress is `way((b - S) / FadeInBeats)` (**fade-ramp**), or 1 without a fade in, over `from`. It goes out as a fade, in linear light. On a panel that only the Clip before covers, that Clip's picture goes out as a fade over `FadeInBeats`.
 - **effect-span**: The devices of an effect fire at `S` and stop at `E`. What they let out by then burns, flies and hangs on in its own time. The confetti cannons empty at `S`, however long the Clip lasts.
 - **effect-level**: The fireballs rise with the burst and die after `E`. A `FlameLevel` is the share of their full light they give in between; without one it is 1.
 - **jets-apart**: A jet that a Clip leaves out of its `JetMask` stays as the last Clip left it that had it.

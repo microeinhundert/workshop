@@ -13,6 +13,7 @@
 #include "PixelLines.h"
 #include "RigLights.h"
 #include "Score/Opening.h"
+#include "Score/OpeningHit.h"
 #include "Score/PlaybackSource.h"
 #include "ScreenAtlas.h"
 #include "Screens/OpeningPictures.h"

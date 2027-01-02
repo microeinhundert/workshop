@@ -85,7 +85,7 @@ const clipWrittenOut = (score: PlayedScore, clip: PlayedClip, group: Group): Pla
     FadeOutBeats,
     LengthBeats,
     StartBeat,
-    ...Struct.pick(clip, ['OffsetBeats', 'Reaction']),
+    ...Struct.pick(clip, ['FadeRampBeats', 'OffsetBeats', 'Reaction']),
   };
 };
 

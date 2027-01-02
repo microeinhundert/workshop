@@ -58,6 +58,10 @@ const FADES = {
   fadeOutBeats: FadeBeats.annotate({
     description: 'How long it takes to go out, beats, up to its end. The two fades are no longer than the Clip together.',
   }),
+  fadeRampBeats: FadeBeats.annotate({
+    description:
+      'How long each of its fades takes to reach its pace, and to come to rest again, beats: a soft start and a soft end, as a hoist has them. Half of a fade is the softest, and more is as half. Left out, a fade runs at one pace from its first beat to its last.',
+  }).pipe(Schema.optionalKey),
 };
 
 /**
@@ -75,6 +79,7 @@ const FADING_NAMES = {
   entries: 'Entries',
   fadeInBeats: 'FadeInBeats',
   fadeOutBeats: 'FadeOutBeats',
+  fadeRampBeats: 'FadeRampBeats',
 } as const satisfies { readonly [Key in 'entries' | keyof typeof FADES | keyof typeof PLACE]: string };
 
 /**
@@ -178,6 +183,7 @@ const LOOK_CLIP_NAMES = {
   crossing: 'Crossing',
   fadeInBeats: 'FadeInBeats',
   fadeOutBeats: 'FadeOutBeats',
+  fadeRampBeats: 'FadeRampBeats',
   look: 'Look',
   offsetBeats: 'OffsetBeats',
   reaction: 'Reaction',

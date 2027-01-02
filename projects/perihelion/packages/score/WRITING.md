@@ -44,7 +44,7 @@ A program does not bring back what a person removed. The Score keeps only the pl
 - **act-identity**: Two Acts that become one keep the ID of the first. If an Act is divided, the first half keeps the ID. The editor marks each Act whose border moved. So a program does not bring back a border that a person removed.
 - **acts-move-alone**: A border of an Act moves no Clip and no span, because the music does not move.
 - **kept-empty-to-the-end**: If the end of the last Act moves, a span that reached the old end reaches the new one. So a removed Lane stays removed. Any other span that would end after it is cut there.
-- **renumbered-beats**: To halve or double the tempo, or to move beat 0, changes what each number of beats means. It is one change to the music and to each Score over it. In a Score it changes Acts, phrases, drops, Clips, fades, offsets, spans, `RingBeats` and the `Beats` of phasers and cycles. An Act that is then no whole number of beats ends on the nearest one. What lies before beat 0 is cut off. Marks stay.
+- **renumbered-beats**: To halve or double the tempo, or to move beat 0, changes what each number of beats means. It is one change to the music and to each Score over it. In a Score it changes Acts, phrases, drops, Clips, fades with their ramps, offsets, spans, `RingBeats` and the `Beats` of phasers and cycles. An Act that is then no whole number of beats ends on the nearest one. What lies before beat 0 is cut off. Marks stay.
 
 ## Another copy of the same song
 

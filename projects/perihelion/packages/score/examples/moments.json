@@ -93,6 +93,12 @@
     { "Rules": ["light-left-behind", "mark"], "Beat": 23, "Group": "BackRow", "Index": 1, "Values": { "Dimmer": 0.25, "StaticGobo": 5, "Pan": -26, "Tilt": 30 } },
     { "Rules": ["light", "mark"], "Beat": 25, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 0, "StaticGobo": 0, "Pan": -28, "Tilt": 30 } },
     { "Rules": ["position", "look"], "Beat": 25, "Group": "Apron", "Index": 0, "Values": { "Dimmer": 1, "Pan": 0, "Tilt": 40 } },
+    { "Rules": ["fade", "fade-ramp"], "Beat": 1, "Group": "FlownFront", "Index": 0, "Values": { "Dimmer": 0.075 } },
+    { "Rules": ["fade", "fade-ramp"], "Beat": 2, "Group": "FlownFront", "Index": 0, "Values": { "Dimmer": 0.4 } },
+    { "Rules": ["fade", "fade-ramp"], "Beat": 3, "Group": "FlownFront", "Index": 0, "Values": { "Dimmer": 0.725 } },
+    { "Rules": ["fade", "fade-ramp"], "Beat": 12, "Group": "FlownFront", "Index": 0, "Values": { "Dimmer": 0.4 } },
+    { "Rules": ["fade", "fade-ramp"], "Beat": 13, "Group": "FlownFront", "Index": 0, "Values": { "Dimmer": 0.26666666666666666 } },
+    { "Rules": ["fade", "fade-ramp"], "Beat": 15, "Group": "FlownFront", "Index": 0, "Values": { "Dimmer": 0.025 } },
     { "Rules": ["look-reaction", "energy"], "Beat": 32.5, "Group": "Apron", "Index": 0, "Values": { "Dimmer": 0.544 } },
     { "Rules": ["look-reaction", "look-leaves-free"], "Beat": 32.5, "Group": "BackRow", "Index": 0, "Values": { "Dimmer": 0.34, "Zoom": 25 } }
   ]

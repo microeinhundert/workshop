@@ -2,48 +2,16 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { ConfettiPieces, CrossingBeats, GapColumn, JetMask, Level, SelectionCount } from '@microeinhundert/perihelion-remote-control';
 import { Arbitrary, Array, Number, Schema, Struct } from 'effect';
 
-import { ClipId } from '#src/shared/model/clip.ts';
 import { Lane } from '#src/shared/model/lane.ts';
 import { valuesNamed } from '#src/shared/model/named-values.ts';
 import { Reaction } from '#src/shared/model/reaction.ts';
-import { ClipBeats, FadeBeats, OffsetBeats, ShowBeat } from '#src/shared/model/show-time.ts';
+import { ClipBeats, OffsetBeats, ShowBeat } from '#src/shared/model/show-time.ts';
 import { STAGE_PARTS } from '#src/shared/model/stage-parts.ts';
 import { LookName, PositionName } from '#src/shared/model/stored-names.ts';
 import { anyEntry } from '#tests/helpers/any-entries.ts';
 import { anyOf, fewOf } from '#tests/helpers/any-of.ts';
+import { fadesOf, placeOf, Shares, SLOT_BEATS } from '#tests/helpers/laid-clips.ts';
 import { naming } from '#tests/helpers/named-entries.ts';
-
-/**
- * The beats a Clip has to itself in its Lane.
- */
-const SLOT_BEATS = 128;
-
-/**
- * What a Clip is laid out by: its length and its fades, as shares of the most each may be.
- */
-const Shares = Schema.Struct({
-  fadeIn: Level,
-  fadeOut: Level,
-  isChangedByHand: Schema.Boolean,
-  length: Level,
-});
-
-/**
- * What a Clip is laid out by.
- */
-type Shares = typeof Shares.Type;
-
-/**
- * Where the Clip of a slot lies in its Lane.
- */
-const placeOf = (lane: string, slot: number, { isChangedByHand, length }: Shares) => {
-  return {
-    id: ClipId.make(`${lane}-${slot}`),
-    isChangedByHand,
-    lengthBeats: ClipBeats.make(Number.max(1, SLOT_BEATS * length)),
-    startBeat: ShowBeat.make(slot * SLOT_BEATS),
-  };
-};
 
 /**
  * Clips that fade and hold one entry, each entry changed to what the Clip's Lane plays.
@@ -63,8 +31,7 @@ const fadingClips = <Entry extends Schema.Json>(lane: string, entry: Schema.Code
       return {
         ...place,
         entries: [drawn],
-        fadeInBeats: FadeBeats.make((place.lengthBeats / 2) * shares.fadeIn),
-        fadeOutBeats: FadeBeats.make((place.lengthBeats / 2) * shares.fadeOut),
+        ...fadesOf(place.lengthBeats, shares),
       };
     });
   });
@@ -266,8 +233,8 @@ const looksLane = Arbitrary.map(
         return {
           ...place,
           ...said,
+          ...fadesOf(place.lengthBeats, shares),
           fadeInBeats: crossingBeatsOf(said.crossing ?? 'cross', Number.min(64, (place.lengthBeats / 2) * shares.fadeIn)),
-          fadeOutBeats: FadeBeats.make((place.lengthBeats / 2) * shares.fadeOut),
           look: LookName.make('Low'),
         };
       }),
