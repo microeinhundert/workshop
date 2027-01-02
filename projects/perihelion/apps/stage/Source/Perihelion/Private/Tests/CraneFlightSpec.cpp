@@ -243,6 +243,36 @@ void FCraneFlightSpec::Define()
 		}
 	});
 
+	It(TEXT("goes on from any moment of a loaded Score into round after round of the built-in one"), [this]() {
+		const FPlayback Played(PartOf(Steady()));
+		// A broadcast's picture, whose frames fall on other moments of every round.
+		constexpr double Broadcast = 1.001 / 60.0;
+
+		for (int32 Gone = 60; Gone < 90; Gone += 3)
+		{
+			FPlayback Playback(Score::BuiltIn());
+			FShowMoment Here{.Seconds = static_cast<double>(Gone)};
+			Playback.GoOnFrom(Played, Gone, Here);
+			FVector Camera = Played.CraneAt(Here).Position;
+			double Fastest = 0.0;
+			double FastestAt = 0.0;
+
+			for (int32 Index = 1; Index <= 60 * 240; ++Index)
+			{
+				const FShowMoment Next = Playback.MomentAt(Here, Here.Seconds + Broadcast);
+				Playback.Follow(Here, Next);
+				const FVector Position = Playback.CraneAt(Next).Position;
+				const double Speed = FVector::Dist(Camera, Position) / Broadcast;
+				FastestAt = Speed > Fastest ? Gone + Index * Broadcast : FastestAt;
+				Fastest = FMath::Max(Fastest, Speed);
+				Camera = Position;
+				Here = Next;
+			}
+
+			TestTrue(FString::Printf(TEXT("Gone at %d s: %.2f m/s at most, at %.2f s"), Gone, Fastest, FastestAt), Fastest <= 2.2);
+		}
+	});
+
 	It(TEXT("keeps clear of the front of house on every way it takes"), [this]() {
 		const FBox Footprint = FrontOfHouse::Footprint();
 

@@ -227,9 +227,10 @@ namespace Perihelion
 			double StartSeconds = 0.0;
 
 			/**
-			 * The moment it holds from, seconds of the part.
+			 * How far the flight's own seconds are ahead of the part's: in the dark an
+			 * ended part's flight goes on over another part, which counts from elsewhere.
 			 */
-			double FromSeconds = 0.0;
+			double CraneAheadSeconds = 0.0;
 		};
 
 		/**
@@ -246,6 +247,11 @@ namespace Perihelion
 		 * The course that holds.
 		 */
 		const FCourse& Course() const;
+
+		/**
+		 * The moment of the flight that a second of the whole show falls on.
+		 */
+		double InFlight(double AtShowSeconds) const;
 
 		/**
 		 * The moment the crane is to be home by: the end of the light or of the sound, whichever is first.

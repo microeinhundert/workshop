@@ -442,6 +442,22 @@ void FDeskPartsSpec::Define()
 		TestTrue(TEXT("And so does the crane"), Desk->Crane().Position.Equals(FCraneFlight::OverBuiltIn(30.0).Position, 1e-6));
 	});
 
+	It(TEXT("has the crane end its way where the Score of the track before comes in anew in a pause, with its sound elsewhere"), [this]() {
+		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 60.0});
+		Desk->FollowWith(FFollowing{.PauseSeconds = 4.0, .Part = Firing(true)});
+		Desk->SetTransport({.Seconds = 36.0, .bIsPlaying = true});
+		// The arm is in the middle of its way there, and this part ends before it lands.
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 38.0});
+		Run(*Desk, 3.0);
+		TestTrue(TEXT("It is the pause"), Desk->Now().IsPause());
+		const FShowFrame Before = Desk->Frame();
+		const FVector Camera = Desk->Crane().Position;
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 40.0});
+		TestGoesOn(TEXT("Changed in the pause"), *Desk, 12.0, Before, Camera);
+		TestEqual(TEXT("It went over"), Desk->Turns(), 1U);
+	});
+
 	It(TEXT("keeps what the part before left in the air where the Score changes at the moment that plays"), [this]() {
 		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
 		Desk->PlayScore(Firing(false));

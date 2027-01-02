@@ -180,21 +180,23 @@ namespace Perihelion
 
 	void FPlayback::GoOnFrom(const FPlayback& Before, const double AtShowSeconds, const FShowMoment& Stands)
 	{
-		const FCourse& Old = Before.Course();
+		const TSharedRef<const FCraneFlight>& Old = Before.Course().Crane;
+		const double Flown = Before.InFlight(AtShowSeconds);
 		const double Seconds = SinceFirstBeat(Stands);
-		TSharedRef<const FCraneFlight> Crane = Own.Crane;
+		FCourse Next{.Crane = Own.Crane, .StartSeconds = AtShowSeconds - Seconds};
 
 		if (Stands.IsDark())
 		{
 			// Nothing is flown in the dark but what the part that ended left.
-			Crane = Old.Crane;
+			Next.Crane = Old;
+			Next.CraneAheadSeconds = Flown - Seconds;
 		}
 		else if (!Stands.IsOpening())
 		{
-			Crane = MakeShared<FCraneFlight>(*ScoreSource, Seconds, FliesUntil(), *Old.Crane, AtShowSeconds - Old.StartSeconds);
+			Next.Crane = MakeShared<FCraneFlight>(*ScoreSource, Seconds, FliesUntil(), *Old, Flown);
 		}
 
-		GoingOn = FCourse{.Crane = Crane, .StartSeconds = AtShowSeconds - Seconds, .FromSeconds = Stands.Seconds};
+		GoingOn = MoveTemp(Next);
 	}
 
 	void FPlayback::StartAnew()
@@ -213,7 +215,7 @@ namespace Perihelion
 		{
 			StartAnew();
 		}
-		else if (To.Seconds < GoingOn->FromSeconds)
+		else if (!From.IsOpening() && To.Seconds < From.Seconds)
 		{
 			const FPlayback Before = *this;
 			const double Show = ShowSeconds(To) + Length;
@@ -224,12 +226,17 @@ namespace Perihelion
 
 	bool FPlayback::IsCraneHomeAt(const double AtShowSeconds) const
 	{
-		return Course().Crane->IsHomeAt(AtShowSeconds - Course().StartSeconds);
+		return Course().Crane->IsHomeAt(InFlight(AtShowSeconds));
 	}
 
 	const FPlayback::FCourse& FPlayback::Course() const
 	{
 		return GoingOn ? *GoingOn : Own;
+	}
+
+	double FPlayback::InFlight(const double AtShowSeconds) const
+	{
+		return AtShowSeconds - Course().StartSeconds + Course().CraneAheadSeconds;
 	}
 
 	double FPlayback::FliesUntil() const
@@ -239,7 +246,7 @@ namespace Perihelion
 
 	FCranePose FPlayback::CraneAt(const FShowMoment& Moment) const
 	{
-		return Course().Crane->At(SinceFirstBeat(Moment), ShowSeconds(Moment));
+		return Course().Crane->At(SinceFirstBeat(Moment) + Course().CraneAheadSeconds, ShowSeconds(Moment));
 	}
 
 	double FPlayback::NextActStart(const double Seconds) const
