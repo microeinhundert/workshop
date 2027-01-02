@@ -16,6 +16,7 @@
 #include "Svg/SvgCost.h"
 #include "Svg/SvgLimits.h"
 #include "Svg/SvgReader.h"
+#include "Tests/Yardstick.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -274,17 +275,17 @@ namespace
 	}
 
 	/**
-	 * What a picture takes a desk, milliseconds.
+	 * What a picture takes a desk.
 	 */
 	struct FTimes
 	{
 		/**
-		 * One step of the show, by the shorter of two rounds: another program's work makes one longer, never shorter.
+		 * One step of the show.
 		 */
-		double Step = 0.0;
+		Perihelion::Yardstick::FCost Step;
 
 		/**
-		 * The look ahead at its flashes, beside the game.
+		 * The look ahead at its flashes, beside the game, milliseconds.
 		 */
 		double LookAhead = 0.0;
 	};
@@ -303,11 +304,6 @@ namespace
 
 		return Layer;
 	}
-
-	/**
-	 * How long a step of the desk may take, milliseconds (ADR 0042).
-	 */
-	constexpr double MostStep = 3.0;
 
 	/**
 	 * What the drawing named Logo takes a desk while a layer shows it on every panel, in
@@ -332,41 +328,29 @@ namespace
 		}
 
 		/**
-		 * How long some steps of the show take, seconds.
+		 * Takes the show a step on.
 		 */
-		const auto SecondsOf = [&Desk](const int32 Steps) {
-			const double Start = FPlatformTime::Seconds();
-
-			for (int32 Step = 0; Step < Steps; ++Step)
-			{
-				Desk.Advance(1.0 / 60.0);
-				Desk.Frame();
-			}
-
-			return FPlatformTime::Seconds() - Start;
+		const auto GoOn = [&Desk]() {
+			Desk.Advance(1.0 / 60.0);
+			Desk.Frame();
 		};
-		constexpr int32 Steps = 60;
 		const double Asked = FPlatformTime::Seconds();
 		Desk.SetScreens({{Use}});
 		Desk.AwaitForecast();
 		FTimes Times{.LookAhead = (FPlatformTime::Seconds() - Asked) * 1000.0};
 
 		// It comes in with a beat.
-		SecondsOf(Steps);
+		for (int32 Step = 0; Step < 60; ++Step)
+		{
+			GoOn();
+		}
 
 		if (Desk.Targets().ScreenUses.Num() != 1)
 		{
 			return {};
 		}
 
-		// A machine that is busy with other parts of the tests can only make a step look dearer for a while.
-		constexpr int32 Tries = 10;
-		Times.Step = MAX_dbl;
-
-		for (int32 Try = 0; Try < Tries && Times.Step >= MostStep; ++Try)
-		{
-			Times.Step = FMath::Min(Times.Step, SecondsOf(Steps) * 1000.0 / Steps);
-		}
+		Times.Step = Yardstick::Of(GoOn);
 
 		return Times;
 	}
@@ -1240,8 +1224,8 @@ void FDeskSpec::DefineScreens()
 
 					if (TestTrue(Way + TEXT(" is shown"), Times.IsSet()))
 					{
-						AddInfo(FString::Printf(TEXT("%s: %.3f ms a step, %.0f ms to look ahead"), *Way, Times->Step, Times->LookAhead));
-						TestTrue(FString::Printf(TEXT("%s: %.3f ms a step"), *Way, Times->Step), Times->Step < MostStep);
+						AddInfo(FString::Printf(TEXT("%s: %.2f yardsticks a step, %.3f ms, and %.0f ms to look ahead"), *Way, Times->Step.Yardsticks, Times->Step.Milliseconds, Times->LookAhead));
+						TestTrue(FString::Printf(TEXT("%s: %.2f yardsticks a step"), *Way, Times->Step.Yardsticks), Times->Step.Yardsticks < Yardstick::MostOfDeskStep);
 					}
 				}
 			}
@@ -1283,8 +1267,8 @@ void FDeskSpec::DefineScreens()
 
 			if (TestTrue(TEXT("It is shown"), Times.IsSet()))
 			{
-				AddInfo(FString::Printf(TEXT("Echoes of moving elements: %.3f ms a step, %.0f ms to look ahead"), Times->Step, Times->LookAhead));
-				TestTrue(FString::Printf(TEXT("%.3f ms a step"), Times->Step), Times->Step < MostStep);
+				AddInfo(FString::Printf(TEXT("Echoes of moving elements: %.2f yardsticks a step, %.3f ms, and %.0f ms to look ahead"), Times->Step.Yardsticks, Times->Step.Milliseconds, Times->LookAhead));
+				TestTrue(FString::Printf(TEXT("%.2f yardsticks a step"), Times->Step.Yardsticks), Times->Step.Yardsticks < Yardstick::MostOfDeskStep);
 			}
 		});
 
@@ -1698,6 +1682,7 @@ void FDeskSpec::DefineRigAndView()
 			FDesk Desk;
 			Desk.SetFixtures({{FixtureById(3, Dimmed(0.25))}});
 
+			// An hour in the longest steps a desk takes, which is why this takes a minute: no fewer are an hour.
 			for (int32 Step = 0; Step < 7200; ++Step)
 			{
 				Desk.Advance(0.5);

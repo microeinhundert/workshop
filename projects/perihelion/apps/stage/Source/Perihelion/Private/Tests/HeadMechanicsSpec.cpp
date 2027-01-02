@@ -2,7 +2,6 @@
 
 #include "FixturePersonality.h"
 #include "Fixtures/RigMechanics.h"
-#include "HAL/PlatformTime.h"
 #include "Mechanics.h"
 #include "RigLayout.h"
 #include "Score.h"
@@ -10,6 +9,7 @@
 #include "SmoothedMotion.h"
 #include "Stage/Desk.h"
 #include "Stage/ShowSteps.h"
+#include "Tests/Yardstick.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -611,19 +611,15 @@ void FHeadMechanicsSpec::Define()
 		Desk.SetTransport(TransportAt(0.0, true));
 		Play(Desk, 1.0, 1.0 / 60.0);
 
-		constexpr int32 Frames = 300;
-		const double Start = FPlatformTime::Seconds();
-
-		for (int32 Frame = 0; Frame < Frames; ++Frame)
-		{
+		const Yardstick::FCost Frame = Yardstick::Of([&Desk]() {
 			Desk.Advance(1.0 / 60.0);
 			const FShowFrame Shown = Desk.Frame();
 			check(Shown.Fixtures.Num() == FixtureCount);
-		}
-
-		const double Milliseconds = (FPlatformTime::Seconds() - Start) * 1000.0 / Frames;
-		AddInfo(FString::Printf(TEXT("A frame of the desk with %d heads: %.3f ms"), FixtureCount, Milliseconds));
-		TestTrue(FString::Printf(TEXT("%.3f ms a frame"), Milliseconds), Milliseconds < 2.0);
+		});
+		// Two thirds of the most a step may take, which has the dearest pictures in it.
+		constexpr double Most = Yardstick::MostOfDeskStep * 2.0 / 3.0;
+		AddInfo(FString::Printf(TEXT("A frame of the desk with %d heads: %.2f yardsticks, %.3f ms"), FixtureCount, Frame.Yardsticks, Frame.Milliseconds));
+		TestTrue(FString::Printf(TEXT("%.2f yardsticks a frame"), Frame.Yardsticks), Frame.Yardsticks < Most);
 	});
 }
 
