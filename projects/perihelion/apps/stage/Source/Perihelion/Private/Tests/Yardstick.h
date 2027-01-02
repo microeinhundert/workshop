@@ -24,55 +24,68 @@ namespace Perihelion::Yardstick
 	};
 
 	/**
-	 * The most a step of the desk may take, in yardsticks: the 3 ms of ADR 0042 on the quiet M2 Max of the stage's Mac,
-	 * where a step of 1.75 ms reads 1.25. An x86 processor is quicker at the yardstick's sines, by the fifth that
-	 * `ScreenGeneratorCostSpec.cpp` found, so the same step counts for more of them there.
+	 * The most a step of the desk may take, in yardsticks: the 3 ms of ADR 0042, which read 1.9 on the quiet M2 Max of the
+	 * stage's Mac. An x86 processor is quicker at the yardstick's sines, by the fifth that `ScreenGeneratorCostSpec.cpp`
+	 * found, so the same step counts for more of them there. That bound is worked out and not measured.
 	 */
-	constexpr double MostOfDeskStep = PLATFORM_CPU_ARM_FAMILY ? 2.1 : 2.5;
+	constexpr double MostOfDeskStep = PLATFORM_CPU_ARM_FAMILY ? 1.9 : 2.3;
 
 	/**
-	 * What one round of some work costs that the worker threads share, as they do a step of the desk.
+	 * What one round of some work costs, work like a step of the desk: a part of it on one thread, and a part that the
+	 * worker threads share.
 	 *
 	 * Another program takes processors from such work, and no number of tries gives them back. So each round is timed
-	 * after one of the yardstick, plain arithmetic in as many tasks as a step has for its places on the panels, which
-	 * waits for the same processors. Half of the rounds have a lower ratio than the one given: neither a round
-	 * that was interrupted nor a yardstick that was decides it.
-	 *
-	 * What of the work one thread does alone loses less to other programs than the yardstick, so a busy machine
-	 * makes it look cheaper: there, dearer work may pass, and a quiet machine tells. No busy machine makes it fail.
+	 * after one of the yardstick, plain arithmetic with the same two parts, which waits for the same processors. The
+	 * rounds of a stretch count together, so a round that is dear now and then counts as it does in a show. Half of the
+	 * stretches have a lower ratio than the one given, so a few that were interrupted do not decide it.
 	 */
-	inline FCost Of(const TFunctionRef<void()> Work)
+	inline FCost Of(const TFunctionRef<void()>& Work)
 	{
-		constexpr int32 Rounds = 200;
+		constexpr int32 Stretches = 11;
+		constexpr int32 Rounds = 20;
 		constexpr int32 Places = 840;
 		constexpr int32 PlacesATask = 32;
-		constexpr int32 StepsAPlace = 500;
+		constexpr int32 SharedSteps = 250;
+		constexpr int32 StepsAlone = 30000;
 		TArray<double> Ratios;
 		TArray<double> Times;
 		TArray<double> Sums;
 		Sums.SetNumZeroed(Places);
 
-		for (int32 Round = 0; Round < Rounds; ++Round)
+		// A sum goes on from its last, or the compiler would leave the work out.
+		const auto Reckon = [&Sums](const int32 Place, const int32 Steps) {
+			for (int32 Step = 0; Step < Steps; ++Step)
+			{
+				Sums[Place] = FMath::Sin(Sums[Place] + Step) + FMath::Exp(-FMath::Abs(Sums[Place]));
+			}
+		};
+
+		for (int32 Stretch = 0; Stretch < Stretches; ++Stretch)
 		{
-			const double Start = FPlatformTime::Seconds();
-			ParallelFor(TEXT("Yardstick"), Places, PlacesATask, [&Sums](const int32 Place) {
-				// Each goes on from its last, or the compiler would leave the work out.
-				for (int32 Step = 0; Step < StepsAPlace; ++Step)
-				{
-					Sums[Place] = FMath::Sin(Sums[Place] + Step) + FMath::Exp(-FMath::Abs(Sums[Place]));
-				}
-			});
-			const double Between = FPlatformTime::Seconds();
-			Work();
-			const double End = FPlatformTime::Seconds();
-			Ratios.Add((End - Between) / (Between - Start));
-			Times.Add((End - Between) * 1000.0);
+			double OfYardstick = 0.0;
+			double OfWork = 0.0;
+
+			for (int32 Round = 0; Round < Rounds; ++Round)
+			{
+				const double Start = FPlatformTime::Seconds();
+				Reckon(0, StepsAlone);
+				ParallelFor(TEXT("Yardstick"), Places, PlacesATask, [&Reckon](const int32 Place) {
+					Reckon(Place, SharedSteps);
+				});
+				const double Between = FPlatformTime::Seconds();
+				Work();
+				OfYardstick += Between - Start;
+				OfWork += FPlatformTime::Seconds() - Between;
+			}
+
+			Ratios.Add(OfWork / OfYardstick);
+			Times.Add(OfWork * 1000.0 / Rounds);
 		}
 
 		Ratios.Sort();
 		Times.Sort();
 
-		return {.Yardsticks = Ratios[Rounds / 2], .Milliseconds = Times[Rounds / 2]};
+		return {.Yardsticks = Ratios[Stretches / 2], .Milliseconds = Times[Stretches / 2]};
 	}
 }
 
