@@ -1,12 +1,25 @@
 #include "HallSound/PictureDelay.h"
 
 #include "HAL/PlatformTime.h"
+#include "Logging/StructuredLog.h"
 #include "Misc/CoreDelegates.h"
 #include "RHICommandList.h"
 #include "RenderingThread.h"
 
+#include "Score/Opening.h"
+#include "Stage/ShowMoment.h"
+
 namespace Perihelion
 {
+	namespace
+	{
+		/**
+		 * Each picture, for `stage sync pictures`: a line for the
+		 * moment it shows and one for when it is done, once verbose.
+		 */
+		DEFINE_LOG_CATEGORY_STATIC(LogPerihelionPictures, Log, All);
+	}
+
 	TSharedRef<FPictureDelay> FPictureDelay::Measure()
 	{
 		const TSharedRef<FPictureDelay> Delay = MakeShared<FPictureDelay>();
@@ -21,55 +34,84 @@ namespace Perihelion
 		return Delay;
 	}
 
+	bool FPictureDelay::IsLogged()
+	{
+		return UE_LOG_ACTIVE(LogPerihelionPictures, Verbose);
+	}
+
 	void FPictureDelay::Settle()
 	{
 		const double Now = FPlatformTime::Seconds();
-
-		if (LastSettledAt)
-		{
-			Stands = Expect(Stands, Now - *LastSettledAt, StoodBefore++);
-		}
-
 		LastSettledAt = Now;
 
-		ENQUEUE_RENDER_COMMAND(PerihelionSettlePicture)([This = AsShared(), Now](FRHICommandListImmediate& /*Commands*/) {
-			This->SettledAt = Now;
+		LastDone.SwapReadBuffers();
+		const FDone Done = LastDone.Read();
+		Expected = Done.Pace > 0.0 ? Expect(Done.At, Done.Pace, GFrameCounter - Done.Frame, Now) : 0.0;
+
+		ENQUEUE_RENDER_COMMAND(PerihelionSettlePicture)([This = AsShared(), Frame = GFrameCounter](FRHICommandListImmediate& /*Commands*/) {
+			This->Rendered = FPicture{.Frame = Frame};
 		});
+	}
+
+	void FPictureDelay::LogShown(const FShowMoment& Shown, const TOptional<double> Heard) const
+	{
+		if (!Heard || !LastSettledAt)
+		{
+			return;
+		}
+
+		// Both from the show's first beat on, so the opening's moments are negative.
+		const double Light = Shown.OpeningSeconds ? *Shown.OpeningSeconds - Opening::LengthSeconds : Shown.SinceStart();
+		const double Sound = *Heard - Opening::LengthSeconds;
+		UE_LOGFMT(LogPerihelionPictures, Verbose, "Picture {Frame} shows {Light} s and hears {Sound} s at {Settled} s.", GFrameCounter, Light, Sound, *LastSettledAt);
 	}
 
 	double FPictureDelay::Seconds() const
 	{
-		const double Takes = Taken.load(std::memory_order_relaxed);
-
-		return Takes > 0.0 ? Takes + Stands / 2.0 : 0.0;
+		return Expected;
 	}
 
-	double FPictureDelay::Expect(const double Expected, const double Measured, const int32 Before)
+	double FPictureDelay::Expect(const double LastDoneAt, const double Pace, const uint64 OnTheWay, const double Now)
 	{
-		return FMath::Lerp(Expected, FMath::Clamp(Measured, 0.0, LongestSeconds), FMath::Max(Share, 1.0 / (Before + 1.0)));
+		const double Takes = LastDoneAt + static_cast<double>(FMath::Min(OnTheWay, MostOnTheWay)) * Pace - Now;
+
+		// The pace is what the slowest step of a picture takes, so none is done sooner, were those before it overdue.
+		return FMath::Max(Takes, Pace) + Pace / 2.0;
 	}
 
 	void FPictureDelay::EndFrame()
 	{
 		TakeDone();
 
-		if (!SettledAt)
+		if (!Rendered)
 		{
 			return;
 		}
 
-		const FGPUFenceRHIRef Done = RHICreateGPUFence(TEXT("PerihelionPicture"));
-		FRHICommandListExecutor::GetImmediateCommandList().WriteGPUFence(Done);
-		Pictures.Add({.Done = Done, .SettledAt = *SettledAt});
-		SettledAt.Reset();
+		Rendered->Done = RHICreateGPUFence(TEXT("PerihelionPicture"));
+		FRHICommandListExecutor::GetImmediateCommandList().WriteGPUFence(Rendered->Done);
+		Pictures.Add(*Rendered);
+		Rendered.Reset();
 	}
 
 	void FPictureDelay::TakeDone()
 	{
-		while (!Pictures.IsEmpty() && Pictures[0].Done->Poll())
+		const double Now = FPlatformTime::Seconds();
+		int32 Count = 0;
+
+		while (Count < Pictures.Num() && Pictures[Count].Done->Poll())
 		{
-			Taken.store(Expect(Taken.load(std::memory_order_relaxed), FPlatformTime::Seconds() - Pictures[0].SettledAt, TakenBefore++), std::memory_order_relaxed);
-			Pictures.RemoveAt(0);
+			UE_LOGFMT(LogPerihelionPictures, Verbose, "Picture {Frame} is done at {Done} s.", Pictures[Count].Frame, Now);
+			++Count;
 		}
+
+		if (Count == 0)
+		{
+			return;
+		}
+
+		Pace.Take(Now, Count);
+		LastDone.WriteAndSwap({.Frame = Pictures[Count - 1].Frame, .At = Now, .Pace = Pace.Seconds()});
+		Pictures.RemoveAt(0, Count);
 	}
 }

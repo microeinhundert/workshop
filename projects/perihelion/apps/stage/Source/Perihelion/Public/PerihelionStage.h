@@ -56,6 +56,7 @@ namespace Perihelion
 	class FShowLoader;
 	class FSoundConductor;
 	class FStateSubscriptions;
+	class FUnheardOutput;
 	struct FLaunchSwitches;
 	struct FNextTrack;
 	struct FStoredPresets;
@@ -555,8 +556,13 @@ private:
 	TSharedPtr<Perihelion::FSoundConductor> Conductor;
 
 	/**
-	 * How long a picture takes until it is seen, by which the light goes ahead of
-	 * the sound; none where there is no sound, or none that is heard.
+	 * What keeps the sound of a run that nobody hears in the machine's time; none in any other.
+	 */
+	TSharedPtr<Perihelion::FUnheardOutput> Unheard;
+
+	/**
+	 * How long a picture takes until it is seen, by which the light goes ahead of the sound;
+	 * none where there is no sound, or one that does not run in the machine's time.
 	 */
 	TSharedPtr<Perihelion::FPictureDelay> PictureDelay;
 
