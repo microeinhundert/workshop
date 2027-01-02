@@ -82,16 +82,15 @@ namespace Perihelion
 	{
 		constexpr double Span = 1.0 / ShowSteps::ASecond;
 		const double Seconds = ShowSteps::MomentOf(Step);
-		const double SecondsBefore = ShowSteps::MomentOf(Step - 1);
 		const double Beat = Played.BeatAt(Seconds);
-		const TOptional<double> Before = Step > 0 ? Played.BeatAt(SecondsBefore) : TOptional<double>();
+		const TOptional<double> Before = Step > 0 ? Played.BeatAt(ShowSteps::MomentOf(Step - 1)) : TOptional<double>();
 
 		switch (Light.Kind)
 		{
 			case FRoomLight::EKind::Head:
 				// The Key light is the show's own.
-				return Score::LightsThePerformer(RigLayout::Fixtures()[Light.Index]) ? TArray<FClipPlace>() : Heads.Brightening({Light.Index}, Before, Gave, Beat, [Seconds, SecondsBefore, Beat](const FFixtureState& Head, const int32 Id, const double At) {
-					return RigLights::Output(Head) * FixtureOptics::FlashIn(Head.ShutterMode, Head.StrobeRate, Id, At == Beat ? Seconds : SecondsBefore, Span).Light;
+				return Score::LightsThePerformer(RigLayout::Fixtures()[Light.Index]) ? TArray<FClipPlace>() : Heads.Brightening({Light.Index}, Before, Gave, Beat, [this, Seconds, Beat](const FFixtureState& Head, const int32 Id, const double At) {
+					return RigLights::Output(Head) * FixtureOptics::FlashIn(Head.ShutterMode, Head.StrobeRate, Id, At == Beat ? Seconds : Played.SecondsAt(At), Span).Light;
 				});
 			case FRoomLight::EKind::Strobe:
 				return Strobes.Brightening({Light.Index}, Before, Gave, Beat, [this](FStrobeState Strobe, const int32 Id, const double At) {

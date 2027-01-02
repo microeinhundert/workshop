@@ -161,12 +161,17 @@ namespace Perihelion
 		static void Join(TArray<FStretch>& Stretches);
 
 		/**
+		 * Without what leaves this much of a change, the change is as good as the same.
+		 */
+		static constexpr double Nearly = 0.9;
+
+		/**
 		 * How much of some units' brightening needs a Clip.
 		 */
 		struct FShare
 		{
 			/**
-			 * The Clip.
+			 * The Clip, by its places in this rig.
 			 */
 			FClipPlace Clip;
 
@@ -177,9 +182,113 @@ namespace Perihelion
 		};
 
 		/**
+		 * From one moment to another, as the light of some units is asked for.
+		 */
+		struct FStep
+		{
+			/**
+			 * The first; null for the dark before the Score.
+			 */
+			FMoment* Before;
+
+			/**
+			 * How much of the light that was asked for at the first was passed.
+			 */
+			double Passed;
+
+			/**
+			 * The second.
+			 */
+			FMoment& Now;
+
+			/**
+			 * The light of a unit.
+			 */
+			const FLight& Light;
+
+			/**
+			 * All moments.
+			 */
+			FMoments& Moments;
+		};
+
+		/**
+		 * How a unit's light changes in a step.
+		 */
+		struct FChange
+		{
+			/**
+			 * By how much it brightens, below 0 where it darkens.
+			 */
+			double Rise = 0.0;
+
+			/**
+			 * The Clips that make the change.
+			 */
+			TArray<FClipPlace> MadeBy;
+
+			/**
+			 * Those without which it would not brighten as much, though they give their light all along.
+			 */
+			TArray<FClipPlace> GivenBy;
+		};
+
+		/**
+		 * The Clips of a Lane on a unit in a step.
+		 */
+		struct FClipsOn
+		{
+			/**
+			 * The one that plays at its end.
+			 */
+			TOptional<FClipPlace> Now;
+
+			/**
+			 * The one before that, where it fades away yet, or the one that plays at the start of the step.
+			 */
+			TOptional<FClipPlace> Before;
+		};
+
+		/**
+		 * What is other than it is, to see what it does.
+		 */
+		struct FAltered
+		{
+			/**
+			 * The Lanes that are not there.
+			 */
+			TConstArrayView<int32> Spared;
+
+			/**
+			 * A Lane that stands still.
+			 */
+			int32 Held = INDEX_NONE;
+
+			/**
+			 * The moment it stands at.
+			 */
+			FMoment* Until = nullptr;
+
+			/**
+			 * A Lane whose Clip has faded in so far.
+			 */
+			int32 Fading = INDEX_NONE;
+
+			/**
+			 * How far, 0 to 1.
+			 */
+			TOptional<double> FadedIn;
+		};
+
+		/**
 		 * The share of a Clip among some, which it is added to where it has none.
 		 */
 		static FShare& ShareIn(TArray<FShare>& Shares, const FClipPlace& Clip);
+
+		/**
+		 * The Clips of the shares that count beside the largest.
+		 */
+		static TArray<FClipPlace> LargestOf(TConstArrayView<FShare> Shares);
 
 		/**
 		 * The shares of the Clips in what some units brighten by from one beat to another, or
@@ -188,20 +297,30 @@ namespace Perihelion
 		TArray<FShare> SharesOf(TConstArrayView<int32> Ids, TOptional<double> Before, double Passed, double Beat, const FLight& Light, FMoments& Moments) const;
 
 		/**
-		 * The Clip of a Lane that a unit shows at a moment: the one that plays, or
-		 * the one before it where that alone is on the unit and fades away yet.
+		 * By how much a unit would brighten in a step, below 0 where it would darken.
 		 */
-		TOptional<FClipPlace> ClipOn(int32 Id, int32 Lane, FMoment& Moment) const;
+		double RiseOf(int32 Id, const FStep& Step, const FAltered& Altered) const;
 
 		/**
-		 * What a unit shows at a moment as if some Lanes were not there. How the Clips fade is as it is with all.
+		 * What has a unit brighten or darken in a step by so much.
 		 */
-		FState Without(TConstArrayView<int32> Spared, int32 Id, FMoment& Moment, FMoments& Moments) const;
+		FChange ChangeOf(int32 Id, const FStep& Step, double Rise) const;
 
 		/**
-		 * What a unit shows at a moment as if one Lane had stood still since another.
+		 * Which Clip of a Lane it is that has a unit brighten, where the Lane does: the one that plays, unless the one
+		 * before it gives the light yet, or kept light away until now that the one that plays adds nothing to.
 		 */
-		FState Holding(int32 Held, FMoment& Until, int32 Id, FMoment& Moment, FMoments& Moments) const;
+		FClipPlace BrighteningOf(int32 Id, int32 Lane, const FClipsOn& Clips, const FStep& Step) const;
+
+		/**
+		 * The Clips of a Lane on a unit in a step.
+		 */
+		FClipsOn ClipsOn(int32 Id, int32 Lane, const FStep& Step) const;
+
+		/**
+		 * What a unit would show at a moment. What else the fades of its Clips hang on stays as it is (`EFact`).
+		 */
+		FState ShownWith(const FAltered& Altered, int32 Id, FMoment& Moment, FMoments& Moments) const;
 
 		/**
 		 * What a unit shows at a beat by the Lanes before one.
@@ -209,9 +328,10 @@ namespace Perihelion
 		FState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments) const;
 
 		/**
-		 * Lays what a Lane shows on a unit over what is below it.
+		 * Lays what a Lane shows on a unit over what is below it. A Clip that
+		 * fades in may be taken to have done so up to a share, 0 to 1.
 		 */
-		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State) const;
+		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State, TOptional<double> FadedIn = {}) const;
 
 		/**
 		 * A fact of a Clip of a Lane on a unit.

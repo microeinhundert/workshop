@@ -366,6 +366,18 @@ void FFlashReviewSpec::Define()
 			Whites.Add(ClipOf(*FString::Printf(TEXT("white-%d"), Half), 0.5 * Half, 0.5, 0.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"From":{"From":%f},"To":{"To":%f},"Parameters":{%s}}])"), From, From + 30.0, White)));
 		}
 
+		constexpr const TCHAR* Even = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":67},"Parameters":{"Level":{"Level":1}}}])");
+		constexpr const TCHAR* Run = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":67},"Parameters":{"Source":{"Source":"Runner"},"Spacing":{"Spacing":12},"Speed":{"Speed":25}}}])");
+		// The heads dark and turned by turns, without a gap.
+		TArray<FString> Turns;
+
+		for (int32 Quarter = 0; Quarter < ScoreBeats * 2; ++Quarter)
+		{
+			const bool bIsDark = Quarter % 2 == 0;
+			Turns.Add(ClipOf(*FString::Printf(TEXT("%s-%d"), bIsDark ? TEXT("dark") : TEXT("turned"), Quarter), 0.25 * Quarter, 0.25, 0.0, 0.0,
+				FString::Printf(TEXT(R"("Entries":[{%s"Parameters":{%s}}])"), AllOfThem, bIsDark ? TEXT(R"("Dimmer":{"Values":[0]})") : TEXT(R"("Pan":{"Values":[30]})"))));
+		}
+
 		// Half of every line at half its level, and at full on every half beat for as long as the strikes are.
 		TArray<FString> Rising;
 
@@ -412,6 +424,14 @@ void FFlashReviewSpec::Define()
 			{TEXT("A level that a strike covers as it rises"), {LaneOf(Lines, TEXT("rising"), Rising), Part(TEXT("struck"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 65.0, LineLevel)}, TEXT("back+struck")},
 			{TEXT("A strike beside light that runs along the line"), {LaneOf(Lines, TEXT("runner"), {ClipOf(TEXT("runner"), 0.0, ScoreBeats, 0.0, 0.0, Running)}), Part(TEXT("struck"), 67.0, 87.0, LineLevel)}, TEXT("struck")},
 			{TEXT("White that goes from one part of a blue line to another, beside a strike"), {LaneOf(Lines, TEXT("blue"), {BlueFront}), LaneOf(Lines, TEXT("white"), Whites), Part(TEXT("back"), 60.0, 87.0, LineLevel)}, TEXT("back+blue+white")},
+			{TEXT("A strike beside a level that another Lane runs along the line"),
+				{LaneOf(Lines, TEXT("even"), {ClipOf(TEXT("even"), 0.0, ScoreBeats, 0.0, 0.0, Even)}), LaneOf(Lines, TEXT("runner"), {ClipOf(TEXT("runner"), 0.0, ScoreBeats, 0.0, 0.0, Run)}), Part(TEXT("struck"), 67.0, 87.0, LineLevel)}, TEXT("struck")},
+			{TEXT("A dark Clip that ends where one that moves the heads starts"), {Long(Heads, TEXT("lit"), TEXT(R"("Dimmer":{"Values":[1]})")), LaneOf(Heads, TEXT("turns"), Turns)}, TEXT("dark+lit")},
+			{TEXT("Flashes that die away into a dark Clip"),
+				{LaneOf(Strobes, TEXT("dying"),
+					{ClipOf(TEXT("flashing"), 8.0, 1.0, 0.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1},%s}}])"), Flashing)),
+						ClipOf(TEXT("dark"), 9.0, 12.0, 10.0, 0.0, TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":0}}}])"))})},
+				TEXT("flashing")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},
