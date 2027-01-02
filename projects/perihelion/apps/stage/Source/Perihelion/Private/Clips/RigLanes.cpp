@@ -365,9 +365,7 @@ namespace Perihelion
 
 	template <typename PartType> double TRigLanes<PartType>::RiseOf(const int32 Id, const FStep& Step, const FAltered& Altered) const
 	{
-		const double Before = Step.Before ? Step.Light(ShownWith(Altered, Id, *Step.Before, Step.Moments), Id, Step.Before->At()) : 0.0;
-
-		return Step.Light(ShownWith(Altered, Id, Step.Now, Step.Moments), Id, Step.Now.At()) - Step.Passed * Before;
+		return LightOf({Id}, Altered, Step.Now, Step) - (Step.Before ? Step.Passed * LightOf({Id}, Altered, *Step.Before, Step) : 0.0);
 	}
 
 	template <typename PartType> auto TRigLanes<PartType>::ChangeOf(const int32 Id, const FStep& Step, const double Rise) const -> FChange
@@ -429,41 +427,10 @@ namespace Perihelion
 			return *Clips.Before;
 		}
 
-		/**
-		 * The moment some steps on.
-		 */
-		const auto MomentIn = [&Step](const int32 Steps) -> FMoment& {
-			return Step.Moments.At(Step.Now.At() + Steps * (Step.Now.At() - Step.Before->At()));
-		};
+		const double With = LightOf({Id}, {.Alone = Clips.Now}, Step.Now, Step);
 
-		/**
-		 * The light of the unit some steps on, with the Lane and without it.
-		 */
-		const auto LightIn = [this, &Step, &MomentIn, Id, Lane](const int32 Steps, const bool bIsThere) {
-			FMoment& Then = MomentIn(Steps);
-			const TArray<int32> Spared = bIsThere ? TArray<int32>() : TArray<int32>{Lane};
-
-			return Step.Light(ShownWith({.Spared = Spared}, Id, Then, Step.Moments), Id, Then.At());
-		};
-
-		const double With = LightIn(0, true);
-		const double Without = LightIn(0, false);
-
-		if (Nearly * With > Without)
-		{
-			return *Clips.Now;
-		}
-
-		// It brings no light, so the one before it kept some away, unless it is a flash itself and goes out again.
-		for (const int32 Steps : {2, 4, 8, 16})
-		{
-			if (MomentIn(Steps).PlayingIn(Lane) == Clips.Now->Clip && LightIn(Steps, true) * Without < Nearly * With * LightIn(Steps, false))
-			{
-				return *Clips.Now;
-			}
-		}
-
-		return *Clips.Before;
+		// Where the one that plays brings no light, the one before it kept some away, unless it is a flash itself.
+		return Nearly * With > LightOf({Id}, {.Spared = {Lane}}, Step.Now, Step) || GoesOut({Id}, *Clips.Now, Step) ? *Clips.Now : *Clips.Before;
 	}
 
 	template <typename PartType> FClipPlace TRigLanes<PartType>::LargerOf(const int32 Lane, const FClipsOn& Clips, const FStep& Step) const
@@ -474,38 +441,64 @@ namespace Perihelion
 		}
 
 		const FLane& Of = Lanes[Lane];
+		const TArray<int32> Both = TArray<int32>(Step.Ids).FilterByPredicate([&Of, &Clips](const int32 Id) {
+			return Of.Find(Clips.Before->Clip, Id) && Of.Find(Clips.Now->Clip, Id);
+		});
 
 		/**
-		 * What one of the two has the units give at a moment beyond their
-		 * light without the Lane: below 0 where it keeps light away.
+		 * How far the one that plays has faded in at a moment.
 		 */
-		const auto GivenBy = [this, &Of, &Clips, &Step, Lane](const FClipPlace& Clip, FMoment& Moment) {
-			const double FadedIn = Moment.PlayingIn(Lane) == Clips.Now->Clip ? Of.Times[Clips.Now->Clip].FadedIn(Moment.At()) : 0.0;
-			const double Share = Clip == *Clips.Now ? FadedIn : 1.0 - FadedIn;
-			double Given = 0.0;
-
-			if (Share <= 0.0)
-			{
-				return Given;
-			}
-
-			for (const int32 Id : Step.Ids)
-			{
-				if (Of.Find(Clips.Before->Clip, Id) && Of.Find(Clips.Now->Clip, Id))
-				{
-					const double Alone = Step.Light(ShownWith({.Alone = Clip}, Id, Moment, Step.Moments), Id, Moment.At());
-					Given += Share * (Alone - Step.Light(ShownWith({.Spared = {Lane}}, Id, Moment, Step.Moments), Id, Moment.At()));
-				}
-			}
-
-			return Given;
+		const auto FadedInAt = [&Of, &Clips, Lane](FMoment& Moment) {
+			return Moment.PlayingIn(Lane) == Clips.Now->Clip ? Of.Times[Clips.Now->Clip].FadedIn(Moment.At()) : 0.0;
 		};
 
-		const double ByBefore = GivenBy(*Clips.Before, Step.Now) - Step.Passed * GivenBy(*Clips.Before, *Step.Before);
-		const double ByNow = GivenBy(*Clips.Now, Step.Now) - Step.Passed * GivenBy(*Clips.Now, *Step.Before);
-		const bool bIsNow = ByBefore + ByNow >= 0.0 ? ByNow >= ByBefore : ByNow <= ByBefore;
+		// What each has the units give by its share, beyond their light without the Lane.
+		const double Without = LightOf(Both, {.Spared = {Lane}}, Step.Now, Step);
+		const double ShareThen = FadedInAt(*Step.Before);
+		const double ShareNow = FadedInAt(Step.Now);
+		const double ByBefore = (1.0 - ShareNow) * (LightOf(Both, {.Alone = Clips.Before}, Step.Now, Step) - Without) - (1.0 - ShareThen) * (Step.Passed * LightOf(Both, {.Alone = Clips.Before}, *Step.Before, Step) - Without);
+		double ByNow = ShareNow * (LightOf(Both, {.Alone = Clips.Now}, Step.Now, Step) - Without);
+
+		if (ShareThen > 0.0)
+		{
+			ByNow -= ShareThen * (Step.Passed * LightOf(Both, {.Alone = Clips.Now}, *Step.Before, Step) - Without);
+		}
+
+		const bool bBrightens = ByBefore + ByNow >= 0.0;
+		const bool bIsNow = bBrightens ? ByNow >= ByBefore || GoesOut(Both, *Clips.Now, Step) : ByNow <= ByBefore;
 
 		return Step.Larger.Add(Lane, bIsNow ? *Clips.Now : *Clips.Before);
+	}
+
+	template <typename PartType> double TRigLanes<PartType>::LightOf(const TConstArrayView<int32> Ids, const FAltered& Altered, FMoment& Moment, const FStep& Step) const
+	{
+		double Light = 0.0;
+
+		for (const int32 Id : Ids)
+		{
+			Light += Step.Light(ShownWith(Altered, Id, Moment, Step.Moments), Id, Moment.At());
+		}
+
+		return Light;
+	}
+
+	template <typename PartType> bool TRigLanes<PartType>::GoesOut(const TConstArrayView<int32> Ids, const FClipPlace& Clip, const FStep& Step) const
+	{
+		const double With = LightOf(Ids, {.Alone = Clip}, Step.Now, Step);
+		const double Without = LightOf(Ids, {.Spared = {Clip.Lane}}, Step.Now, Step);
+
+		for (const int32 Steps : {2, 4, 8, 16})
+		{
+			FMoment& Later = Step.Moments.At(Step.Now.At() + Steps * (Step.Now.At() - Step.Before->At()));
+
+			// It is held against the light without it, which may change in the meantime.
+			if (Later.PlayingIn(Clip.Lane) == Clip.Clip && LightOf(Ids, {.Alone = Clip}, Later, Step) * Without < Nearly * With * LightOf(Ids, {.Spared = {Clip.Lane}}, Later, Step))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	template <typename PartType> bool TRigLanes<PartType>::FadesIn(const int32 Lane, const int32 Clip, const FStep& Step) const

@@ -326,6 +326,16 @@ namespace Perihelion
 		FClipPlace LargerOf(int32 Lane, const FClipsOn& Clips, const FStep& Step) const;
 
 		/**
+		 * The light of some units at a moment of a step, or near it.
+		 */
+		double LightOf(TConstArrayView<int32> Ids, const FAltered& Altered, FMoment& Moment, const FStep& Step) const;
+
+		/**
+		 * Whether the light of some units goes out again by a Clip soon after a step, as in a flash.
+		 */
+		bool GoesOut(TConstArrayView<int32> Ids, const FClipPlace& Clip, const FStep& Step) const;
+
+		/**
 		 * Whether the Clip of a Lane that plays at the end of a step
 		 * fades in from the one before it, at either end of it.
 		 */

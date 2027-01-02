@@ -372,6 +372,7 @@ void FFlashReviewSpec::Define()
 		constexpr const TCHAR* ShortRunners = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":67},"Parameters":{"Level":{"Level":1},"Source":{"Source":"Runner"},"Length":{"Length":4},"Spacing":{"Spacing":12},"Speed":{"Speed":25}}}])");
 		constexpr const TCHAR* RunnersAll = TEXT(R"("Entries":[{"Parameters":{"Level":{"Level":1},"Source":{"Source":"Runner"},"Length":{"Length":4},"Spacing":{"Spacing":40},"Speed":{"Speed":25}}}])");
 		constexpr const TCHAR* EvenAll = TEXT(R"("Entries":[{"Parameters":{"Level":{"Level":1}}}])");
+		constexpr const TCHAR* HalfAll = TEXT(R"("Entries":[{"Parameters":{"Level":{"Level":0.5}}}])");
 		constexpr const TCHAR* DarkAll = TEXT(R"("Entries":[{"Parameters":{"Level":{"Level":0}}}])");
 		constexpr const TCHAR* LeftMore = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":33},"Parameters":{"Level":{"Level":1}}},{"From":{"From":33},"To":{"To":66},"Parameters":{"Level":{"Level":0.2}}}])");
 		constexpr const TCHAR* RightMore = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":33},"Parameters":{"Level":{"Level":0.2}}},{"From":{"From":33},"To":{"To":66},"Parameters":{"Level":{"Level":1}}}])");
@@ -389,7 +390,7 @@ void FFlashReviewSpec::Define()
 				Clips.Add(ClipOf(*FString::Printf(TEXT("%s-%d"), bIsFirst ? First : Second, Quarter), 0.25 * Quarter, 0.25, bIsFirst ? FirstFadeIn : FadeIn, 0.0, bIsFirst ? Firsts : Seconds));
 			}
 
-			return LaneOf(Kind, TEXT("turns"), Clips);
+			return LaneOf(Kind, *FString::Printf(TEXT("%s-lane"), First), Clips);
 		};
 
 		const FString TurnedHeads = FString::Printf(TEXT(R"("Entries":[{%s"Parameters":{"Pan":{"Values":[30]}}}])"), AllOfThem);
@@ -462,6 +463,7 @@ void FFlashReviewSpec::Define()
 			{TEXT("Runners that fade into an even line"), {ByTurns(Lines, TEXT("runner"), RunnersAll, TEXT("even"), EvenAll, 0.1)}, TEXT("even")},
 			{TEXT("A dark Clip that fades into a bright one over a wash"), {Long(Lines, TEXT("wash"), TEXT(R"("Level":{"Level":0.4})")), ByTurns(Lines, TEXT("dark"), DarkAll, TEXT("full"), EvenAll, 0.15)}, TEXT("full")},
 			{TEXT("A strike beside light that fades from one half to the other"), {ByTurns(Lines, TEXT("left"), LeftMore, TEXT("right"), RightMore, 0.25, 0.25), Part(TEXT("struck"), 67.0, 87.0, LineLevel)}, TEXT("struck")},
+			{TEXT("A bright Clip that fades in as the light below goes"), {ByTurns(Lines, TEXT("wash"), HalfAll, TEXT("gone"), DarkAll, 0.0), ByTurns(Lines, TEXT("blackout"), DarkAll, TEXT("drop"), EvenAll, 0.05)}, TEXT("drop")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},
