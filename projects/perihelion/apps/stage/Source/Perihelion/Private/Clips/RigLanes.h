@@ -187,6 +187,11 @@ namespace Perihelion
 		struct FStep
 		{
 			/**
+			 * The units, by their places in the rig.
+			 */
+			TConstArrayView<int32> Ids;
+
+			/**
 			 * The first; null for the dark before the Score.
 			 */
 			FMoment* Before;
@@ -210,6 +215,11 @@ namespace Perihelion
 			 * All moments.
 			 */
 			FMoments& Moments;
+
+			/**
+			 * What `LargerOf` found for each Lane that was asked for.
+			 */
+			mutable TMap<int32, TOptional<FClipPlace>> Larger;
 		};
 
 		/**
@@ -244,7 +254,7 @@ namespace Perihelion
 			TOptional<FClipPlace> Now;
 
 			/**
-			 * The one before that, where it fades away yet, or the one that plays at the start of the step.
+			 * The one before that, where it fades away in the step, or the one that plays at the start of the step.
 			 */
 			TOptional<FClipPlace> Before;
 		};
@@ -307,6 +317,19 @@ namespace Perihelion
 		 * and comes with the one that plays, unless that brings none and the one before only kept light away.
 		 */
 		FClipPlace ChangingOf(int32 Id, int32 Lane, const FClipsOn& Clips, const FStep& Step, bool bBrightens) const;
+
+		/**
+		 * Which of two Clips of a Lane that fade into each other has the larger part in how the light of all units
+		 * changes: one answer for all of them, so that light which only moves among them stays of one Clip. None
+		 * where they do not fade, or where neither changes any light.
+		 */
+		TOptional<FClipPlace> LargerOf(int32 Lane, const FClipsOn& Clips, const FStep& Step) const;
+
+		/**
+		 * Whether the Clip of a Lane that plays at the end of a step
+		 * fades in from the one before it, at either end of it.
+		 */
+		bool FadesIn(int32 Lane, int32 Clip, const FStep& Step) const;
 
 		/**
 		 * The Clips of a Lane on a unit in a step.

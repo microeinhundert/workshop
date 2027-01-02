@@ -297,7 +297,7 @@ namespace Perihelion
 
 	template <typename PartType> auto TRigLanes<PartType>::SharesOf(const TConstArrayView<int32> Ids, const TOptional<double> Before, const double Passed, const double Beat, const FLight& Light, FMoments& Moments) const -> TArray<FShare>
 	{
-		const FStep Step{.Before = Before ? &Moments.At(*Before) : nullptr, .Passed = Passed, .Now = Moments.At(Beat), .Light = Light, .Moments = Moments};
+		const FStep Step{.Ids = Ids, .Before = Before ? &Moments.At(*Before) : nullptr, .Passed = Passed, .Now = Moments.At(Beat), .Light = Light, .Moments = Moments};
 		TArray<FChange> Changes;
 
 		for (const int32 Id : Ids)
@@ -419,16 +419,9 @@ namespace Perihelion
 			return Clips.Now ? *Clips.Now : *Clips.Before;
 		}
 
-		const FStandingClip& Playing = Lanes[Lane].Times[Clips.Now->Clip];
-
-		if (Playing.bFadesFromBefore && Playing.IsFadingIn(Step.Now.At()))
+		if (const TOptional<FClipPlace> Larger = LargerOf(Lane, Clips, Step))
 		{
-			// Both are there, so it is the one by whose part of the light the unit changes more.
-			const double Share = Playing.FadedIn(Step.Now.At());
-			const double ByBefore = (1.0 - Share) * RiseOf(Id, Step, {.Alone = Clips.Before});
-			const double ByNow = Share * RiseOf(Id, Step, {.Alone = Clips.Now});
-
-			return (bBrightens ? ByNow >= ByBefore : ByNow <= ByBefore) ? *Clips.Now : *Clips.Before;
+			return *Larger;
 		}
 
 		if (!bBrightens)
@@ -473,6 +466,54 @@ namespace Perihelion
 		return *Clips.Before;
 	}
 
+	template <typename PartType> TOptional<FClipPlace> TRigLanes<PartType>::LargerOf(const int32 Lane, const FClipsOn& Clips, const FStep& Step) const
+	{
+		const FLane& Of = Lanes[Lane];
+
+		if (!FadesIn(Lane, Clips.Now->Clip, Step))
+		{
+			return {};
+		}
+
+		if (const TOptional<FClipPlace>* const Known = Step.Larger.Find(Lane))
+		{
+			return *Known;
+		}
+
+		double ByBefore = 0.0;
+		double ByNow = 0.0;
+
+		for (const int32 Id : Step.Ids)
+		{
+			if (Of.Find(Clips.Before->Clip, Id) && Of.Find(Clips.Now->Clip, Id))
+			{
+				ByBefore += FMath::Abs(RiseOf(Id, Step, {.Alone = Clips.Before}));
+				ByNow += FMath::Abs(RiseOf(Id, Step, {.Alone = Clips.Now}));
+			}
+		}
+
+		const FStandingClip& Playing = Of.Times[Clips.Now->Clip];
+		const double ShareBefore = Step.Before->PlayingIn(Lane) == Clips.Now->Clip ? Playing.FadedIn(Step.Before->At()) : 0.0;
+		const double Share = 0.5 * (ShareBefore + Playing.FadedIn(Step.Now.At()));
+		ByBefore *= 1.0 - Share;
+		ByNow *= Share;
+		TOptional<FClipPlace>& Larger = Step.Larger.Add(Lane);
+
+		if (ByBefore != ByNow)
+		{
+			Larger = ByNow > ByBefore ? Clips.Now : Clips.Before;
+		}
+
+		return Larger;
+	}
+
+	template <typename PartType> bool TRigLanes<PartType>::FadesIn(const int32 Lane, const int32 Clip, const FStep& Step) const
+	{
+		const FStandingClip& Playing = Lanes[Lane].Times[Clip];
+
+		return Playing.bFadesFromBefore && (Playing.IsFadingIn(Step.Now.At()) || (Step.Before && Step.Before->PlayingIn(Lane) == Clip && Playing.IsFadingIn(Step.Before->At())));
+	}
+
 	template <typename PartType> auto TRigLanes<PartType>::ClipsOn(const int32 Id, const int32 Lane, const FStep& Step) const -> FClipsOn
 	{
 		const FLane& Of = Lanes[Lane];
@@ -485,7 +526,7 @@ namespace Perihelion
 			Clips.Now = {.Lane = Lane, .Clip = Playing};
 		}
 
-		if (Playing != INDEX_NONE && Of.Times[Playing].bFadesFromBefore && Of.Times[Playing].IsFadingIn(Step.Now.At()) && Of.Find(Playing - 1, Id))
+		if (Playing != INDEX_NONE && FadesIn(Lane, Playing, Step) && Of.Find(Playing - 1, Id))
 		{
 			Clips.Before = {.Lane = Lane, .Clip = Playing - 1};
 		}
@@ -508,10 +549,12 @@ namespace Perihelion
 				continue;
 			}
 
-			// One that has not started yet leaves the Lane as it is.
-			if (Altered.Alone && Altered.Alone->Lane == Lane && Moment.At() >= Lanes[Lane].Times[Altered.Alone->Clip].Timing.StartBeat)
+			if (Altered.Alone && Altered.Alone->Lane == Lane)
 			{
-				Moment.LayClip(Lane, Altered.Alone->Clip, *Lanes[Lane].Find(Altered.Alone->Clip, Id), State);
+				const int32 Clip = Altered.Alone->Clip;
+				// Before it starts it is as it starts.
+				FMoment& Its = Moments.At(FMath::Max(Moment.At(), Lanes[Lane].Times[Clip].Timing.StartBeat));
+				Its.LayClip(Lane, Clip, *Lanes[Lane].Find(Clip, Id), State);
 				continue;
 			}
 
