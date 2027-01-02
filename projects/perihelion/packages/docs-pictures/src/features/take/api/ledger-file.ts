@@ -9,7 +9,7 @@ import { unreadable } from '#src/shared/model/picture-failures.ts';
 /**
  * What of the stage decides how it looks; the project file names the engine's version and its plugins.
  */
-const LOOKS = ['Config', 'Perihelion.uproject', 'Shaders', 'Source'];
+const LOOKS = ['Config', 'Perihelion.uproject', 'Scores', 'Shaders', 'Source'];
 
 /**
  * A line of a file that is none of the stage's sources: the input settings the

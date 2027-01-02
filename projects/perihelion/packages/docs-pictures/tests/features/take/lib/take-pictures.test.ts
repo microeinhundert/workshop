@@ -69,6 +69,7 @@ const project = Effect.gen(function* () {
     'pictures/red-rails.webp': 'old',
     'stage/Config/a.ini': 'a',
     'stage/Perihelion.uproject': '{}',
+    'stage/Scores/a.score.json': '{}',
     'stage/Shaders/a.ush': 'a',
     'stage/Source/a.cpp': 'a',
   });
@@ -259,6 +260,20 @@ layer(NodeServices.layer)('Taking the pictures of the docs', (it) => {
 
       assert.deepStrictEqual(afterInput, []);
       assert.deepStrictEqual(afterSetting, ['card', 'opening', 'red-rails', 'score', 'show', 'warning']);
+    }).pipe(provideBuilt(Digest.layerWebCrypto));
+  });
+
+  it.effect('makes every one due once the Score that the stage brings changes', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folders = yield* project;
+
+      yield* takeOn(folders, Option.none());
+      yield* fileSystem.writeFileString(`${folders.stage}/Scores/a.score.json`, '{"Version":1}');
+
+      const due = yield* dueNames(folders);
+
+      assert.deepStrictEqual(due, ['card', 'opening', 'red-rails', 'score', 'show', 'warning']);
     }).pipe(provideBuilt(Digest.layerWebCrypto));
   });
 
