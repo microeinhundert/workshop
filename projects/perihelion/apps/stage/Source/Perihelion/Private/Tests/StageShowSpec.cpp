@@ -780,12 +780,11 @@ void FStageShowSpec::Define()
 		}
 	}
 
-	It(TEXT("comes to the end of ninety minutes at eight times the speed, through a whole track and the first and last minute of five more"), [this]() {
+	It(TEXT("plays ninety minutes to their end at eight times the speed"), [this]() {
 		// The output's own, so that no track is brought to another rate.
 		constexpr int32 FileRate = FRenderedSound::SampleRate;
 		constexpr int32 Tracks = 6;
 		constexpr double Longest = 900.0;
-		constexpr double Minute = 60.0;
 		TArray<int16> Samples;
 		Samples.SetNumZeroed(static_cast<int32>(Longest) * FileRate);
 		TArray<uint8> File;
@@ -820,12 +819,6 @@ void FStageShowSpec::Define()
 				Stage->SetTransport({.bIsPlaying = true});
 			}
 
-			if (State.Show.TrackIndex.Get(0) > 0 && State.Seconds >= Minute && State.Seconds < Longest - Minute)
-			{
-				Stage->SetTransport({.Seconds = Longest - Minute, .bIsPlaying = true});
-				Last = Stage->GetState().ShowSeconds;
-			}
-
 			Stage->Tick(0.25f);
 			World += 0.25;
 			const double Now = Stage->GetState().ShowSeconds;
@@ -837,7 +830,7 @@ void FStageShowSpec::Define()
 		TestTrue(TEXT("It is over"), Stage->GetState().Phase == EPerihelionPhase::Over);
 		TestEqual(TEXT("Every track played"), Played.Num(), Tracks);
 		TestEqual(TEXT("It stands at its end, seconds"), Last, 5400.0, 1e-6);
-		TestEqual(TEXT("How long it took, seconds of the world"), World, 187.5, 0.5);
+		TestEqual(TEXT("How long it took, seconds of the world"), World, 675.0, 0.5);
 		TestTrue(FString::Printf(TEXT("It never leapt: %.3f s at most"), LargestStep), LargestStep < 2.1);
 	});
 }
