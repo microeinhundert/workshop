@@ -283,6 +283,75 @@ const FPlayed& PlainOpening()
 }
 
 /**
+ * An opening that was played into its greeting, held for a while and played on.
+ */
+struct FHeld
+{
+	/**
+	 * What was heard and seen.
+	 */
+	FPlayed Played;
+
+	/**
+	 * The frame of sound it was held at.
+	 */
+	int32 Hold = 0;
+
+	/**
+	 * The one it went on at.
+	 */
+	int32 On = 0;
+
+	/**
+	 * How long the opening had played through the hold, seconds.
+	 */
+	double Stood = 0.0;
+};
+
+/**
+ * Plays an opening into its greeting, announced or not, with so many requests
+ * having ended as it starts, holds it for a while and plays it on.
+ */
+FHeld HeldInGreeting(const FString& Announcement, const int32 Requests)
+{
+	using namespace Perihelion;
+
+	FHeld Held;
+	Open();
+	Start(Announcement);
+	Settle(Requests);
+	Run(FOpeningVoice::MomentOf(AnnouncementFetch::EPart::Greeting) + 0.5);
+	Held.Hold = Rendered->Rendered();
+	Stage->SetTransport({.bIsPlaying = false});
+	Run(1.5);
+	Held.Stood = Opening::LengthSeconds - Stage->GetState().OpeningSecondsLeft;
+	Held.On = Rendered->Rendered();
+	Stage->SetTransport({.bIsPlaying = true});
+	Run(3.0);
+	Held.Played = Close();
+
+	return Held;
+}
+
+/**
+ * The opening without an announcement that is held so, played once for all tests.
+ */
+TOptional<FPlayed> UnannouncedHeld;
+
+/**
+ * Gives it, and plays it where no test has yet.
+ */
+const FPlayed& PlainHeld()
+{
+	if (!UnannouncedHeld)
+	{
+		UnannouncedHeld = HeldInGreeting(FString(), 0).Played;
+	}
+
+	return *UnannouncedHeld;
+}
+
+/**
  * Checks that a tone starts with the light at a moment of the opening, within a frame of the picture, after silence,
  * and has its pitch. Gives the frame of sound it starts at.
  */
@@ -710,31 +779,10 @@ void FOpeningVoiceSpec::Define()
 		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 2.0));
 		Launcher->Serve(PathOf(Id, EPart::Welcome), {}, EHttpServerResponseCodes::NotFound);
 		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-
-		/**
-		 * Plays a show into its greeting, holds it for a while and plays it
-		 * on. Gives the frames of sound it was held at and went on at, too.
-		 */
-		const auto Held = [this](const FString& Announcement) {
-			Open();
-			Start(Announcement);
-			Settle(Announcement.IsEmpty() ? 0 : 2);
-			Run(FOpeningVoice::MomentOf(EPart::Greeting) + 0.5);
-			const int32 Hold = Rendered->Rendered();
-			Stage->SetTransport({.bIsPlaying = false});
-			Run(1.5);
-			const int32 On = Rendered->Rendered();
-			Stage->SetTransport({.bIsPlaying = true});
-			Run(3.0);
-
-			return MakeTuple(Close(), Hold, On);
-		};
-
-		const TTuple<FPlayed, int32, int32> Announced = Held(Id);
-		const FPlayed& Played = Announced.Get<0>();
-		const TArray<float> Voice = Played.Over(Held(FString()).Get<0>());
-		const int32 Hold = Announced.Get<1>();
-		const int32 On = Announced.Get<2>();
+		const FHeld Announced = HeldInGreeting(Id, 2);
+		const TArray<float> Voice = Announced.Played.Over(PlainHeld());
+		const int32 Hold = Announced.Hold;
+		const int32 On = Announced.On;
 		const double Spoken = SoundSamples::Decibels(Voice, Hold - Rate / 5, Hold - Rate / 50);
 		AddInfo(FString::Printf(TEXT("The greeting is heard at %.1f dB of full scale until it is held"), Spoken));
 
@@ -751,30 +799,9 @@ void FOpeningVoiceSpec::Define()
 		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 		const FPlayed Through = Whole(Id, 2);
 		const TArray<float> Unbroken = Through.Over(PlainOpening());
-		double HeldAt = 0.0;
-
-		/**
-		 * Plays a show into its greeting, holds it for a while and
-		 * plays it on. Gives the frame of sound it went on at, too.
-		 */
-		const auto Held = [this, &HeldAt](const FString& Announcement) {
-			Open();
-			Start(Announcement);
-			Settle(Announcement.IsEmpty() ? 0 : 4);
-			Run(FOpeningVoice::MomentOf(EPart::Greeting) + 0.5);
-			Stage->SetTransport({.bIsPlaying = false});
-			Run(1.5);
-			HeldAt = Opening::LengthSeconds - Stage->GetState().OpeningSecondsLeft;
-			const int32 On = Rendered->Rendered();
-			Stage->SetTransport({.bIsPlaying = true});
-			Run(3.0);
-
-			return MakeTuple(Close(), On);
-		};
-
-		const TTuple<FPlayed, int32> Announced = Held(Id);
-		const TArray<float> Voice = Announced.Key.Over(Held(FString()).Key);
-		const int32 On = Announced.Value;
+		const FHeld Announced = HeldInGreeting(Id, 4);
+		const TArray<float> Voice = Announced.Played.Over(PlainHeld());
+		const int32 On = Announced.On;
 		const TOptional<int32> First = SoundSamples::FirstLouder(Unbroken, 1e-4f);
 
 		if (!TestTrue(TEXT("The greeting is heard in the show that is not held"), First.IsSet()))
@@ -789,7 +816,7 @@ void FOpeningVoiceSpec::Define()
 		// The frame of the greeting that is heard as the stretch
 		// begins, and the one the light stood at through the hold.
 		const int32 Heard = Found - *First;
-		const int32 Stood = FMath::RoundToInt32((HeldAt - FOpeningVoice::MomentOf(EPart::Greeting)) * Rate);
+		const int32 Stood = FMath::RoundToInt32((Announced.Stood - FOpeningVoice::MomentOf(EPart::Greeting)) * Rate);
 		const int32 Off = Heard - Later - Stood;
 		AddInfo(FString::Printf(TEXT("The light stood %.4f s into the greeting; the run that goes on starts %d frames of sound after it was asked for"), static_cast<double>(Stood) / Rate, -Off));
 

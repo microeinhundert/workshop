@@ -185,9 +185,9 @@ namespace Perihelion::HallContacts
 		return Names;
 	}
 
-	TArray<int32> FHall::Near(const FVector& Place, const double Distance) const
+	FNearby FHall::Near(const FVector& Place, const double Distance) const
 	{
-		TArray<int32> Beside;
+		FNearby Beside;
 
 		for (int32 Index = 0; Index < Faces.Num(); ++Index)
 		{
@@ -216,14 +216,20 @@ namespace Perihelion::HallContacts
 			// Over the face itself every edge turns the same way round.
 			if (Apart <= Distance || FMath::Abs(Turns) == 3)
 			{
-				Beside.Add(Index);
+				if (Beside.Faces.Num() % FacesPerBox == 0)
+				{
+					Beside.Boxes.Add(Face.Bounds);
+				}
+
+				Beside.Faces.Add(Index);
+				Beside.Boxes.Last() += Face.Bounds;
 			}
 		}
 
 		return Beside;
 	}
 
-	FMeeting FHall::Deepest(const TConstArrayView<FPosedVolume> Posed, const TConstArrayView<int32> Among) const
+	FMeeting FHall::Deepest(const TConstArrayView<FPosedVolume> Posed, const FNearby& Among) const
 	{
 		FMeeting Deepest;
 
@@ -234,21 +240,31 @@ namespace Perihelion::HallContacts
 			const FVector End(Volume.End);
 			const FBox Bounds = FBox(FVector::Min(Start, End), FVector::Max(Start, End)).ExpandBy(FMath::Max(Volume.StartRadius, Volume.EndRadius));
 
-			for (const int32 Each : Among)
+			for (int32 Box = 0; Box < Among.Boxes.Num(); ++Box)
 			{
-				const FFace& Face = Faces[Each];
-
-				if (!Bounds.Intersect(Face.Bounds))
+				if (!Bounds.Intersect(Among.Boxes[Box]))
 				{
 					continue;
 				}
 
-				double Along = 0.0;
-				const double Apart = Nearest(Start, End, Face.Corners, Along);
+				const int32 First = Box * FacesPerBox;
 
-				if (const float Depth = static_cast<float>(FMath::Lerp(static_cast<double>(Volume.StartRadius), static_cast<double>(Volume.EndRadius), Along) - Apart); Depth > Deepest.Depth)
+				for (const int32 Each : MakeArrayView(Among.Faces).Slice(First, FMath::Min(FacesPerBox, Among.Faces.Num() - First)))
 				{
-					Deepest = {.Volume = Index, .Piece = Names[Face.Piece], .Depth = Depth, .Where = FMath::Lerp(Volume.Start, Volume.End, static_cast<float>(Along))};
+					const FFace& Face = Faces[Each];
+
+					if (!Bounds.Intersect(Face.Bounds))
+					{
+						continue;
+					}
+
+					double Along = 0.0;
+					const double Apart = Nearest(Start, End, Face.Corners, Along);
+
+					if (const float Depth = static_cast<float>(FMath::Lerp(static_cast<double>(Volume.StartRadius), static_cast<double>(Volume.EndRadius), Along) - Apart); Depth > Deepest.Depth)
+					{
+						Deepest = {.Volume = Index, .Piece = Names[Face.Piece], .Depth = Depth, .Where = FMath::Lerp(Volume.Start, Volume.End, static_cast<float>(Along))};
+					}
 				}
 			}
 		}

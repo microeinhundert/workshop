@@ -826,14 +826,20 @@ void FCrowdContactsSpec::Define()
 
 			const CrowdContacts::FBodies Bodies(*Crowd);
 			TArray<CrowdContacts::FStanding> Beside;
-			TArray<TArray<int32>> Faces;
+			TArray<HallContacts::FNearby> Faces;
+			const TArray<CrowdContacts::FStanding> People = Everyone(FStandingCrowd::Of(*Crowd));
+			TArray<HallContacts::FNearby> Nearby;
+			Nearby.SetNum(People.Num());
+			ParallelFor(People.Num(), [&](const int32 Index) {
+				Nearby[Index] = Hall.Near(People[Index].Placement.GetLocation(), 75.0);
+			});
 
-			for (const CrowdContacts::FStanding& Person : Everyone(FStandingCrowd::Of(*Crowd)))
+			for (int32 Index = 0; Index < People.Num(); ++Index)
 			{
-				if (TArray<int32> Near = Hall.Near(Person.Placement.GetLocation(), 75.0); !Near.IsEmpty())
+				if (!Nearby[Index].Faces.IsEmpty())
 				{
-					Beside.Add(Person);
-					Faces.Add(MoveTemp(Near));
+					Beside.Add(People[Index]);
+					Faces.Add(MoveTemp(Nearby[Index]));
 				}
 			}
 
@@ -842,26 +848,64 @@ void FCrowdContactsSpec::Define()
 			Deepest.SetNum(Beside.Num());
 			Whens.SetNumZeroed(Beside.Num());
 
-			ParallelFor(Beside.Num(), [&](const int32 Index) {
-				const CrowdContacts::FStanding& Person = Beside[Index];
-				const CrowdMotion::FTrackCharacter& Character = CrowdMotion::Character(Person.Track);
-				const TArray<FBodyVolume>& Volumes = Bodies.Volumes(Person.Body, Person.bHoldsPhone);
+			// Everyone on a track is in the same pose at a moment, so it is made once for all of them.
+			TArray<TArray<int32>> OnTrack;
+			OnTrack.SetNum(CrowdMotion::TrackCount);
+
+			for (int32 Index = 0; Index < Beside.Num(); ++Index)
+			{
+				OnTrack[Beside[Index].Track].Add(Index);
+			}
+
+			// A few tracks hold most of those who stand beside something, so
+			// each track's show is looked through in several stretches at once.
+			constexpr int32 Stretches = 16;
+			constexpr int32 Moments = static_cast<int32>(Score::LoopSeconds * CrowdContacts::MomentsPerSecond);
+			FCriticalSection Lock;
+
+			ParallelFor(OnTrack.Num() * Stretches, [&](const int32 Piece) {
+				const int32 Track = Piece / Stretches;
+				const int32 Stretch = Piece % Stretches;
+
+				if (OnTrack[Track].IsEmpty())
+				{
+					return;
+				}
+
+				const CrowdMotion::FTrackCharacter& Character = CrowdMotion::Character(Track);
 				const TUniquePtr<FCrowdPose> Poser = Bodies.Poser();
 				TArray<FTransform> Bones;
 				TArray<FPosedVolume> Posed;
+				TMap<int32, TPair<HallContacts::FMeeting, double>> Met;
 				Bones.SetNum(Bodies.BoneCount());
-				Posed.SetNum(Volumes.Num());
 
-				for (int32 Moment = 0; Moment < Score::LoopSeconds * CrowdContacts::MomentsPerSecond; ++Moment)
+				for (int32 Moment = Stretch * Moments / Stretches; Moment < (Stretch + 1) * Moments / Stretches; ++Moment)
 				{
 					const double Seconds = static_cast<double>(Moment) / CrowdContacts::MomentsPerSecond;
 					Bodies.Pose(*Poser, CrowdMotion::PoseAt(Character, BuiltInMusic(), Seconds, FCrowdState()), Character.bIsMirrored, Bones);
-					BodyVolumes::Pose(Volumes, Bones, Person.Placement, Posed);
 
-					if (const HallContacts::FMeeting Here = Hall.Deepest(Posed, Faces[Index]); Here.Depth > Deepest[Index].Depth)
+					for (const int32 Index : OnTrack[Track])
 					{
-						Deepest[Index] = Here;
-						Whens[Index] = Seconds;
+						const CrowdContacts::FStanding& Person = Beside[Index];
+						const TArray<FBodyVolume>& Volumes = Bodies.Volumes(Person.Body, Person.bHoldsPhone);
+						Posed.SetNum(Volumes.Num(), EAllowShrinking::No);
+						BodyVolumes::Pose(Volumes, Bones, Person.Placement, Posed);
+
+						if (const HallContacts::FMeeting Here = Hall.Deepest(Posed, Faces[Index]); Here.Depth > 0.0f && Here.Depth > Met.FindOrAdd(Index).Key.Depth)
+						{
+							Met[Index] = {Here, Seconds};
+						}
+					}
+				}
+
+				const FScopeLock Locked(&Lock);
+
+				for (const TPair<int32, TPair<HallContacts::FMeeting, double>>& Each : Met)
+				{
+					if (Each.Value.Key.Depth > Deepest[Each.Key].Depth)
+					{
+						Deepest[Each.Key] = Each.Value.Key;
+						Whens[Each.Key] = Each.Value.Value;
 					}
 				}
 			});
@@ -889,7 +933,7 @@ void FCrowdContactsSpec::Define()
 			Bones.SetNum(Poser->BoneCount());
 			Posed.SetNum(Volumes.Num());
 			const HallContacts::FHall Booth(*Stage, FBox(FVector(-2.0, 2.0, -4.3), FVector(2.0, 4.6, -2.0)));
-			const TArray<int32> AtBooth = Booth.Near(PerformerLayout::Root().GetLocation(), 110.0);
+			const HallContacts::FNearby AtBooth = Booth.Near(PerformerLayout::Root().GetLocation(), 110.0);
 			HallContacts::FMeeting AtDecks;
 			double When = 0.0;
 

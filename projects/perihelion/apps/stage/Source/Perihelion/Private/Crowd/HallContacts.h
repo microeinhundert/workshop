@@ -47,6 +47,27 @@ namespace Perihelion::HallContacts
 	};
 
 	/**
+	 * The triangles somebody who stands at a place can meet.
+	 */
+	struct FNearby
+	{
+		/**
+		 * The triangles, by their places among the hall's.
+		 */
+		TArray<int32> Faces;
+
+		/**
+		 * The boxes round each run of `FacesPerBox` of them, in their order: a bar that misses a box misses all in it.
+		 */
+		TArray<FBox> Boxes;
+	};
+
+	/**
+	 * How many triangles share a box: those of a mesh that follow each other lie side by side.
+	 */
+	constexpr int32 FacesPerBox = 16;
+
+	/**
 	 * The solid pieces of a stage in the part of the hall people stand in, but for the floor under their feet.
 	 */
 	class FHall
@@ -66,12 +87,12 @@ namespace Perihelion::HallContacts
 		 * The triangles within a distance of a place on the floor, centimetres
 		 * of Unreal's world: what somebody who stands there can meet.
 		 */
-		TArray<int32> Near(const FVector& Place, double Distance) const;
+		FNearby Near(const FVector& Place, double Distance) const;
 
 		/**
 		 * The deepest a posed body goes into some of the triangles.
 		 */
-		FMeeting Deepest(TConstArrayView<FPosedVolume> Posed, TConstArrayView<int32> Among) const;
+		FMeeting Deepest(TConstArrayView<FPosedVolume> Posed, const FNearby& Among) const;
 
 	private:
 		/**

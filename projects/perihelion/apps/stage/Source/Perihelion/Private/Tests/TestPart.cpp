@@ -2,17 +2,26 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "Algo/Find.h"
+#include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "HAL/IConsoleManager.h"
+#include "Logging/StructuredLog.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 namespace Perihelion::TestPart
 {
 	namespace
 	{
+		/**
+		 * What a part says of the tests it is dealt.
+		 */
+		DEFINE_LOG_CATEGORY_STATIC(LogPerihelionTestPart, Log, All);
+
 		/**
 		 * What every test of the project is named after.
 		 */
@@ -22,52 +31,52 @@ namespace Perihelion::TestPart
 		 * The Specs that take longest and whose tests share no file, so that several processes
 		 * may run them at once. One that listens on a port takes it from those of its part.
 		 */
-		const TArray<FString> Dealt = {TEXT("CrowdContacts"), TEXT("Desk"), TEXT("DeskOpening"), TEXT("ExposureRides"), TEXT("HeldWheels"), TEXT("OpeningVoice"), TEXT("PersonMesher"), TEXT("RoomLights"), TEXT("SurfaceMaterials"), TEXT("SvgBuild")};
+		const TArray<FString> Dealt = {
+			TEXT("CrowdContacts"), TEXT("Desk"), TEXT("DeskOpening"), TEXT("ExposureRides"), TEXT("HeldWheels"), TEXT("OpeningVoice"), TEXT("PersonMesher"), TEXT("RoomLights"), TEXT("StageShow"), TEXT("SurfaceMaterials"), TEXT("SvgBuild")};
 
 		/**
-		 * Tests that take long, by how their names start, and about how long, seconds.
+		 * About how long a test takes that nothing is known of, seconds.
 		 */
-		struct FLong
+		constexpr double Usual = 0.1;
+
+		/**
+		 * The tests that go to one part together, and about how long they take.
+		 */
+		struct FHand
 		{
 			/**
-			 * What the test's name starts with.
+			 * Their full names.
 			 */
-			const TCHAR* Prefix = nullptr;
+			TArray<FString> Names;
 
 			/**
-			 * About how long one such test takes, seconds.
+			 * About how long they take together, seconds.
 			 */
 			double Seconds = 0.0;
 		};
 
 		/**
-		 * The long ones, a longer name before a shorter that it starts with. It only evens
-		 * the parts out: a number that is no longer true makes the run longer, and no more.
+		 * How long the tests took the last time, seconds, by their full names: from the file `-TestSeconds=`
+		 * names, which is the same for all parts. Without one the parts only end farther apart.
 		 */
-		constexpr FLong Longs[] = {{TEXT("Perihelion.CrowdContacts.The hall."), 90.0}, {TEXT("Perihelion.CrowdContacts."), 14.0}, {TEXT("Perihelion.Desk.release.keeps what"), 100.0}, {TEXT("Perihelion.DeskOpening."), 1.6},
-			{TEXT("Perihelion.ExposureRides."), 4.0}, {TEXT("Perihelion.GeneratorContext."), 1.4}, {TEXT("Perihelion.HeldWheels."), 7.0}, {TEXT("Perihelion.LightReach."), 2.0}, {TEXT("Perihelion.OpeningVoice.keeps 3 dB"), 80.0},
-			{TEXT("Perihelion.OpeningVoice."), 12.0}, {TEXT("Perihelion.PersonMesher."), 20.0}, {TEXT("Perihelion.RoomLights."), 2.0}, {TEXT("Perihelion.ShowLoader.keeps the game thread free"), 44.0}, {TEXT("Perihelion.SoftenedFlashes."), 3.0},
-			{TEXT("Perihelion.SoundConductor.with a desk.keeps the light with a track"), 14.0}, {TEXT("Perihelion.StageShow.plays ninety minutes"), 163.0}, {TEXT("Perihelion.StageShow."), 4.0}, {TEXT("Perihelion.StageTrack.keep 6 dB"), 50.0},
-			{TEXT("Perihelion.SurfaceMaterials."), 0.7}, {TEXT("Perihelion.SvgBuild."), 4.0}, {TEXT("Perihelion.TrackLoader.keeps the game thread free"), 14.0}};
-
-		/**
-		 * About how long a test takes that is none of the long ones, seconds.
-		 */
-		constexpr double Usual = 0.1;
-
-		/**
-		 * About how long some tests take, seconds.
-		 */
-		double SecondsOf(const TArray<FString>& Names)
+		TMap<FString, double> SecondsOf(const TArray<FString>& Names)
 		{
-			double Seconds = 0.0;
+			FString File;
+			FString Text;
+			TSharedPtr<FJsonObject> Known;
+			TMap<FString, double> Seconds;
+
+			if (!FParse::Value(FCommandLine::Get(), TEXT("-TestSeconds="), File) || !FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Known) || !Known)
+			{
+				return Seconds;
+			}
 
 			for (const FString& Name : Names)
 			{
-				const FLong* const Long = Algo::FindByPredicate(Longs, [&Name](const FLong& Each) {
-					return Name.StartsWith(Each.Prefix);
-				});
-				Seconds += Long ? Long->Seconds : Usual;
+				if (double Took = 0.0; Known->TryGetNumberField(Name, Took))
+				{
+					Seconds.Add(Name, Took);
+				}
 			}
 
 			return Seconds;
@@ -90,9 +99,9 @@ namespace Perihelion::TestPart
 		}
 
 		/**
-		 * The full names of the project's tests that start with a prefix.
+		 * The full names of the project's tests that start with one of some prefixes.
 		 */
-		TArray<FString> NamesUnder(const FString& Prefix)
+		TArray<FString> NamesUnder(const TArray<FString>& Prefixes)
 		{
 			TArray<FAutomationTestInfo> Tests;
 			FAutomationTestFramework::Get().SetRequestedTestFilter(EAutomationTestFlags_FilterMask);
@@ -101,9 +110,14 @@ namespace Perihelion::TestPart
 
 			for (const FAutomationTestInfo& Test : Tests)
 			{
-				if (Test.GetFullTestPath().StartsWith(Prefix))
+				const FString Name = Test.GetFullTestPath();
+				const bool bIsUnderOne = Prefixes.ContainsByPredicate([&Name](const FString& Prefix) {
+					return Name.StartsWith(Prefix);
+				});
+
+				if (bIsUnderOne)
 				{
-					Names.AddUnique(Test.GetFullTestPath());
+					Names.AddUnique(Name);
 				}
 			}
 
@@ -131,24 +145,35 @@ namespace Perihelion::TestPart
 		 */
 		void Run(const TArray<FString>& Arguments)
 		{
-			const FString Prefix = Arguments.IsValidIndex(1) ? Arguments[1] : Project;
+			const TArray<FString> Prefixes = Arguments.Num() > 1 ? TArray<FString>(MakeArrayView(Arguments).RightChop(1)) : TArray<FString>{Project};
+			const TArray<FString> Names = NamesUnder(Prefixes);
+			const TArray<FString> Own = Of(Names, Number(), Arguments.IsEmpty() ? 1 : FCString::Atoi(*Arguments[0]), SecondsOf(Names));
+
+			if (Own.IsEmpty() && !Names.IsEmpty())
+			{
+				// The command line tells by this line that the missing report is none of a failure.
+				UE_LOGFMT(LogPerihelionTestPart, Display, "This part has no test to run");
+				GEngine->Exec(nullptr, TEXT("Automation SoftQuit"));
+
+				return;
+			}
+
 			TArray<FString> Filters;
 
-			for (const FString& Name : Of(NamesUnder(Prefix), Number(), Arguments.IsEmpty() ? 1 : FCString::Atoi(*Arguments[0])))
+			// Where no test has such a name, the engine says so itself once it is asked for them.
+			for (const FString& Name : Names.IsEmpty() ? Prefixes : Own)
 			{
 				Filters.Add(FilterOf(Name));
 			}
 
-			// Without a test the engine says itself that it found none.
-			const FString Asked = Filters.IsEmpty() ? TEXT("^") + Prefix : FString::Join(Filters, TEXT("+"));
-			GEngine->Exec(nullptr, *FString::Printf(TEXT("Automation RunTests %s; SoftQuit"), *Asked));
+			GEngine->Exec(nullptr, *FString::Printf(TEXT("Automation RunTests %s; SoftQuit"), *FString::Join(Filters, TEXT("+"))));
 		}
 
 		/**
 		 * The console's name for it.
 		 */
 		FAutoConsoleCommand RunCommand(
-			TEXT("Perihelion.RunTestPart"), TEXT("<parts> [<prefix>]: runs this process's part (-TestPart=) of the Automation tests whose full names start with the prefix, and quits."), FConsoleCommandWithArgsDelegate::CreateStatic(&Run));
+			TEXT("Perihelion.RunTestPart"), TEXT("<parts> [<prefix> ...]: runs this process's part (-TestPart=) of the Automation tests whose full names start with one of the prefixes, and quits."), FConsoleCommandWithArgsDelegate::CreateStatic(&Run));
 	}
 
 	int32 Number()
@@ -159,41 +184,35 @@ namespace Perihelion::TestPart
 		return Part;
 	}
 
-	TArray<FString> Of(TArray<FString> Names, const int32 Part, const int32 Parts)
+	TArray<FString> Of(TArray<FString> Names, const int32 Part, const int32 Parts, const TMap<FString, double>& Seconds)
 	{
 		Names.Sort();
-		TArray<TArray<FString>> Hands;
-		TMap<FString, TArray<FString>> Whole;
+		TArray<FHand> Hands;
+		TMap<FString, FHand> Whole;
 
 		for (const FString& Name : Names)
 		{
 			const FString Spec = SpecOf(Name);
-
-			if (Dealt.Contains(Spec))
-			{
-				Hands.Add({Name});
-			}
-			else
-			{
-				Whole.FindOrAdd(Spec).Add(Name);
-			}
+			FHand& Hand = Dealt.Contains(Spec) ? Hands.AddDefaulted_GetRef() : Whole.FindOrAdd(Spec);
+			Hand.Names.Add(Name);
+			Hand.Seconds += Seconds.FindRef(Name, Usual);
 		}
 
-		for (const TPair<FString, TArray<FString>>& Spec : Whole)
+		for (const TPair<FString, FHand>& Spec : Whole)
 		{
 			Hands.Add(Spec.Value);
 		}
 
 		// The longest first, each to the part that has the least to do yet. The sort keeps
 		// the order of equals, which is that of the names, so every process deals alike.
-		Hands.StableSort([](const TArray<FString>& One, const TArray<FString>& Other) {
-			return SecondsOf(One) > SecondsOf(Other);
+		Hands.StableSort([](const FHand& One, const FHand& Other) {
+			return One.Seconds > Other.Seconds;
 		});
 		TArray<double> Loads;
 		Loads.SetNumZeroed(Parts);
-		TArray<FString> Hand;
+		TArray<FString> Own;
 
-		for (const TArray<FString>& Each : Hands)
+		for (const FHand& Each : Hands)
 		{
 			int32 Least = 0;
 
@@ -202,20 +221,15 @@ namespace Perihelion::TestPart
 				Least = Loads[Other] < Loads[Least] ? Other : Least;
 			}
 
-			Loads[Least] += SecondsOf(Each);
+			Loads[Least] += Each.Seconds;
 
 			if (Least == Part)
 			{
-				Hand.Append(Each);
+				Own.Append(Each.Names);
 			}
 		}
 
-		if (Hand.IsEmpty() && !Hands.IsEmpty())
-		{
-			return Hands[0];
-		}
-
-		return Hand;
+		return Own;
 	}
 }
 
