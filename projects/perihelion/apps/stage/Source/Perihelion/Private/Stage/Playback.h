@@ -116,16 +116,22 @@ namespace Perihelion
 		double ShowSeconds(const FShowMoment& Moment) const;
 
 		/**
-		 * The second of the whole show a part that follows has to start at, after a
-		 * pause, seconds, for that count to run on (`FShowPart::StartsAt`).
+		 * The second of the whole show a part that follows starts at, after a pause, seconds
+		 * (`FShowPart::StartsAt`): where that count has it by the parts alone, whatever went on from before.
 		 */
 		double NextStartsAt(const FShowPart& Next, double PauseSeconds) const;
 
 		/**
-		 * Has the crane and the count of the whole show's seconds go on from another playback, at a second of that
-		 * count and a moment the desk stands at now: until the show starts anew, or goes back to before this moment.
+		 * Has the crane and the count of the whole show's seconds go on from another playback, at a second
+		 * of that count and a moment the desk stands at now, until the show starts anew. Where this part,
+		 * or a round of it, has only begun, a crane that is home flies as it does after a jump.
 		 */
-		void GoOnFrom(const FPlayback& Before, double AtShowSeconds, const FShowMoment& Stands);
+		void GoOnFrom(const FPlayback& Before, double AtShowSeconds, const FShowMoment& Stands, bool bHasOnlyBegun);
+
+		/**
+		 * How far the count is ahead of where the parts alone have it, for what went on from before, seconds.
+		 */
+		double AheadSeconds() const;
 
 		/**
 		 * Has both go by this part alone from a moment on: what a jump to it does.
@@ -137,11 +143,6 @@ namespace Perihelion
 		 * a part, and where a score begins its next round it goes on into that, if the crane is not home yet.
 		 */
 		void Follow(const FShowMoment& From, const FShowMoment& To);
-
-		/**
-		 * Whether the crane stands still at a second of the whole show where the flight over any part starts from.
-		 */
-		bool IsCraneHomeAt(double AtShowSeconds) const;
 
 		/**
 		 * Where the crane's operators have its camera at a moment.

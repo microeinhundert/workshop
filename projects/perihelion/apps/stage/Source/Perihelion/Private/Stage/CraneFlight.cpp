@@ -367,7 +367,7 @@ namespace Perihelion
 
 		for (FCraneMove Move : Before.Moves)
 		{
-			if (Move.Start <= Moment)
+			if (Move.Start < Moment)
 			{
 				Move.Start += FromSeconds - Moment;
 				Move.End += FromSeconds - Moment;
@@ -376,7 +376,7 @@ namespace Perihelion
 		}
 
 		const TArray<FCue> Cues = CuesOf(Score, ToSeconds);
-		FlyOn(MakeArrayView(Cues).RightChop(Algo::UpperBoundBy(Cues, FromSeconds, &FCue::Seconds)), ToSeconds, Moves);
+		FlyOn(MakeArrayView(Cues).RightChop(Algo::LowerBoundBy(Cues, FromSeconds, &FCue::Seconds)), ToSeconds, Moves);
 	}
 
 	double FCraneFlight::InRound(const double Seconds) const
@@ -426,7 +426,7 @@ namespace Perihelion
 
 	const FCraneMove& FCraneFlight::LastMoveAt(const double Seconds) const
 	{
-		return Moves[FMath::Max(Algo::UpperBoundBy(Moves, Seconds, &FCraneMove::Start) - 1, 0)];
+		return Moves[FMath::Max(Algo::LowerBoundBy(Moves, Seconds, &FCraneMove::Start) - 1, 0)];
 	}
 
 	bool FCraneFlight::IsHomeAt(const double Seconds) const

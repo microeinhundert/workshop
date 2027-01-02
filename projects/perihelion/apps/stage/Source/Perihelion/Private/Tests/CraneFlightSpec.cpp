@@ -243,6 +243,18 @@ void FCraneFlightSpec::Define()
 		}
 	});
 
+	It(TEXT("flies a Score that comes in where the show stands at its start as one that is jumped to"), [this]() {
+		const FPlayback Jumped(PartOf(Steady()));
+		FPlayback Playback = Jumped;
+		Playback.GoOnFrom(FPlayback(Score::BuiltIn()), 0.0, {}, true);
+
+		for (int32 Second = 1; Second <= 60; ++Second)
+		{
+			const FShowMoment Here{.Seconds = static_cast<double>(Second)};
+			TestTrue(FString::Printf(TEXT("The crane at %d s"), Second), Playback.CraneAt(Here).Position.Equals(Jumped.CraneAt(Here).Position, 1e-6));
+		}
+	});
+
 	It(TEXT("goes on from any moment of a loaded Score into round after round of the built-in one"), [this]() {
 		const FPlayback Played(PartOf(Steady()));
 		// A broadcast's picture, whose frames fall on other moments of every round.
@@ -252,7 +264,7 @@ void FCraneFlightSpec::Define()
 		{
 			FPlayback Playback(Score::BuiltIn());
 			FShowMoment Here{.Seconds = static_cast<double>(Gone)};
-			Playback.GoOnFrom(Played, Gone, Here);
+			Playback.GoOnFrom(Played, Gone, Here, false);
 			FVector Camera = Played.CraneAt(Here).Position;
 			double Fastest = 0.0;
 			double FastestAt = 0.0;

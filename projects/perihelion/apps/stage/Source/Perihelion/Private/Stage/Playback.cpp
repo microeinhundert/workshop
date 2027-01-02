@@ -175,10 +175,10 @@ namespace Perihelion
 
 	double FPlayback::NextStartsAt(const FShowPart& Next, const double PauseSeconds) const
 	{
-		return Course().StartSeconds + SoundEndsAt + PauseSeconds - Next.EntersAt.Get(0.0);
+		return Own.StartSeconds + SoundEndsAt + PauseSeconds - Next.EntersAt.Get(0.0);
 	}
 
-	void FPlayback::GoOnFrom(const FPlayback& Before, const double AtShowSeconds, const FShowMoment& Stands)
+	void FPlayback::GoOnFrom(const FPlayback& Before, const double AtShowSeconds, const FShowMoment& Stands, const bool bHasOnlyBegun)
 	{
 		const TSharedRef<const FCraneFlight>& Old = Before.Course().Crane;
 		const double Flown = Before.InFlight(AtShowSeconds);
@@ -191,7 +191,7 @@ namespace Perihelion
 			Next.Crane = Old;
 			Next.CraneAheadSeconds = Flown - Seconds;
 		}
-		else if (!Stands.IsOpening())
+		else if (!Stands.IsOpening() && !(bHasOnlyBegun && Old->IsHomeAt(Flown)))
 		{
 			Next.Crane = MakeShared<FCraneFlight>(*ScoreSource, Seconds, FliesUntil(), *Old, Flown);
 		}
@@ -218,15 +218,13 @@ namespace Perihelion
 		else if (!From.IsOpening() && To.Seconds < From.Seconds)
 		{
 			const FPlayback Before = *this;
-			const double Show = ShowSeconds(To) + Length;
-			GoOnFrom(Before, Show, To);
-			GoingOn->Crane = Before.IsCraneHomeAt(Show) ? Own.Crane : GoingOn->Crane;
+			GoOnFrom(Before, ShowSeconds(To) + Length, To, true);
 		}
 	}
 
-	bool FPlayback::IsCraneHomeAt(const double AtShowSeconds) const
+	double FPlayback::AheadSeconds() const
 	{
-		return Course().Crane->IsHomeAt(InFlight(AtShowSeconds));
+		return Course().StartSeconds - Own.StartSeconds;
 	}
 
 	const FPlayback::FCourse& FPlayback::Course() const

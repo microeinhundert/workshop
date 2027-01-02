@@ -458,6 +458,34 @@ void FDeskPartsSpec::Define()
 		TestEqual(TEXT("It went over"), Desk->Turns(), 1U);
 	});
 
+	It(TEXT("keeps a frozen dark stage as it is over a command after another track was loaded"), [this]() {
+		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 60.0, .StartsAt = 211.5});
+		Desk->SetTransport({.Seconds = 59.0, .bIsPlaying = true});
+		Run(*Desk, 3.0);
+		Desk->Freeze();
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 100.0});
+		const double Air = Desk->AmbientSeconds();
+		const FVector Camera = Desk->Crane().Position;
+		Desk->SetWorkingLight(0.5);
+		TestEqual(TEXT("The air, seconds"), Desk->AmbientSeconds(), Air, 1e-9);
+		TestTrue(TEXT("The crane"), Desk->Crane().Position.Equals(Camera, 1e-6));
+	});
+
+	It(TEXT("counts a later part that is jumped to from where the show has it, whatever went on from before"), [this]() {
+		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 60.0, .StartsAt = 500.0});
+		Desk->SetTransport({.Seconds = 36.0, .bIsPlaying = true});
+		Desk->PlayScore({.Score = Score::BuiltIn(), .ForSeconds = 40.0});
+		Desk->FollowWith(FFollowing{.Part = Firing(true)});
+		TestGoesOn(TEXT("Over the change"), *Desk, 8.0, Desk->Frame(), Desk->Crane().Position);
+		TestEqual(TEXT("It went over"), Desk->Turns(), 1U);
+		TestEqual(TEXT("The count goes on, seconds"), Desk->AmbientSeconds(), 544.0, 1e-6);
+
+		Desk->SetTransport({.Seconds = 1.0});
+		TestEqual(TEXT("A jump counts from the start of the show, seconds"), Desk->AmbientSeconds(), 41.0, 1e-6);
+	});
+
 	It(TEXT("keeps what the part before left in the air where the Score changes at the moment that plays"), [this]() {
 		const TSharedRef<FDesk> Desk = MakeShared<FDesk>();
 		Desk->PlayScore(Firing(false));

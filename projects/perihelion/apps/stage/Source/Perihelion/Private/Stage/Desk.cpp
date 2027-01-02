@@ -119,7 +119,12 @@ namespace Perihelion
 
 		if (Stood.IsDark())
 		{
-			Playback.GoOnFrom(Played, ShowSeconds, Stood);
+			// Frozen, a moment goes by its part alone.
+			if (!bIsFrozen)
+			{
+				Playback.GoOnFrom(Played, ShowSeconds, Stood, false);
+			}
+
 			Programmer.PlayOver(Part.Score, Before, Before);
 			LookAheadAnew();
 			++Changes;
@@ -133,7 +138,7 @@ namespace Perihelion
 
 		if (bGoesOn || (!Stands.IsDark() && Stands.Position() == Stood.Position()))
 		{
-			Playback.GoOnFrom(Played, ShowSeconds, Stands);
+			Playback.GoOnFrom(Played, ShowSeconds, Stands, Stands.Seconds <= Playback.FirstSeconds());
 		}
 		else
 		{
@@ -244,11 +249,7 @@ namespace Perihelion
 		Confetti.Clear();
 
 		// A part that was too short to fly home from, or whose score changed near its end, leaves the crane on its way.
-		if (const double ShowSeconds = Playback.ShowSeconds(Stands); !Played.IsCraneHomeAt(ShowSeconds))
-		{
-			Playback.GoOnFrom(Played, ShowSeconds, Stands);
-		}
-
+		Playback.GoOnFrom(Played, Playback.ShowSeconds(Stands) + Played.AheadSeconds(), Stands, true);
 		++TurnCount;
 		PreRoll();
 		LeftInAir.Take(Devices, Heads.ClockAt(SinceStep));
