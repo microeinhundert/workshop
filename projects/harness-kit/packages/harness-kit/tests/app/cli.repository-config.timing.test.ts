@@ -1,26 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, pipe, String } from 'effect';
+import { layer } from '@effect/vitest';
+import { pipe, String } from 'effect';
 
-import { bashCall, type Caller, IN_MAIN, IN_WORKTREE, isPassed, isRefusedFor, timedAnswer, type ToolCall } from '#tests/helpers/repository-policies.ts';
-
-/**
- * The most CPU time the hook may use to answer a line or a brief, from starting Node to its exit; on the owner's Mac it
- * used 217 to 433 ms for the lines below at a load of 20 (#3438), and 158 to 215 ms for the briefs at a load of 16. Two
- * of the Policies read no line longer than 10,000 characters (`READ_LIMIT` of the configuration), up to which a pattern
- * whose time grows with the square of the line stays within the bound. One that grows faster, or reads a far longer
- * text, goes past it: the `merge-target` and `brief-attribution` Policies read every text whole, since they would let
- * what they left unread pass, so their time may grow only with the text's length. The bound is CPU time, not the time
- * the run took, so that a hook that waits for a loaded machine is not held for it.
- */
-const ANSWER_TIME = Duration.seconds(1);
-
-/**
- * How often a slow answer is measured again: other work on the machine inflates CPU
- * time too, for seconds at a time (`cli.startup.timing.test.ts`), while a slow pattern is
- * slow in every run. A run that never ends is stopped by the test's timeout.
- */
-const RETRIES = 2;
+import { ANSWER_RETRIES, assertAnsweredInTime } from '#tests/helpers/answer-time.ts';
+import { bashCall, IN_MAIN, IN_WORKTREE, isPassed, isRefusedFor, type ToolCall } from '#tests/helpers/repository-policies.ts';
 
 /**
  * The refusal of a command that runs CommonJS.
@@ -267,16 +250,6 @@ const agentCall = (brief: string): ToolCall => {
   };
 };
 
-/**
- * Asserts that the hook answers a caller's call, which holds a long text, as expected, within {@link ANSWER_TIME}.
- */
-const assertAnswered = Effect.fnUntraced(function* (caller: Caller, call: ToolCall, expected: typeof isPassed) {
-  const { cpu, run } = yield* timedAnswer(caller, call);
-
-  assert.isTrue(expected(run), `the hook exited ${run.exitCode}: ${run.stdout}${run.stderr}`);
-  assert.isTrue(Duration.isLessThan(cpu, ANSWER_TIME), `the hook used ${Duration.format(cpu)} of CPU time, more than ${Duration.format(ANSWER_TIME)}`);
-});
-
 // A live clock, since the hook runs in a process of its own.
 layer(NodeServices.layer, {
   excludeTestServices: true,
@@ -284,40 +257,40 @@ layer(NodeServices.layer, {
   it.effect.each(NODE_LINES)(
     'answer in time whether a line runs CommonJS: $kind',
     ({ expected, line }) => {
-      return assertAnswered(IN_MAIN, bashCall(line), expected);
+      return assertAnsweredInTime(IN_MAIN, bashCall(line), expected);
     },
     {
-      retry: RETRIES,
+      retry: ANSWER_RETRIES,
     },
   );
 
   it.effect.each(STASH_LINES)(
     'answer in time whether a line changes the stash: $kind',
     ({ expected, line }) => {
-      return assertAnswered(IN_WORKTREE, bashCall(line), expected);
+      return assertAnsweredInTime(IN_WORKTREE, bashCall(line), expected);
     },
     {
-      retry: RETRIES,
+      retry: ANSWER_RETRIES,
     },
   );
 
   it.effect.each(MERGE_LINES)(
     'answer in time whether a line merges a pull request: $kind',
     ({ expected, line }) => {
-      return assertAnswered(IN_MAIN, bashCall(line), expected);
+      return assertAnsweredInTime(IN_MAIN, bashCall(line), expected);
     },
     {
-      retry: RETRIES,
+      retry: ANSWER_RETRIES,
     },
   );
 
   it.effect.each(BRIEFS)(
     'answer in time whether a brief gives an attribution line: $kind',
     ({ brief, expected }) => {
-      return assertAnswered(IN_MAIN, agentCall(brief), expected);
+      return assertAnsweredInTime(IN_MAIN, agentCall(brief), expected);
     },
     {
-      retry: RETRIES,
+      retry: ANSWER_RETRIES,
     },
   );
 });

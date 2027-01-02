@@ -308,12 +308,45 @@ export const straysWith = (gh: Gh) => {
 export const strays = straysWith('answering');
 
 /**
- * What the bundled hook, under the repository's own configuration,
- * answers a caller's tool call, with the CPU time its process used.
+ * A call that carries the input of another where no Policy searches it, beside a
+ * command that they all let through at once. It is a Bash call for every tool, since
+ * the `brief-attribution` Policy reads each field of a call that hands work out.
+ */
+const unreadCall = ({ input }: ToolCall): ToolCall => {
+  return {
+    input: {
+      command: 'true',
+      unread: input,
+    },
+    tool: 'Bash',
+  };
+};
+
+/**
+ * What the bundled hook, under the repository's own configuration, answers a caller's tool call, with
+ * the CPU time its process used, and the same for the call's input left unread ({@link unreadCall}).
  */
 export const timedAnswer = Effect.fnUntraced(function* (caller: Caller, call: ToolCall) {
   const { payloadOf, project } = yield* repositoryCalls;
   const programs = yield* answeringPrograms;
 
-  return yield* runBundledBinCpuWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, call));
+  /**
+   * What the hook answers a call of the caller, with its CPU time.
+   */
+  const answerTo = (asked: ToolCall) => {
+    return runBundledBinCpuWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, asked));
+  };
+
+  // The first hook of a project compiles its configuration, and
+  // the first in a worktree checks it, which no later one does.
+  yield* answerTo(unreadCall(call));
+
+  // One after the other, so that neither slows the other.
+  const answer = yield* answerTo(call);
+  const unread = yield* answerTo(unreadCall(call));
+
+  return {
+    ...answer,
+    unread,
+  };
 });
