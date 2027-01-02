@@ -1,19 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, pipe, String } from 'effect';
+import { layer } from '@effect/vitest';
+import { pipe, String } from 'effect';
 
-import { bashCall, IN_MAIN, isPassed, timedAnswer } from '#tests/helpers/repository-policies.ts';
-
-/**
- * The most CPU time the hook may use to answer a long line, as
- * `cli.repository-config.timing.test.ts` says for the other Policies.
- */
-const ANSWER_TIME = Duration.seconds(1);
-
-/**
- * How often a slow answer is measured again, for the reason given there.
- */
-const RETRIES = 2;
+import { ANSWER_RETRIES, assertAnsweredInTime } from '#tests/helpers/answer-time.ts';
+import { bashCall, IN_MAIN, isPassed } from '#tests/helpers/repository-policies.ts';
 
 /**
  * The longest line the Policy reads (`READ_LIMIT` of the configuration).
@@ -79,15 +69,10 @@ layer(NodeServices.layer, {
   it.effect.each(LONG_LINES)(
     'answers in time: $kind',
     ({ line }) => {
-      return Effect.gen(function* () {
-        const { cpu, run } = yield* timedAnswer(IN_MAIN, bashCall(line));
-
-        assert.isTrue(isPassed(run), `the hook exited ${run.exitCode}: ${run.stdout}${run.stderr}`);
-        assert.isTrue(Duration.isLessThan(cpu, ANSWER_TIME), `the hook used ${Duration.format(cpu)} of CPU time, more than ${Duration.format(ANSWER_TIME)}`);
-      });
+      return assertAnsweredInTime(IN_MAIN, bashCall(line), isPassed);
     },
     {
-      retry: RETRIES,
+      retry: ANSWER_RETRIES,
     },
   );
 });

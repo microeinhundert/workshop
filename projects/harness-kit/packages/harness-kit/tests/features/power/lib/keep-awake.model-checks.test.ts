@@ -14,9 +14,7 @@ const CHECK_TIMEOUT = Duration.seconds(120);
  */
 const modelCheck = modelCheckOf(import.meta.dirname, '../../../../tooling/models/KeepAwake.tla');
 
-layer(NodeServices.layer, {
-  timeout: CHECK_TIMEOUT,
-})('KeepAwake', (it) => {
+layer(NodeServices.layer)('KeepAwake', (it) => {
   it.effect(
     'every reachable state of the kit’s design keeps the keep-awake promises',
     () => {
