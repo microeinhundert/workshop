@@ -44,7 +44,7 @@ namespace Perihelion
 
 		/**
 		 * The Clips that have some units brighten together from one beat to another, or from the dark where there is
-		 * none: each one without which they would not, or not as much. So where one Clip gives the light and another
+		 * none: each one without which a unit would not, or not as much. So where one Clip gives the light and another
 		 * has it flash, both are named, and one that stands meanwhile, or that another covers, is not. Of two that do
 		 * the same the upper one counts. The units are given by their places in the rig. Before, they gave a share of
 		 * what they are asked for now, which is less than they were asked for then where a limit held them back.
@@ -160,9 +160,25 @@ namespace Perihelion
 		static void Join(TArray<FStretch>& Stretches);
 
 		/**
-		 * The Clips that set anything on some units at a moment, the lowest first, each there once.
+		 * How much of some units' brightening needs a Clip.
 		 */
-		void NoteClipsOn(TConstArrayView<int32> Ids, FMoment& Moment, TArray<FClipPlace>& Clips) const;
+		struct FShare
+		{
+			/**
+			 * The Clip.
+			 */
+			FClipPlace Clip;
+
+			/**
+			 * What the units that need it brighten by.
+			 */
+			double Rise = 0.0;
+		};
+
+		/**
+		 * The Clips that set anything on a unit at a moment, the lowest first, each there once.
+		 */
+		void NoteClipsOn(int32 Id, FMoment& Moment, TArray<FClipPlace>& Clips) const;
 
 		/**
 		 * What a unit shows at a beat by the Lanes before one, as if some Clips set nothing.

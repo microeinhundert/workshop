@@ -356,6 +356,18 @@ void FFlashReviewSpec::Define()
 		constexpr const TCHAR* White = TEXT(R"("Color":{"Color":{"R":1,"G":1,"B":1}})");
 		constexpr const TCHAR* LineLevel = TEXT(R"("Level":{"Level":1})");
 		const FString Front = LaneOf(Lines, TEXT("front"), {ClipOf(TEXT("front"), 0.0, ScoreBeats, 0.0, 0.0, TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":43},"Parameters":{"Level":{"Level":1}}}])"))});
+		// Half of every line at half its level, and at full on every half beat for as long as the strikes are.
+		TArray<FString> Rising;
+
+		for (int32 Half = 0; Half < ScoreBeats; ++Half)
+		{
+			for (const bool bIsFull : {true, false})
+			{
+				Rising.Add(ClipOf(*FString::Printf(TEXT("rising-%d-%d"), Half, bIsFull ? 1 : 0), 0.5 * Half + (bIsFull ? 0.0 : 0.25), 0.25, 0.0, 0.0,
+					FString::Printf(TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":43},"Parameters":{"Level":{"Level":%f}}}])"), bIsFull ? 1.0 : 0.5)));
+			}
+		}
+
 		const FString Wall = LaneOf(Screens, TEXT("wall"), {ClipOf(TEXT("wall"), 0.0, ScoreBeats, 0.0, 0.0, FullWhite)});
 
 		/**
@@ -381,6 +393,8 @@ void FFlashReviewSpec::Define()
 			{TEXT("A level under a colour"), {Short(Lines, TEXT("struck"), LineLevel), Long(Lines, TEXT("wash"), TEXT(R"("Color":{"Color":{"R":0.5,"G":1,"B":1}})"))}, TEXT("struck")},
 			{TEXT("Two halves of a line over a fainter one"), {Long(Lines, TEXT("wash"), TEXT(R"("Level":{"Level":0.5})")), Part(TEXT("front"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back+front")},
 			{TEXT("A half of a line that takes over from a standing one"), {Front, Part(TEXT("same"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back")},
+			{TEXT("A strike over one that brightens with it, beside another"), {Part(TEXT("covered"), 0.0, 43.0, LineLevel), Part(TEXT("struck"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back+struck")},
+			{TEXT("A level that a strike covers as it rises"), {LaneOf(Lines, TEXT("rising"), Rising), Part(TEXT("struck"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 65.0, LineLevel)}, TEXT("back+struck")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},
@@ -414,17 +428,38 @@ void FFlashReviewSpec::Define()
 		const FString Walls = LaneOf(Screens, TEXT("walls"), {ClipOf(TEXT("first"), 8.0, 0.25, 0.0, 0.0, FullWhite), ClipOf(TEXT("second"), 9.0, 0.25, 0.0, 0.0, FullWhite)});
 		const FString Switched = LaneOf(Strobes, TEXT("switched"), {ClipOf(TEXT("switched"), 8.4, 0.4, 0.0, 0.0, TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1}}}])"))});
 		const FString Rising = LaneOf(Strobes, TEXT("rising"), {ClipOf(TEXT("rising"), 8.0, 8.0, 8.0, 0.0, TEXT(R"("Entries":[{"Parameters":{"Plates":{"Plates":1}}}])"))});
-		TArray<FString> After;
 
-		for (const FPerihelionFlashesOfClips& Each : Looked(ScoreOf({Walls, Switched, Rising}, MusicOf(120.0)))->ByClips())
-		{
-			if (Each.Clips.Contains(TEXT("second")))
+		/**
+		 * A Clip that lights a part of every line from a beat to shortly before the second strike.
+		 */
+		const auto Part = [](const TCHAR* const Id, const double Beat, const double From, const double To) {
+			return LaneOf(TEXT("\"PixelLines\""), Id, {ClipOf(Id, Beat, 8.9 - Beat, 0.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"From":{"From":%f},"To":{"To":%f},"Parameters":{"Level":{"Level":1}}}])"), From, To))});
+		};
+
+		/**
+		 * The Clips that the second strike comes too soon after, beside some Lanes.
+		 */
+		const auto Before = [this, &Walls](const TArray<FString>& Lanes) {
+			TArray<FString> All = {Walls};
+			All.Append(Lanes);
+			TArray<FString> After;
+
+			for (const FPerihelionFlashesOfClips& Each : Looked(ScoreOf(All, MusicOf(120.0)))->ByClips())
 			{
-				After.Append(Each.TooSoonAfter);
+				if (Each.Clips.Contains(TEXT("second")))
+				{
+					After.Append(Each.TooSoonAfter);
+				}
 			}
-		}
 
-		TestEqual(TEXT("What the second strike comes too soon after"), FString::Join(After, TEXT("+")), FString(TEXT("switched")));
+			After.Sort();
+
+			return FString::Join(After, TEXT("+"));
+		};
+
+		TestEqual(TEXT("A light beside which another rises"), Before({Switched, Rising}), FString(TEXT("switched")));
+		// The second part starts in the step that lets the first one pass.
+		TestEqual(TEXT("A part of the lines that waits until another comes"), Before({Part(TEXT("waiting"), 8.33, 0.0, 35.0), Part(TEXT("coming"), 8.67, 35.0, 87.0)}), FString(TEXT("coming+waiting")));
 	});
 
 	It(TEXT("gives the beat of the Clips it names, whatever else brightens in the meantime"), [this]() {
