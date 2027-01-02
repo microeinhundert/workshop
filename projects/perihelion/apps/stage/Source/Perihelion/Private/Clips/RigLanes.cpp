@@ -419,9 +419,9 @@ namespace Perihelion
 			return Clips.Now ? *Clips.Now : *Clips.Before;
 		}
 
-		if (const TOptional<FClipPlace> Larger = LargerOf(Lane, Clips, Step))
+		if (FadesIn(Lane, Clips.Now->Clip, Step))
 		{
-			return *Larger;
+			return LargerOf(Lane, Clips, Step);
 		}
 
 		if (!bBrightens)
@@ -466,45 +466,46 @@ namespace Perihelion
 		return *Clips.Before;
 	}
 
-	template <typename PartType> TOptional<FClipPlace> TRigLanes<PartType>::LargerOf(const int32 Lane, const FClipsOn& Clips, const FStep& Step) const
+	template <typename PartType> FClipPlace TRigLanes<PartType>::LargerOf(const int32 Lane, const FClipsOn& Clips, const FStep& Step) const
 	{
-		const FLane& Of = Lanes[Lane];
-
-		if (!FadesIn(Lane, Clips.Now->Clip, Step))
-		{
-			return {};
-		}
-
-		if (const TOptional<FClipPlace>* const Known = Step.Larger.Find(Lane))
+		if (const FClipPlace* const Known = Step.Larger.Find(Lane))
 		{
 			return *Known;
 		}
 
-		double ByBefore = 0.0;
-		double ByNow = 0.0;
+		const FLane& Of = Lanes[Lane];
 
-		for (const int32 Id : Step.Ids)
-		{
-			if (Of.Find(Clips.Before->Clip, Id) && Of.Find(Clips.Now->Clip, Id))
+		/**
+		 * What one of the two has the units give at a moment beyond their
+		 * light without the Lane: below 0 where it keeps light away.
+		 */
+		const auto GivenBy = [this, &Of, &Clips, &Step, Lane](const FClipPlace& Clip, FMoment& Moment) {
+			const double FadedIn = Moment.PlayingIn(Lane) == Clips.Now->Clip ? Of.Times[Clips.Now->Clip].FadedIn(Moment.At()) : 0.0;
+			const double Share = Clip == *Clips.Now ? FadedIn : 1.0 - FadedIn;
+			double Given = 0.0;
+
+			if (Share <= 0.0)
 			{
-				ByBefore += FMath::Abs(RiseOf(Id, Step, {.Alone = Clips.Before}));
-				ByNow += FMath::Abs(RiseOf(Id, Step, {.Alone = Clips.Now}));
+				return Given;
 			}
-		}
 
-		const FStandingClip& Playing = Of.Times[Clips.Now->Clip];
-		const double ShareBefore = Step.Before->PlayingIn(Lane) == Clips.Now->Clip ? Playing.FadedIn(Step.Before->At()) : 0.0;
-		const double Share = 0.5 * (ShareBefore + Playing.FadedIn(Step.Now.At()));
-		ByBefore *= 1.0 - Share;
-		ByNow *= Share;
-		TOptional<FClipPlace>& Larger = Step.Larger.Add(Lane);
+			for (const int32 Id : Step.Ids)
+			{
+				if (Of.Find(Clips.Before->Clip, Id) && Of.Find(Clips.Now->Clip, Id))
+				{
+					const double Alone = Step.Light(ShownWith({.Alone = Clip}, Id, Moment, Step.Moments), Id, Moment.At());
+					Given += Share * (Alone - Step.Light(ShownWith({.Spared = {Lane}}, Id, Moment, Step.Moments), Id, Moment.At()));
+				}
+			}
 
-		if (ByBefore != ByNow)
-		{
-			Larger = ByNow > ByBefore ? Clips.Now : Clips.Before;
-		}
+			return Given;
+		};
 
-		return Larger;
+		const double ByBefore = GivenBy(*Clips.Before, Step.Now) - Step.Passed * GivenBy(*Clips.Before, *Step.Before);
+		const double ByNow = GivenBy(*Clips.Now, Step.Now) - Step.Passed * GivenBy(*Clips.Now, *Step.Before);
+		const bool bIsNow = ByBefore + ByNow >= 0.0 ? ByNow >= ByBefore : ByNow <= ByBefore;
+
+		return Step.Larger.Add(Lane, bIsNow ? *Clips.Now : *Clips.Before);
 	}
 
 	template <typename PartType> bool TRigLanes<PartType>::FadesIn(const int32 Lane, const int32 Clip, const FStep& Step) const
@@ -551,10 +552,7 @@ namespace Perihelion
 
 			if (Altered.Alone && Altered.Alone->Lane == Lane)
 			{
-				const int32 Clip = Altered.Alone->Clip;
-				// Before it starts it is as it starts.
-				FMoment& Its = Moments.At(FMath::Max(Moment.At(), Lanes[Lane].Times[Clip].Timing.StartBeat));
-				Its.LayClip(Lane, Clip, *Lanes[Lane].Find(Clip, Id), State);
+				Moment.LayClip(Lane, Altered.Alone->Clip, *Lanes[Lane].Find(Altered.Alone->Clip, Id), State);
 				continue;
 			}
 

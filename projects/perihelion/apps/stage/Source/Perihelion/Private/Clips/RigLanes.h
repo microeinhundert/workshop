@@ -219,7 +219,7 @@ namespace Perihelion
 			/**
 			 * What `LargerOf` found for each Lane that was asked for.
 			 */
-			mutable TMap<int32, TOptional<FClipPlace>> Larger;
+			mutable TMap<int32, FClipPlace> Larger;
 		};
 
 		/**
@@ -320,10 +320,10 @@ namespace Perihelion
 
 		/**
 		 * Which of two Clips of a Lane that fade into each other has the larger part in how the light of all units
-		 * changes: one answer for all of them, so that light which only moves among them stays of one Clip. None
-		 * where they do not fade, or where neither changes any light.
+		 * changes, by what each has them give beyond their light without the Lane. It is one answer for all of them,
+		 * so that light which only moves among them stays of one Clip.
 		 */
-		TOptional<FClipPlace> LargerOf(int32 Lane, const FClipsOn& Clips, const FStep& Step) const;
+		FClipPlace LargerOf(int32 Lane, const FClipsOn& Clips, const FStep& Step) const;
 
 		/**
 		 * Whether the Clip of a Lane that plays at the end of a step
