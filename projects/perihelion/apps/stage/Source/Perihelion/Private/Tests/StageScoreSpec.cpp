@@ -2,6 +2,7 @@
 
 #include <atomic>
 
+#include "Algo/Accumulate.h"
 #include "Algo/BinarySearch.h"
 #include "Async/ParallelFor.h"
 #include "Engine/World.h"
@@ -35,10 +36,10 @@ private:
 static constexpr double MostToSeen = 100.0;
 
 /**
- * The same in yardsticks, for a machine that is busy with other programs: a
- * change that took 93 ms on the quiet M2 Max of the stage's Mac read 1.21.
+ * The same in yardsticks, for a machine that is busy with other programs: a change
+ * that took 93 ms on the quiet M2 Max of the stage's Mac read 1.21, so 100 ms are 1.3.
  */
-static constexpr double MostYardsticksToSeen = 1.45;
+static constexpr double MostYardsticksToSeen = 1.3;
 
 /**
  * The same for a picture at the limit of the budget on every panel, while it shows: the
@@ -47,9 +48,9 @@ static constexpr double MostYardsticksToSeen = 1.45;
 static constexpr double MostToSeenOfDearest = 150.0;
 
 /**
- * The same in yardsticks: 126 ms there read 1.72.
+ * The same in yardsticks: 126 ms there read 1.72, so 150 ms are 2.05.
  */
-static constexpr double MostYardsticksToSeenOfDearest = 2.2;
+static constexpr double MostYardsticksToSeenOfDearest = 2.05;
 
 /**
  * The port a test serves files on: each its own, since the system holds one back for a while after its use.
@@ -388,25 +389,24 @@ void FStageScoreSpec::Define()
 				 {TEXT("While it stands, the dearest picture of all, which shows,"), MostToSeenOfDearest, MostYardsticksToSeenOfDearest}})
 		{
 			Stage->SetTransport({.Seconds = 430.0, .bIsPlaying = Version == 1});
-			double Soonest = MAX_dbl;
-			double Longest = 0.0;
-			double OfChanges = 0.0;
-			double OfYardsticks = 0.0;
+			TArray<double> Changes;
+			TArray<double> Yardsticks;
 
 			for (int32 Try = 0; Try < Tries; ++Try)
 			{
-				OfYardsticks += YardstickTakes(Json);
-				const double Took = SeenAfter(Version++);
-				OfChanges += Took;
-				Soonest = FMath::Min(Soonest, Took);
-				Longest = FMath::Max(Longest, Took);
+				Yardsticks.Add(YardstickTakes(Json));
+				Changes.Add(SeenAfter(Version++));
 			}
 
-			const double Yardsticks = OfChanges / OfYardsticks;
-			AddInfo(FString::Printf(TEXT("%s is seen %.0f to %.0f ms after it changed, %.2f yardsticks; the first Score took %.0f ms"), When, Soonest, Longest, Yardsticks, First));
-			// Another program can only make a change look slower, so one that was seen in time keeps the
-			// promise. Where none was, the yardstick tells a slow change from a busy machine.
-			TestTrue(FString::Printf(TEXT("%s is seen after %.0f ms, %.2f yardsticks"), When, Soonest, Yardsticks), Soonest < Most || Yardsticks < MostYardsticks);
+			Changes.Sort();
+			Yardsticks.Sort();
+			// The longest of each is left out, so that one stall does not decide.
+			const double Ratio = Algo::Accumulate(MakeArrayView(Changes).LeftChop(1), 0.0) / Algo::Accumulate(MakeArrayView(Yardsticks).LeftChop(1), 0.0);
+			const double Quarter = Changes[Tries / 4 - 1];
+			AddInfo(FString::Printf(TEXT("%s is seen %.0f to %.0f ms after it changed, %.2f yardsticks; the first Score took %.0f ms"), When, Changes[0], Changes.Last(), Ratio, First));
+			// Another program can only make a change look slower, so the promise is kept where a quarter of
+			// them is seen in time. Where fewer are, the yardstick tells a slow change from a busy machine.
+			TestTrue(FString::Printf(TEXT("%s is seen after %.0f ms, %.2f yardsticks"), When, Quarter, Ratio), Quarter < Most || Ratio < MostYardsticks);
 		}
 	});
 
