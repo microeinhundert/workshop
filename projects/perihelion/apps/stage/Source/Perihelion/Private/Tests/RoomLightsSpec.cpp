@@ -1001,6 +1001,40 @@ void FRoomLightsSpec::Define()
 			TestTrue(FString::Printf(TEXT("A slow picture shows them, at %.3f, and is no flash"), Slowly), Slowly >= AtOnce - 1e-4 && Slowly < FFlashCount::Swing);
 		});
 
+		It(TEXT("that takes the place of other light for a moment adds nothing to a picture that shows that light too"), [this]() {
+			// The wall, which gives as much as the field at full, is dark for as long as that is lit, so
+			// the room is as bright in every step and the limit sees no flash.
+			constexpr const TCHAR* White = TEXT(R"("Crossing":"Cut","Entries":[{"Surfaces":"Wall","Frame":"Panel","Layers":[{"Name":"White","Generator":"Gradient","Beats":{"Beats":0},"Palette":[{"R":1,"G":1,"B":1}],"Contrast":{"Values":[0.25]}}]}])");
+			const FString Wall = ScoreExamples::LaneOf(TEXT(R"("Screens","Surfaces":"Wall")"), TEXT("wall"), {ScoreExamples::ClipOf(TEXT("before"), 0.0, 8.0, 0.0, 0.0, White), ScoreExamples::ClipOf(TEXT("after"), 8.1, 4.0, 0.0, 0.0, White)});
+			FDesk Before(ScoreExamples::LoadLanes({Wall}));
+			Before.SetTransport(At(3.0, false));
+			const double Given = GroupsLightOf(Before.Frame(), {EPerihelionScreenSurfaces::Wall});
+			const TSharedRef<const FLoadedScore> Swap = ScoreExamples::LoadLanes({Wall, HitsOf({TEXT("{}")}, 8.0, 0.0)});
+			const double Seconds = Swap->Music().SecondsAt(8.0);
+
+			/**
+			 * The most light the field gives in a picture at so many a second.
+			 */
+			const auto MostAt = [&Swap, Seconds](const double PicturesASecond) {
+				FDesk Desk(Swap);
+				Desk.SetTransport(At(Seconds - 0.5, true));
+				double Most = 0.0;
+
+				while (Desk.Seconds() < Seconds + 0.5)
+				{
+					Desk.Advance(1.0 / PicturesASecond);
+					Most = FMath::Max(Most, StrobesLightOf(Desk.Frame()));
+				}
+
+				return Most;
+			};
+
+			const double AtOnce = MostAt(44.0);
+			const double Slowly = MostAt(4.0 / 0.9);
+			TestTrue(FString::Printf(TEXT("The field is lit by %.3f, as much as the wall by %.3f"), AtOnce, Given), AtOnce > FFlashCount::Swing && FMath::IsNearlyEqual(AtOnce, Given, 0.5 * FFlashCount::Swing));
+			TestTrue(FString::Printf(TEXT("A slow picture shows the wall, and of the field %.3f"), Slowly), Slowly < FFlashCount::Swing);
+		});
+
 		It(TEXT("goes out by itself where the desk holds on it, and burns where a capture holds the moment"), [this]() {
 			FDesk Held;
 			Held.SetTransport(At(45.0, false));

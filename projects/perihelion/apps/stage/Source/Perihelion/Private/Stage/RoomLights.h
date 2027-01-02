@@ -216,10 +216,10 @@ namespace Perihelion
 		void TakeStrobes(const FShowFrame& Asked);
 
 		/**
-		 * The most light the frame may show of all strobes together, in the limit's shares,
-		 * so that several that the limit saw one after the other do not add up to a flash it
-		 * has not seen: no more than in their brightest step. Where that is too little for a
-		 * flash by itself, the picture as a whole is no brighter than the room was in a step.
+		 * The most light the frame may show of all strobes together, in the limit's shares. Where the room has
+		 * flashed in the steps of the frame, it is what they gave in their brightest one. Where it has not, the
+		 * picture as a whole is no brighter than the room was in a step, or than what is too little for a flash,
+		 * so that lights which the limit saw one after the other do not add up to a flash it has not seen.
 		 */
 		double MostForStrobes() const;
 
@@ -324,7 +324,22 @@ namespace Perihelion
 		double MostTogether = 0.0;
 
 		/**
-		 * The same of the strobes alone.
+		 * The least they showed together since then, the step before that included.
+		 */
+		double LeastTogether = 0.0;
+
+		/**
+		 * The furthest they brightened together since then.
+		 */
+		double RiseTogether = 0.0;
+
+		/**
+		 * What they showed together in the last step.
+		 */
+		double LastTogether = 0.0;
+
+		/**
+		 * The most light the strobes alone showed together in a step since the frame was started.
 		 */
 		double MostOfStrobes = 0.0;
 

@@ -282,8 +282,10 @@ namespace Perihelion
 			return {};
 		}
 
-		// Light that was held back before comes out of the dark now, whatever changes in the meantime.
-		if (Before && LightAt(*Before, {}) > (Gave + 1.0 - Nearly) * Now)
+		const double Rise = RiseWithout({});
+
+		// Light that was held back before comes out of the dark now, whatever little changes in the meantime.
+		if (Before && Rise <= 0.5 * (1.0 - Gave) * Now)
 		{
 			return Brightening(Ids, {}, 0.0, Beat, Light);
 		}
@@ -301,22 +303,28 @@ namespace Perihelion
 		});
 		TArray<FClipPlace> Spared;
 		TArray<FClipPlace> Needed;
-		// Without what covers a part of it, the rise of the rest may be larger.
-		double Most = RiseWithout({});
 
 		for (const FClipPlace& Clip : Clips)
 		{
 			Spared.Add(Clip);
+			const double Left = RiseWithout(Spared);
 
-			if (const double Rise = RiseWithout(Spared); Rise < Nearly * Most)
+			if (Left < Nearly * Rise)
 			{
 				Spared.Pop();
 				Needed.Add(Clip);
 			}
-			else
+			else if (Nearly * Left > Rise)
 			{
-				Most = FMath::Max(Most, Rise);
+				// It holds the rise down. Without it the others would count for more than they gave, so it stays.
+				Spared.Pop();
 			}
+		}
+
+		if (Needed.IsEmpty() && !Spared.IsEmpty())
+		{
+			// Each of several would do by itself.
+			Needed.Add(Spared.Last());
 		}
 
 		return Needed;

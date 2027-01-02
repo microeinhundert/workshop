@@ -338,6 +338,9 @@ namespace Perihelion
 		}
 
 		MostTogether = bIsFrameNew ? Together : FMath::Max(MostTogether, Together);
+		LeastTogether = FMath::Min(bIsFrameNew ? LastTogether : LeastTogether, Together);
+		RiseTogether = FMath::Max(bIsFrameNew ? 0.0 : RiseTogether, Together - LeastTogether);
+		LastTogether = Together;
 		TakeStrobes(Asked);
 		bIsFrameNew = false;
 	}
@@ -399,7 +402,7 @@ namespace Perihelion
 
 	double FRoomLights::MostForStrobes() const
 	{
-		if (MostOfStrobes >= FFlashCount::Swing)
+		if (RiseTogether >= FFlashCount::Swing)
 		{
 			return MostOfStrobes;
 		}

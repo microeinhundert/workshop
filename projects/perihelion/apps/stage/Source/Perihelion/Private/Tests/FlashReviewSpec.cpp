@@ -355,6 +355,7 @@ void FFlashReviewSpec::Define()
 		constexpr const TCHAR* Blue = TEXT(R"("Color":{"Color":{"R":0,"G":0,"B":1}})");
 		constexpr const TCHAR* White = TEXT(R"("Color":{"Color":{"R":1,"G":1,"B":1}})");
 		constexpr const TCHAR* LineLevel = TEXT(R"("Level":{"Level":1})");
+		const FString Front = LaneOf(Lines, TEXT("front"), {ClipOf(TEXT("front"), 0.0, ScoreBeats, 0.0, 0.0, TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":43},"Parameters":{"Level":{"Level":1}}}])"))});
 		const FString Wall = LaneOf(Screens, TEXT("wall"), {ClipOf(TEXT("wall"), 0.0, ScoreBeats, 0.0, 0.0, FullWhite)});
 
 		/**
@@ -379,6 +380,7 @@ void FFlashReviewSpec::Define()
 			{TEXT("A level over a colour"), {Long(Lines, TEXT("wash"), TEXT(R"("Color":{"Color":{"R":0.5,"G":1,"B":1}})")), Short(Lines, TEXT("struck"), LineLevel)}, TEXT("struck")},
 			{TEXT("A level under a colour"), {Short(Lines, TEXT("struck"), LineLevel), Long(Lines, TEXT("wash"), TEXT(R"("Color":{"Color":{"R":0.5,"G":1,"B":1}})"))}, TEXT("struck")},
 			{TEXT("Two halves of a line over a fainter one"), {Long(Lines, TEXT("wash"), TEXT(R"("Level":{"Level":0.5})")), Part(TEXT("front"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back+front")},
+			{TEXT("A half of a line that takes over from a standing one"), {Front, Part(TEXT("same"), 0.0, 43.0, LineLevel), Part(TEXT("back"), 43.0, 87.0, LineLevel)}, TEXT("back")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},
