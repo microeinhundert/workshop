@@ -21,6 +21,7 @@ Each helper is documented where it is declared. Each entry is for one test envir
 - **`./views`** waits for what a rendered page shows.
 - **`./browsers`** loads Playwright and axe.
 - **`./images`** reads `node:zlib`.
+- **`./model-checks`** runs the TLA+ model of a package. The task cache keeps a result until a file that the run read changes. Thus a model check that loads only this entry does not run again because of another helper.
 - **`./other-user`** and **`./compile-cache-setup`** each declare a key of Vitest's `ProvidedContext`. Only a run with their global setup provides that key. In `.`, the declaration would break the type of each Vite configuration that does not run the setup.
 - **`./other-user-probe`** is the `globalSetup` file of `./other-user`.
 
