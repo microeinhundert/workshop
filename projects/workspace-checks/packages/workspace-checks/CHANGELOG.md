@@ -1,5 +1,18 @@
 # @microeinhundert/workspace-checks
 
+## 0.3.0
+
+### Minor Changes
+
+- 9a766c5: `broken-link` reads the `href` and `src` of HTML tags and reports a link `[text][label]` whose label the file does not define. Two new options widen it: `extensions` names the endings of the files it reads (`['.md']` by default), and `repositoryUrls` the web addresses of your repository's own files, whose links it checks like relative ones.
+
+### Patch Changes
+
+- 0a2fd57: When `"type": "commonjs"` in a `package.json` keeps `workspace-checks.config.ts` from loading, the `Fix:` line names that `package.json` and says to set `"type": "module"`.
+- b78c644: The JSON Schema of the configuration describes every key of `names`, such as which paths `allowedIn` covers. The README says that a TypeScript configuration needs `"type": "module"` in the root `package.json`, and names `unused-exports`.
+- 0a2fd57: Outside a repository with workspaces, the message says that no `package.json` declares `workspaces`, where it looked, and which `package.json` is broken. It said that a `package.json` was missing.
+- 2b495b3: `vite-plus-pins` reports a repository whose dependencies are not installed as a Violation that names the install (`npm ci --prefix <root>`). Until now the run ended in a bare `NotFound` for vite-plus's `package.json`.
+
 ## 0.2.2
 
 ### Patch Changes
