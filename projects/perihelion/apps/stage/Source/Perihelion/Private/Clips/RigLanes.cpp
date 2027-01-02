@@ -124,8 +124,16 @@ namespace Perihelion
 		/**
 		 * None yet of some Lanes.
 		 */
-		explicit FMoments(const TRigLanes& InRig) : Rig(InRig)
+		explicit FMoments(const TRigLanes& InRig, const TConstArrayView<FState> InUnder = {}) : Rig(InRig), Under(InUnder)
 		{
+		}
+
+		/**
+		 * What a unit shows where no Clip sets it.
+		 */
+		FState UnderAll(const int32 Id) const
+		{
+			return Under.IsEmpty() ? PartType::AtRest(Id) : Under[Id];
 		}
 
 		/**
@@ -148,6 +156,11 @@ namespace Perihelion
 		 * The Lanes.
 		 */
 		const TRigLanes& Rig;
+
+		/**
+		 * What every unit shows without the Lanes; empty where that is rest.
+		 */
+		TConstArrayView<FState> Under;
 
 		/**
 		 * The moments that were asked for, by their beats.
@@ -230,8 +243,20 @@ namespace Perihelion
 
 	template <typename PartType> void TRigLanes<PartType>::Show(const double Beat, const TArrayView<FState> States) const
 	{
-		check(States.Num() == PartType::Count);
 		FMoments Moments(*this);
+		ShowFrom(Beat, Moments, States);
+	}
+
+	template <typename PartType> void TRigLanes<PartType>::ShowOver(const double Beat, const TArrayView<FState> States) const
+	{
+		const TArray<FState> Under(States);
+		FMoments Moments(*this, Under);
+		ShowFrom(Beat, Moments, States);
+	}
+
+	template <typename PartType> void TRigLanes<PartType>::ShowFrom(const double Beat, FMoments& Moments, const TArrayView<FState> States) const
+	{
+		check(States.Num() == PartType::Count);
 		FMoment& Now = Moments.At(Beat);
 
 		for (int32 Id = 0; Id < PartType::Count; ++Id)
@@ -534,7 +559,7 @@ namespace Perihelion
 
 	template <typename PartType> auto TRigLanes<PartType>::ShownWith(const FAltered& Altered, const int32 Id, FMoment& Moment, FMoments& Moments) const -> FState
 	{
-		FState State = PartType::AtRest(Id);
+		FState State = Moments.UnderAll(Id);
 
 		for (const int32 Lane : LanesOf[Id])
 		{
@@ -557,7 +582,7 @@ namespace Perihelion
 
 	template <typename PartType> auto TRigLanes<PartType>::Below(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments) const -> FState
 	{
-		FState State = PartType::AtRest(Id);
+		FState State = Moments.UnderAll(Id);
 
 		for (const int32 Lower : LanesOf[Id])
 		{

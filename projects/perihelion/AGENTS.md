@@ -14,7 +14,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 ## Where things are
 
-- `<Stage>/Source/`: the runtime module `Perihelion` and the editor module `PerihelionEditor` with the Generator; `Shaders/` the HLSL; `Config/Default*.ini` the settings, each with its reason beside it.
+- `<Stage>/Source/`: the runtime module `Perihelion` and the editor module `PerihelionEditor` with the Generator; `Shaders/` the HLSL; `Config/Default*.ini` the settings, each with its reason beside it; `Scores/` the Score of the Opening, which a packaged stage carries.
 - `<Stage>/Content/` is a build product of `npm run unreal:generate` and is git-ignored: a change to an asset is a change to the Generator's C++, never an asset saved from the editor or edited as text ([Assets](docs/conventions/building.md#assets)).
 - [`packages/stage-cli/`](packages/stage-cli/README.md): the Effect command line `stage`, which every `unreal:*` script of `<Stage>` runs in its folder. A new kind of engine run is a builder in `packages/stage-cli/src/features/engine-runs/model/engine-runs.ts`, a command in `packages/stage-cli/src/app/cli/` and an `unreal:<name>` script in `<Stage>/package.json`.
 - [`packages/launcher-cli/`](packages/launcher-cli/README.md): the Effect command line `launcher`, which the scripts of the Launcher run in its folder: it fetches the voice, packages the app and signs the Version lists.

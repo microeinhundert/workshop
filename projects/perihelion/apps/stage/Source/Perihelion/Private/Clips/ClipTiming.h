@@ -30,6 +30,11 @@ namespace Perihelion
 		double FadeOutBeats = 0.0;
 
 		/**
+		 * How long each fade takes to reach its pace and to come to rest again, beats (**fade-ramp**).
+		 */
+		double FadeRampBeats = 0.0;
+
+		/**
 		 * How far its clock has run as it starts, beats.
 		 */
 		double OffsetBeats = 0.0;

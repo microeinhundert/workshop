@@ -252,6 +252,7 @@ namespace Perihelion::DocumentShapes
 					{TEXT("LengthBeats"), ClipBeats},
 					{TEXT("FadeInBeats"), ShowBeat},
 					{TEXT("FadeOutBeats"), ShowBeat},
+					{TEXT("FadeRampBeats"), ShowBeat, Optional},
 					{TEXT("OffsetBeats"), ShowBeat, Optional},
 					{TEXT("Reaction"), Reaction, Optional},
 					{TEXT("Entries"), List(Entry, 1, 32)},
@@ -269,6 +270,7 @@ namespace Perihelion::DocumentShapes
 					{TEXT("LengthBeats"), ClipBeats},
 					{TEXT("FadeInBeats"), ShowBeat},
 					{TEXT("FadeOutBeats"), ShowBeat},
+					{TEXT("FadeRampBeats"), ShowBeat, Optional},
 					{TEXT("Entries"), List(Entry, 1, 32)},
 				});
 			};
@@ -280,6 +282,7 @@ namespace Perihelion::DocumentShapes
 				{TEXT("LengthBeats"), ClipBeats},
 				{TEXT("FadeInBeats"), CrossingBeats},
 				{TEXT("FadeOutBeats"), ShowBeat},
+				{TEXT("FadeRampBeats"), ShowBeat, Optional},
 				{TEXT("OffsetBeats"), ShowBeat, Optional},
 				{TEXT("Reaction"), Reaction, Optional},
 				{TEXT("Crossing"), Crossing},
@@ -293,6 +296,7 @@ namespace Perihelion::DocumentShapes
 				{TEXT("LengthBeats"), ClipBeats},
 				{TEXT("FadeInBeats"), CrossingBeats},
 				{TEXT("FadeOutBeats"), ShowBeat},
+				{TEXT("FadeRampBeats"), ShowBeat, Optional},
 				{TEXT("OffsetBeats"), ShowBeat, Optional},
 				{TEXT("Reaction"), Reaction, Optional},
 				{TEXT("Crossing"), Crossing, Optional},

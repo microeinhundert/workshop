@@ -310,6 +310,23 @@
     },
     {
       "Kind": "Fixtures",
+      "Id": "flown-front",
+      "Group": "FlownFront",
+      "Clips": [
+        {
+          "Id": "soft-fades",
+          "StartBeat": 0,
+          "LengthBeats": 16,
+          "FadeInBeats": 4,
+          "FadeOutBeats": 8,
+          "FadeRampBeats": 2,
+          "bIsChangedByHand": false,
+          "Entries": [{ "Group": { "Group": "FlownFront" }, "Parameters": { "Dimmer": { "Values": [0.8] } } }]
+        }
+      ]
+    },
+    {
+      "Kind": "Fixtures",
       "Id": "rails",
       "Group": "Rails",
       "Clips": [

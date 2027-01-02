@@ -2,6 +2,8 @@
 
 #include "Algo/BinarySearch.h"
 
+#include "Score/Envelope.h"
+
 namespace Perihelion
 {
 	namespace
@@ -10,6 +12,14 @@ namespace Perihelion
 		 * How far apart two beats of a Lane are that are not one, at least (**one-beat**).
 		 */
 		constexpr double BeatTolerance = 0.002;
+
+		/**
+		 * How far a fade of some beats has come so many after it began, 0 to 1 (**fade-ramp**).
+		 */
+		double WayAt(const double Since, const double FadeBeats, const double RampBeats)
+		{
+			return Envelope::EvenMove(Since, 0.0, FadeBeats, FMath::Min(RampBeats, FadeBeats / 2.0));
+		}
 	}
 
 	bool FStandingClip::IsFadingIn(const double Beat) const
@@ -19,12 +29,12 @@ namespace Perihelion
 
 	double FStandingClip::FadedIn(const double Beat) const
 	{
-		return (Beat - Timing.StartBeat) / Timing.FadeInBeats;
+		return WayAt(Beat - Timing.StartBeat, Timing.FadeInBeats, Timing.FadeRampBeats);
 	}
 
 	double FStandingClip::LeftByFadeOut(const double Beat) const
 	{
-		return Timing.FadeOutBeats > 0.0 ? FMath::Min((EndBeat - Beat) / Timing.FadeOutBeats, 1.0) : 1.0;
+		return EndBeat - Beat < Timing.FadeOutBeats ? WayAt(EndBeat - Beat, Timing.FadeOutBeats, Timing.FadeRampBeats) : 1.0;
 	}
 
 	FLaneTimes::FLaneTimes(const TConstArrayView<FClipTiming> Timings)

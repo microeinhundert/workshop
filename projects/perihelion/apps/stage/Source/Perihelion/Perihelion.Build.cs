@@ -30,6 +30,9 @@ public class Perihelion : ModuleRules
 		// The licence of the typeface that a packaged stage carries (`Typefaces.h`), which has to lie beside it.
 		RuntimeDependencies.Add("$(ProjectDir)/Content/Licenses/roboto-flex-ofl.txt", Path.Combine(ModuleDirectory, "..", "..", "..", "..", "packages", "typeface", "src", "app", "typeface-licenses", "roboto-flex-ofl.txt"), StagedFileType.NonUFS);
 
+		// The Score of the opening, which the stage reads as it starts to play it (`OpeningClips.cpp`).
+		RuntimeDependencies.Add("$(ProjectDir)/Scores/opening.score.json", StagedFileType.NonUFS);
+
 		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout
 		// by itself, so the module is built without it too, and then reports nothing.
 		string SentryPlugin = Path.Combine(ModuleDirectory, "..", "..", "Plugins", "Sentry", "Sentry.uplugin");

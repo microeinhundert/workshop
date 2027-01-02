@@ -1,6 +1,7 @@
 #include "Score/OpeningSource.h"
 
 #include "Score/Opening.h"
+#include "Score/OpeningHit.h"
 #include "Screens/OpeningPictures.h"
 #include "Screens/ScreenPictures.h"
 
