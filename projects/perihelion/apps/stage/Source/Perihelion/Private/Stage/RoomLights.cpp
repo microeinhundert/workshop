@@ -323,25 +323,100 @@ namespace Perihelion
 			Softened->Play(Last, Step.WorldSeconds);
 		}
 
-		for (int32 Index = 0; Index < StrobeCount; ++Index)
-		{
-			// A glow outlasts the cue that lit it, in that cue's colour.
-			Strobes[Index] = Softened && Softened->Lamps[Index].bIsKept ? Strobes[Index] : Asked.Strobes[Index];
-		}
-
 		Limit.Play(Step, Last.Sources, Witness);
+		double Together = 0.0;
 
 		for (int32 Light = 0; Light < LightCount; ++Light)
 		{
 			const double Share = Last.Flashes[Light] * Limit.Passed(Light);
 			const double Level = Last.Levels[Light];
 			const double Unheld = Last.Flashes[Light] * Level;
+			Together += Share * Level;
 			Most[Light] = bIsFrameNew ? Share * Level : FMath::Max(Most[Light], Share * Level);
 			MostUnheld[Light] = bIsFrameNew ? Unheld : FMath::Max(MostUnheld[Light], Unheld);
 			Shown[Light] = Level > 0.0 ? FMath::Min(Most[Light] / Level, 1.0) : Share;
 		}
 
+		MostTogether = bIsFrameNew ? Together : FMath::Max(MostTogether, Together);
+		TakeStrobes(Asked);
 		bIsFrameNew = false;
+	}
+
+	void FRoomLights::TakeStrobes(const FShowFrame& Asked)
+	{
+		// What the last step gives of the strobes, and what the
+		// picture would show of them on top of that, by their most.
+		double Gives = 0.0;
+		double Added = 0.0;
+		bIsHolding = false;
+
+		/**
+		 * The most of a strobe that the picture can show.
+		 */
+		const auto MostOf = [this](const int32 Index) {
+			return FMath::Min(Most[FixtureCount + Index], Strobes[Index].Level);
+		};
+
+		for (int32 Index = 0; Index < StrobeCount; ++Index)
+		{
+			const int32 Light = FixtureCount + Index;
+			FShownStrobe& Strobe = Strobes[Index];
+			const double Given = Last.Flashes[Light] * Limit.Passed(Light) * Last.Levels[Light];
+			const bool bHadLitUp = Strobe.bHasLitUp && !bIsFrameNew;
+			// A softened glow lasts for many pictures by itself.
+			Strobe.bHasLitUp = !Softened && (bHadLitUp || Given > Strobe.Given);
+			Strobe.Given = Given;
+
+			if (Strobe.bHasLitUp && !bHadLitUp)
+			{
+				// What the frame saw before is the end of a flash that the last one has shown.
+				Most[Light] = Given;
+			}
+
+			if (!Strobe.bHasLitUp || Given >= Most[Light])
+			{
+				// A glow outlasts the cue that lit it, in that cue's colour.
+				Strobe.State = Softened && Softened->Lamps[Index].bIsKept ? Strobe.State : Asked.Strobes[Index];
+				Strobe.Level = Last.Levels[Light];
+			}
+
+			bIsHolding |= MostOf(Index) > Last.Levels[Light];
+			Added += MostOf(Index) - Given;
+			Gives += Given;
+		}
+
+		MostOfStrobes = bIsFrameNew ? Gives : FMath::Max(MostOfStrobes, Gives);
+		const double Kept = Added > 0.0 ? FMath::Clamp((MostForStrobes() - Gives) / Added, 0.0, 1.0) : 1.0;
+
+		for (int32 Index = 0; Index < StrobeCount; ++Index)
+		{
+			if (const FShownStrobe& Strobe = Strobes[Index]; Strobe.Level > 0.0)
+			{
+				Shown[FixtureCount + Index] = (Strobe.Given + Kept * (MostOf(Index) - Strobe.Given)) / Strobe.Level;
+			}
+		}
+	}
+
+	double FRoomLights::MostForStrobes() const
+	{
+		if (MostOfStrobes >= FFlashCount::Swing)
+		{
+			return MostOfStrobes;
+		}
+
+		double Others = 0.0;
+
+		for (int32 Light = 0; Light < LightCount; ++Light)
+		{
+			const bool bIsStrobe = Light >= FixtureCount && Light < FirstLine;
+			// The picture shows each by its most, up to what the last step asks of it.
+			Others += bIsStrobe ? 0.0 : FMath::Min(Most[Light], Last.Levels[Light]);
+		}
+
+		// A picture that is darker than a swing in all is no flash, whatever was before it.
+		constexpr double TooLittle = 0.999 * FFlashCount::Swing;
+
+		return FMath::Max(MostTogether, TooLittle) - Others;
 	}
 
 	bool FRoomLights::GoesOnLike(const FRoomLights& Other) const
@@ -384,6 +459,7 @@ namespace Perihelion
 	void FRoomLights::StartFrame()
 	{
 		Before = Shown;
+		bWasHolding = bIsHolding;
 		bIsFrameNew = true;
 	}
 
@@ -396,7 +472,7 @@ namespace Perihelion
 
 		for (int32 Index = 0; Index < StrobeCount; ++Index)
 		{
-			Frame.Strobes[Index] = Strobes[Index];
+			Frame.Strobes[Index] = Strobes[Index].State;
 			Frame.Strobes[Index].Flashed = Shown[FixtureCount + Index];
 		}
 
@@ -443,7 +519,8 @@ namespace Perihelion
 
 	bool FRoomLights::HasChanged() const
 	{
-		return Shown != Before;
+		// A strobe that stayed lit may show the same share of no light after that.
+		return Shown != Before || bIsHolding || bWasHolding;
 	}
 
 	void FRoomLights::OnClockSet()

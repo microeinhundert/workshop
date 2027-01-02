@@ -63,14 +63,14 @@ namespace Perihelion
 		void StartFrame();
 
 		/**
-		 * Writes what the room shows into a frame: how much of its flash every head and strobe shows, the
-		 * strobes as they were asked for at the last step, or were last lit where a softened glow outlasts
-		 * what asked for it, and the pixel lines' and the screens' level as the limit lets it pass. The
-		 * lines and the screens show the frame's own moment, but as they were at the last step, whose frame
-		 * that is, where a flash falls between the two: so the limit has seen every flash that is drawn,
-		 * however many frames there are to a step. A burst of the flames burns whole or not at all, from the
-		 * first step that has seen it, but for one that rises under a flash which ends too soon: it goes
-		 * out again before it is a second one. It is as old as the frame's reading of the devices' clock has it.
+		 * Writes what the room shows into a frame: how much of its flash every head and strobe shows, the strobes as
+		 * they were asked for at the last step, or as they lit up since the frame before where they are out again, or
+		 * were last lit where a softened glow outlasts what asked for it, and the pixel lines' and the screens' level
+		 * as the limit lets it pass. The lines and the screens show the frame's own moment, but as they were at the
+		 * last step, whose frame that is, where a flash falls between the two: so the limit has seen every flash that
+		 * is drawn, however many frames there are to a step. A burst of the flames burns whole or not at all, from
+		 * the first step that has seen it, but for one that rises under a flash which ends too soon: it goes out
+		 * again before it is a second one. It is as old as the frame's reading of the devices' clock has it.
 		 */
 		void Show(FShowFrame& Frame, const FShowFrame& Step) const;
 
@@ -209,6 +209,21 @@ namespace Perihelion
 		};
 
 		/**
+		 * Takes down what the frame shows of each strobe after a step that was asked
+		 * for a frame. A hit that is over before the next picture stays lit for that
+		 * one, so that it does not fall between two, however slowly they come.
+		 */
+		void TakeStrobes(const FShowFrame& Asked);
+
+		/**
+		 * The most light the frame may show of all strobes together, in the limit's shares,
+		 * so that several that the limit saw one after the other do not add up to a flash it
+		 * has not seen: no more than in their brightest step. Where that is too little for a
+		 * flash by itself, the picture as a whole is no brighter than the room was in a step.
+		 */
+		double MostForStrobes() const;
+
+		/**
 		 * Reads off a frame what it asks of each light at a moment of the devices' clock, a flash
 		 * by the most of it over a span up to that. `Asked` holds what the step before asked.
 		 */
@@ -272,8 +287,55 @@ namespace Perihelion
 		bool bIsFrameNew = true;
 
 		/**
-		 * The strobes as the last step was asked for them, or were last lit where a softened glow outlasts that.
+		 * A strobe as the frame shows it.
 		 */
-		TStaticArray<FStrobeState, StrobeCount> Strobes;
+		struct FShownStrobe
+		{
+			/**
+			 * As the last step was asked for it, as it was last lit where a softened glow outlasts
+			 * that, or as it was at its brightest where it has lit up since the frame was started.
+			 */
+			FStrobeState State;
+
+			/**
+			 * What that gives at the full of its flash, in the limit's shares.
+			 */
+			double Level = 0.0;
+
+			/**
+			 * What the last step let it show, in the limit's shares.
+			 */
+			double Given = 0.0;
+
+			/**
+			 * Whether it has lit up since the frame was started.
+			 */
+			bool bHasLitUp = false;
+		};
+
+		/**
+		 * The strobes.
+		 */
+		TStaticArray<FShownStrobe, StrobeCount> Strobes;
+
+		/**
+		 * The most light all lights showed together in a step since the frame was started, in the limit's shares.
+		 */
+		double MostTogether = 0.0;
+
+		/**
+		 * The same of the strobes alone.
+		 */
+		double MostOfStrobes = 0.0;
+
+		/**
+		 * Whether the frame shows a strobe that its last step asks for less light.
+		 */
+		bool bIsHolding = false;
+
+		/**
+		 * Whether the frame before did.
+		 */
+		bool bWasHolding = false;
 	};
 }
