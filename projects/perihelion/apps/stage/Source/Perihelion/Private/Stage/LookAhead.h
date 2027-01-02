@@ -48,7 +48,8 @@ namespace Perihelion
 		FFlickerLimit::FStep Step;
 
 		/**
-		 * The moment it looks from. Where the opening's hit rings on in the show there, the rig plays it on too.
+		 * The moment it looks from. Where the opening's hit rings on in the
+		 * show there, or Clips play it, the rig plays that on too.
 		 */
 		FShowMoment From;
 

@@ -54,7 +54,7 @@ The Stage looks five seconds ahead and says whether it will leave out some of th
 
 <include meta='title="200"'>../../../../examples/answers/strobe-too-fast.json</include>
 
-`FlashForecast` in the answer speaks for the whole hall, with your command in it. Of a Score, it takes the lights as they stand when you send the command, and does not see a flash that a Clip fires later. The limit holds that one all the same:
+`FlashForecast` in the answer speaks for the whole hall, with your command in it. Over a Score that plays, it takes in what its Clips do in those five seconds:
 
 - **`NoneHeldBack`**: every flash plays.
 - **`SomeHeldBack`**: some will be left out.
@@ -66,9 +66,47 @@ From a shell, these commands print a line when the limit leaves a flash out, or 
 
 ### Wait for the forecast
 
-A picture of yours that moves on the screens takes a moment to look through. While the Show runs, the answer then says `Looking`, and the state tells what the Stage finds. Read `FlashForecast` of `GetState` a moment later, or follow the state:
+A picture of yours that moves on the screens takes a moment to look through, and so does a Score of yours. While the Show runs, the answer then says `Looking`, and the state tells what the Stage finds. Read `FlashForecast` of `GetState` a moment later, or follow the state:
 
 <include meta='title="wait-for-the-forecast.ts"'>../../../../examples/client/wait-for-the-forecast.ts</include>
+
+## Find the flashes your Score loses
+
+The Stage looks through [a Score](/docs/lights/scores) once it is loaded and tells you every flash it will leave out, before you play it:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/get-flashes-left-out.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="find-the-lost-flashes.ts"'>../../../../examples/client/find-the-lost-flashes.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- get-flashes-left-out
+```
+
+</Tab>
+</Tabs>
+
+<include meta='title="200"'>../../../../examples/answers/get-flashes-left-out.json</include>
+
+Each entry of `Flashes` is about the same Clips:
+
+- **`Clips`** flash too soon. There are several where they flash at the same moment, or where one light flashes by all of them together: one Clip gives its level, another sets `Mode` to `Flash`. Where a Clip fades into the next one on its Lane, both make the light, and either may be named.
+- **`TooSoonAfter`** are the Clips whose flashes came right before, or too many of them within five seconds. It is empty where the Clips flash too often by themselves.
+- **`Beats`** says when, in beats of the Show.
+
+**Fix:** let one of the Clips start later, flash less often or fade in, or take it out. A Clip that answers every kick flashes with every kick, so give it a kind of sound that comes less often, or let its light ring on so long that it hardly fades before the next one.
+
+While `bIsLooking` is `true`, the Stage is still loading the Score or looking through it, and names none. The [state](/docs/remote-control/state) says the same in `bIsLookingOverScore`, and counts the flashes in `FlashesLeftOut`. After a change to the Score, the Stage looks again at the part you changed.
+
+The answer is for the Score alone, played from its start with full flashes. What [you set yourself](/docs/lights/playback-and-programmer), a jump into the middle or [softened flashes](/docs/lights/flash-warning) can change which ones play.
 
 ## What it does not check
 

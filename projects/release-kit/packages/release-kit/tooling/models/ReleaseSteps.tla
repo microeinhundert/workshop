@@ -124,12 +124,14 @@ Init ==
 
 Left(group, r) == IF group = r THEN None ELSE group
 
-\* What a run forgets when a job of it ends: everything it read.
+\* What a run forgets where no later step reads it: all it built and read for this version. Each job does so
+\* with the last step that reads any of it, so runs that differ in nothing a later step sees are one state.
 Forget(r) ==
   /\ seen' = [seen EXCEPT ![r] = FALSE]
   /\ plan' = [plan EXCEPT ![r] = "none"]
   /\ snap' = [snap EXCEPT ![r] = "none"]
   /\ aim' = [aim EXCEPT ![r] = 0]
+  /\ art' = [art EXCEPT ![r] = NoContent]
 
 \* The draft GitHub Release left on a rejected version is deleted (`deleteDrafts`): drafts only.
 SweptN(v) == IF SweepRejectedDrafts /\ gh[v] = "draft" THEN 0 ELSE ghN[v]
@@ -147,11 +149,7 @@ Sweep(v) ==
 \* A status write of a deploy job (`advance`): judged by the table against the Deployment as the
 \* job holds it, which is what the write before left, and added on top of whatever the Deployment
 \* holds by now.
-Advance(r, v, to) ==
-  IF Moves(snap[r], to)
-    THEN /\ dep' = [dep EXCEPT ![v] = to]
-         /\ snap' = [snap EXCEPT ![r] = to]
-    ELSE UNCHANGED <<dep, snap>>
+Advance(r, v, to) == dep' = IF Moves(snap[r], to) THEN [dep EXCEPT ![v] = to] ELSE dep
 
 \* `npm stage publish`, create-if-absent on npm: a version staged meanwhile is compared instead.
 Staging(r, v, then) ==
@@ -169,8 +167,7 @@ Staging(r, v, then) ==
 Start(r) ==
   /\ pc[r] = "idle"
   /\ pc' = [pc EXCEPT ![r] = "build"]
-  /\ ver' = [ver EXCEPT ![r] = 1]
-  /\ UNCHANGED <<merged, art, localVars, lane, rel, worldVars, crashes>>
+  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, worldVars, crashes>>
 
 \* `build`: the artifact and its artifact.json, built once per run with no lane in scope.
 Build(r) ==
@@ -199,14 +196,16 @@ PubCheck(r) ==
            ELSE /\ pc' = [pc EXCEPT ![r] = "pubstage"]
                 /\ lane' = r
                 /\ UNCHANGED <<reg, regC, offered>>
-  /\ UNCHANGED <<merged, ver, art, localVars, rel, tag, ghN, gh, dep, latest, webRej, rejRec, crashes>>
+  /\ art' = IF pc'[r] = "pubstage" THEN art ELSE [art EXCEPT ![r] = NoContent]
+  /\ UNCHANGED <<merged, ver, localVars, rel, tag, ghN, gh, dep, latest, webRej, rejRec, crashes>>
 
 \* `npm stage publish` on what the guard read; the publish job ends and leaves the lane group.
 PubStage(r) ==
   /\ pc[r] = "pubstage"
   /\ Staging(r, ver[r], "relread")
+  /\ art' = [art EXCEPT ![r] = NoContent]
   /\ lane' = Left(lane, r)
-  /\ UNCHANGED <<merged, ver, art, localVars, rel, tag, ghN, gh, dep, latest, webRej, rejRec, crashes>>
+  /\ UNCHANGED <<merged, ver, localVars, rel, tag, ghN, gh, dep, latest, webRej, rejRec, crashes>>
 
 \* The release job enters the Project's release group and reads the release's `Publish` back
 \* (`readBack`, `probeNpm`): a version on the registry is tagged and drafted, one npm freed on a
@@ -240,9 +239,10 @@ RelCreate(r) ==
        THEN UNCHANGED <<ghN, gh>>
        ELSE /\ ghN' = [ghN EXCEPT ![v] = @ + 1]
             /\ gh' = [gh EXCEPT ![v] = "draft"]
+  /\ seen' = [seen EXCEPT ![r] = FALSE]
   /\ pc' = [pc EXCEPT ![r] = "depplan"]
   /\ rel' = Left(rel, r)
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, reg, regC, offered, tag, dep, latest, webRej, rejRec,
+  /\ UNCHANGED <<merged, ver, art, plan, snap, aim, lane, reg, regC, offered, tag, dep, latest, webRej, rejRec,
                  crashes>>
 
 \* The release job's sweep of a version npm freed (`tagOrSweep`, `deleteDrafts`); the job ends.
@@ -292,16 +292,20 @@ DepPlan(r) ==
 DepEnsure(r) ==
   LET v == ver[r]
       renewed == dep[v] = "none" \/ (plan[r] = "approve" /\ dep[v] = "inactive")
-      found == IF renewed THEN "new" ELSE dep[v] IN
+      found == IF renewed THEN "new" ELSE dep[v]
+      closed == plan[r] # "await" /\ found \in {"success", "rejected"} IN
   /\ pc[r] = "depensure"
   /\ dep' = [dep EXCEPT ![v] = found]
-  /\ snap' = [snap EXCEPT ![r] = found]
+  /\ IF closed
+       THEN Forget(r)
+       ELSE /\ snap' = [snap EXCEPT ![r] = found]
+            /\ UNCHANGED <<art, seen, plan, aim>>
   /\ pc' = [pc EXCEPT ![r] =
        CASE plan[r] = "await" -> "depreread"
          [] plan[r] # "await" /\ found = "success" -> "driftread"
          [] plan[r] # "await" /\ found = "rejected" -> "next"
          [] OTHER -> "depinprogress"]
-  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+  /\ UNCHANGED <<merged, ver, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
                  webRej, rejRec, crashes>>
 
 \* `awaitApproval` reads the Deployments again: a rejection recorded while the run was in flight
@@ -311,18 +315,20 @@ DepReread(r) ==
   /\ pc[r] = "depreread"
   /\ IF v \in rejRec
        THEN /\ Sweep(v)
+            /\ Forget(r)
             /\ pc' = [pc EXCEPT ![r] = "next"]
        ELSE /\ pc' = [pc EXCEPT ![r] = "deppending"]
-            /\ UNCHANGED <<reg, regC, ghN, gh>>
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, offered, tag, dep, latest, webRej, rejRec, crashes>>
+            /\ UNCHANGED <<art, localVars, reg, regC, ghN, gh>>
+  /\ UNCHANGED <<merged, ver, lane, rel, offered, tag, dep, latest, webRej, rejRec, crashes>>
 
 \* The `pending` status, a Deployment's first status alone, by what the job read of it: a
 \* rejection recorded since the second read stays in the history under it.
 DepPending(r) ==
   /\ pc[r] = "deppending"
   /\ Advance(r, ver[r], "pending")
+  /\ Forget(r)
   /\ pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+  /\ UNCHANGED <<merged, ver, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
                  webRej, rejRec, crashes>>
 
 \* `finishApproval`, first write: `in_progress`, unless a cut-off run left it there or the
@@ -330,6 +336,7 @@ DepPending(r) ==
 DepInProgress(r) ==
   /\ pc[r] = "depinprogress"
   /\ Advance(r, ver[r], "in_progress")
+  /\ snap' = [snap EXCEPT ![r] = IF Moves(@, "in_progress") THEN "in_progress" ELSE @]
   /\ pc' = [pc EXCEPT ![r] = "deppublish"]
   /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
                  webRej, rejRec, crashes>>
@@ -349,8 +356,9 @@ DepPublish(r) ==
 DepSuccess(r) ==
   /\ pc[r] = "depsuccess"
   /\ Advance(r, ver[r], "success")
+  /\ Forget(r)
   /\ pc' = [pc EXCEPT ![r] = "driftread"]
-  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+  /\ UNCHANGED <<merged, ver, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
                  webRej, rejRec, crashes>>
 
 \* `supersede`, read: the version's Deployment in the lane as it is now, "none" where the version
@@ -366,8 +374,9 @@ DepSupRead(r) ==
 DepInactive(r) ==
   /\ pc[r] = "depinactive"
   /\ Advance(r, ver[r], "inactive")
+  /\ Forget(r)
   /\ pc' = [pc EXCEPT ![r] = "driftread"]
-  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+  /\ UNCHANGED <<merged, ver, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
                  webRej, rejRec, crashes>>
 
 \* The deploy job's sweep of a version with a recorded rejection (`sweepRejected`).
@@ -389,9 +398,9 @@ DriftRead(r) ==
 DriftWrite(r) ==
   /\ pc[r] = "driftwrite"
   /\ latest' = IF aim[r] # 0 THEN aim[r] ELSE latest
+  /\ Forget(r)
   /\ pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, ghN, gh, dep, webRej,
-                 rejRec, crashes>>
+  /\ UNCHANGED <<merged, ver, lane, rel, reg, regC, offered, tag, ghN, gh, dep, webRej, rejRec, crashes>>
 
 \* The deploy job ends and leaves the lane group; the plan moves on to the next version.
 NextVersion(r) ==
@@ -400,10 +409,10 @@ NextVersion(r) ==
        THEN /\ pc' = [pc EXCEPT ![r] = "build"]
             /\ ver' = [ver EXCEPT ![r] = @ + 1]
        ELSE /\ pc' = [pc EXCEPT ![r] = "idle"]
-            /\ UNCHANGED ver
+            /\ ver' = [ver EXCEPT ![r] = 1]
   /\ lane' = Left(lane, r)
   /\ Forget(r)
-  /\ UNCHANGED <<merged, art, rel, worldVars, crashes>>
+  /\ UNCHANGED <<merged, rel, worldVars, crashes>>
 
 \* A final failure (a version on the registry with other contents, or one never staged) fails the run.
 Fail(r) ==
@@ -412,7 +421,8 @@ Fail(r) ==
   /\ lane' = Left(lane, r)
   /\ rel' = Left(rel, r)
   /\ Forget(r)
-  /\ UNCHANGED <<merged, ver, art, worldVars, crashes>>
+  /\ ver' = [ver EXCEPT ![r] = 1]
+  /\ UNCHANGED <<merged, worldVars, crashes>>
 
 \* The run is cut off before its next step (cancelled, runner lost, transient failure out of retries).
 Crash(r) ==
@@ -423,7 +433,8 @@ Crash(r) ==
   /\ lane' = Left(lane, r)
   /\ rel' = Left(rel, r)
   /\ Forget(r)
-  /\ UNCHANGED <<merged, ver, art, worldVars>>
+  /\ ver' = [ver EXCEPT ![r] = 1]
+  /\ UNCHANGED <<merged, worldVars>>
 
 RunStep(r) ==
   \/ Start(r) \/ Build(r) \/ PubCheck(r) \/ PubStage(r) \/ RelRead(r) \/ TagAndProbe(r) \/ RelCreate(r)

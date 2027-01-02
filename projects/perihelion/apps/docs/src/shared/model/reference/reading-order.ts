@@ -265,6 +265,12 @@ export const READING_ORDER: readonly string[] = [
   'MostFlashesASecond',
   'MostFlashesInFiveSeconds',
   'FlashesHeldBack',
+  'bIsLookingOverScore',
+  'FlashesLeftOut',
+  'bIsLooking',
+  'Flashes',
+  'Clips',
+  'TooSoonAfter',
   'bAreScreensHeldBack',
   // What the heads were asked for and cannot show.
   'HeadsWithoutImage',

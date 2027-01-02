@@ -10,6 +10,7 @@
 #include "PerihelionColorPresets.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionFlashes.h"
+#include "PerihelionFlashesLeftOut.h"
 #include "PerihelionLasers.h"
 #include "PerihelionNextAct.h"
 #include "PerihelionPixelLines.h"
@@ -50,6 +51,7 @@ namespace Perihelion
 	class FDesk;
 	class FDrawingMessage;
 	class FDrawingQueue;
+	class FFlashReviewer;
 	class FFlashWarningHost;
 	class FOpeningNames;
 	class FPictureDelay;
@@ -92,7 +94,7 @@ public:
 	 * The version of the stage's Remote Control API, which `GetApi` answers:
 	 * raised by every change a client would see (`FPerihelionApi::Version`).
 	 */
-	static constexpr int32 ApiVersion = 16;
+	static constexpr int32 ApiVersion = 17;
 
 	/**
 	 * Creates the root, the rails' and flown battens' carriers at rest and one default
@@ -337,6 +339,13 @@ public:
 	FPerihelionStageState GetState() const;
 
 	/**
+	 * Which flashes of the score that plays the limit on flicker leaves out, by clip and beat. The
+	 * stage looks a score over as it is loaded, and the state says when it has.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionFlashesLeftOut GetFlashesLeftOut() const;
+
+	/**
 	 * What the stage's Remote Control API is: its version and the stage's own WebSocket messages.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
@@ -395,6 +404,11 @@ private:
 	 * Has the show play to the track that has become ready since the last tick, if one has, and says what follows it.
 	 */
 	void LetTracksLand();
+
+	/**
+	 * Has the flashes of the score that plays looked over, or waits with that while another is on its way.
+	 */
+	void FollowScore();
 
 	/**
 	 * Has the desk play the score of a track, for as long as that lasts, and the hall sound with it.
@@ -570,6 +584,11 @@ private:
 	 * The tracks the show is played to; every stage has its own list from its construction.
 	 */
 	TSharedPtr<Perihelion::FShowLoader> Tracks;
+
+	/**
+	 * What looks over the score that plays for flashes the limit on flicker leaves out.
+	 */
+	TSharedPtr<Perihelion::FFlashReviewer> Reviewer;
 
 	/**
 	 * What the desk and the sound were last told comes after the track that plays; null where nothing does.

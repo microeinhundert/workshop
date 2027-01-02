@@ -313,7 +313,7 @@ namespace Perihelion
 		}
 	}
 
-	void FRoomLights::Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step)
+	void FRoomLights::Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step, FFlashWitness* const Witness)
 	{
 		PlayedAt = Step.DeviceSeconds;
 		Ask(Asked, Step.DeviceSeconds, AheadStep, Last);
@@ -323,30 +323,146 @@ namespace Perihelion
 			Softened->Play(Last, Step.WorldSeconds);
 		}
 
-		for (int32 Index = 0; Index < StrobeCount; ++Index)
-		{
-			// A glow outlasts the cue that lit it, in that cue's colour.
-			Strobes[Index] = Softened && Softened->Lamps[Index].bIsKept ? Strobes[Index] : Asked.Strobes[Index];
-		}
-
-		Limit.Play(Step, Last.Sources);
+		Limit.Play(Step, Last.Sources, Witness);
+		double Together = 0.0;
 
 		for (int32 Light = 0; Light < LightCount; ++Light)
 		{
 			const double Share = Last.Flashes[Light] * Limit.Passed(Light);
 			const double Level = Last.Levels[Light];
 			const double Unheld = Last.Flashes[Light] * Level;
+			Together += Share * Level;
 			Most[Light] = bIsFrameNew ? Share * Level : FMath::Max(Most[Light], Share * Level);
 			MostUnheld[Light] = bIsFrameNew ? Unheld : FMath::Max(MostUnheld[Light], Unheld);
 			Shown[Light] = Level > 0.0 ? FMath::Min(Most[Light] / Level, 1.0) : Share;
 		}
 
+		MostTogether = bIsFrameNew ? Together : FMath::Max(MostTogether, Together);
+		LeastTogether = FMath::Min(bIsFrameNew ? LastTogether : LeastTogether, Together);
+		RiseTogether = FMath::Max(bIsFrameNew ? 0.0 : RiseTogether, Together - LeastTogether);
+		LastTogether = Together;
+		TakeStrobes(Asked);
 		bIsFrameNew = false;
+	}
+
+	void FRoomLights::TakeStrobes(const FShowFrame& Asked)
+	{
+		// What the last step gives of the strobes, and what the
+		// picture would show of them on top of that, by their most.
+		double Gives = 0.0;
+		double Added = 0.0;
+		bIsHolding = false;
+
+		/**
+		 * The most of a strobe that the picture can show.
+		 */
+		const auto MostOf = [this](const int32 Index) {
+			return FMath::Min(Most[FixtureCount + Index], Strobes[Index].Level);
+		};
+
+		for (int32 Index = 0; Index < StrobeCount; ++Index)
+		{
+			const int32 Light = FixtureCount + Index;
+			FShownStrobe& Strobe = Strobes[Index];
+			const double Given = Last.Flashes[Light] * Limit.Passed(Light) * Last.Levels[Light];
+			const bool bHadLitUp = Strobe.bHasLitUp && !bIsFrameNew;
+			// A softened glow lasts for many pictures by itself.
+			Strobe.bHasLitUp = !Softened && (bHadLitUp || Given > Strobe.Given);
+			Strobe.Given = Given;
+
+			if (Strobe.bHasLitUp && !bHadLitUp)
+			{
+				// What the frame saw before is the end of a flash that the last one has shown.
+				Most[Light] = Given;
+			}
+
+			if (!Strobe.bHasLitUp || Given >= Most[Light])
+			{
+				// A glow outlasts the cue that lit it, in that cue's colour.
+				Strobe.State = Softened && Softened->Lamps[Index].bIsKept ? Strobe.State : Asked.Strobes[Index];
+				Strobe.Level = Last.Levels[Light];
+			}
+
+			bIsHolding |= MostOf(Index) > Last.Levels[Light];
+			Added += MostOf(Index) - Given;
+			Gives += Given;
+		}
+
+		MostOfStrobes = bIsFrameNew ? Gives : FMath::Max(MostOfStrobes, Gives);
+		const double Kept = Added > 0.0 ? FMath::Clamp((MostForStrobes() - Gives) / Added, 0.0, 1.0) : 1.0;
+
+		for (int32 Index = 0; Index < StrobeCount; ++Index)
+		{
+			if (const FShownStrobe& Strobe = Strobes[Index]; Strobe.Level > 0.0)
+			{
+				Shown[FixtureCount + Index] = (Strobe.Given + Kept * (MostOf(Index) - Strobe.Given)) / Strobe.Level;
+			}
+		}
+	}
+
+	double FRoomLights::MostForStrobes() const
+	{
+		if (RiseTogether >= FFlashCount::Swing)
+		{
+			return MostOfStrobes;
+		}
+
+		double Others = 0.0;
+
+		for (int32 Light = 0; Light < LightCount; ++Light)
+		{
+			const bool bIsStrobe = Light >= FixtureCount && Light < FirstLine;
+			// The picture shows each by its most, up to what the last step asks of it.
+			Others += bIsStrobe ? 0.0 : FMath::Min(Most[Light], Last.Levels[Light]);
+		}
+
+		// A picture that is darker than a swing in all is no flash, whatever was before it.
+		constexpr double TooLittle = 0.999 * FFlashCount::Swing;
+
+		return FMath::Max(MostTogether, TooLittle) - Others;
+	}
+
+	bool FRoomLights::GoesOnLike(const FRoomLights& Other) const
+	{
+		check(!Softened && !Other.Softened);
+
+		return Last.FlamesSince == Other.Last.FlamesSince && Last.FlamesBeganAt == Other.Last.FlamesBeganAt && Limit.GoesOnLike(Other.Limit);
+	}
+
+	FRoomLight FRoomLights::LightAt(const int32 Source)
+	{
+		if (Source < FixtureCount)
+		{
+			return {.Kind = FRoomLight::EKind::Head, .Index = Source};
+		}
+
+		if (Source < FirstLine)
+		{
+			return {.Kind = FRoomLight::EKind::Strobe, .Index = Source - FixtureCount};
+		}
+
+		if (Source < FlamesLight)
+		{
+			return {.Kind = FRoomLight::EKind::PixelLine, .Index = Source - FirstLine};
+		}
+
+		return Source == FlamesLight ? FRoomLight{.Kind = FRoomLight::EKind::Flames} : FRoomLight{.Kind = FRoomLight::EKind::Panels, .Index = Source - FirstGroup};
+	}
+
+	bool FRoomLights::IsIn(const int32 Source, const uint32 Groups)
+	{
+		return Groups == 0 || (Source >= FirstGroup && (Groups >> (Source - FirstGroup) & 1U) != 0);
+	}
+
+	TOptional<FDeviceSeconds> FRoomLights::BeganAt(const int32 Source) const
+	{
+		return Last.Sources[Source].BeganAt;
 	}
 
 	void FRoomLights::StartFrame()
 	{
 		Before = Shown;
+		bWasHolding = bIsHolding;
 		bIsFrameNew = true;
 	}
 
@@ -359,7 +475,7 @@ namespace Perihelion
 
 		for (int32 Index = 0; Index < StrobeCount; ++Index)
 		{
-			Frame.Strobes[Index] = Strobes[Index];
+			Frame.Strobes[Index] = Strobes[Index].State;
 			Frame.Strobes[Index].Flashed = Shown[FixtureCount + Index];
 		}
 
@@ -406,7 +522,8 @@ namespace Perihelion
 
 	bool FRoomLights::HasChanged() const
 	{
-		return Shown != Before;
+		// A strobe that stayed lit may show the same share of no light after that.
+		return Shown != Before || bIsHolding || bWasHolding;
 	}
 
 	void FRoomLights::OnClockSet()
@@ -488,9 +605,9 @@ namespace Perihelion
 			}
 
 			// Behind the clocks, so that a frame it plays anew has them as they are then.
-			if (RunOn)
+			if (RunOn && !RunOn((Played + 1) * DeviceStep, Asked))
 			{
-				RunOn((Played + 1) * DeviceStep, Asked);
+				break;
 			}
 		}
 

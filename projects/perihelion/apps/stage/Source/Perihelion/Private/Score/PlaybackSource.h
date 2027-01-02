@@ -85,6 +85,15 @@ namespace Perihelion
 		 */
 		virtual void Hang(FShowFrame& Frame) const = 0;
 
+		/**
+		 * Whether Clips play it, which may ask for any flash at any
+		 * beat. The built-in show keeps to the limit by itself.
+		 */
+		virtual bool HasClips() const
+		{
+			return false;
+		}
+
 	protected:
 		/**
 		 * Makes the state at one of its moments, seconds; `StateAt` says whose it is.

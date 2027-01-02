@@ -8,10 +8,10 @@
 namespace Perihelion
 {
 	/**
-	 * The light of the held pictures over the show's steps to come, as they run on if no command
-	 * changes them, over the show's own pictures as they stand when it is made; the opening's hit alone plays on
-	 * beneath them. It draws a step once, however many looks ahead ask for it, so a look that another overtakes leaves
-	 * what it drew to that one. It has copies of all it reads, so any thread may ask, one at a time.
+	 * The light of the held pictures over the show's steps to come, as they run on if no command changes them, over
+	 * the show's own pictures as they stand when it is made; the opening's hit and the Clips of a Score alone play
+	 * on beneath them. It draws a step once, however many looks ahead ask for it, so a look that another overtakes
+	 * leaves what it drew to that one. It has copies of all it reads, so any thread may ask, one at a time.
 	 */
 	class FPicturesAhead : public FNoncopyable
 	{

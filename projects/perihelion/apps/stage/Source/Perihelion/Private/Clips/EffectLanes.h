@@ -24,6 +24,11 @@ namespace Perihelion
 		 */
 		FEffectsState At(double Seconds) const;
 
+		/**
+		 * The Clip whose flames burn or burnt last at a moment; none before the first.
+		 */
+		TOptional<FClipPlace> FlamesOf(double Seconds) const;
+
 	private:
 		/**
 		 * A firing in seconds.

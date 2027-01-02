@@ -16,9 +16,13 @@ For a change to `Source/`, `Shaders/` or `Config/` ([Work tracking](../../../../
   - `npm run unreal:test -- --filter Perihelion.<Spec> --filter Perihelion.<Spec>`, every affected Spec in this one command and never one command for each, after [the generate it needs](engine-runs.md#what-needs-a-generate);
   - `npm run -s comments -- --since <base>` and `npm run fmt:source:check`;
   - its pictures.
+- **Many groups of Specs go in one run, never one after another.** Each `unreal:test -- --filter` starts the engine anew, about 25 s before its first test: thirty groups in a row took 20 to 35 minutes, the whole suite on its several engines 14m 27s.
+  - **Where `--filter` takes several prefixes** (`unreal:test -- --help` says "repeatable"), give them all in one call.
+  - **Where it takes one**, up to about five short groups take a call each. For more, or with `Perihelion.StageShow` (7m 40s) or `Perihelion.Opening` (4m 47s, most of it `OpeningVoice`) among them, run the whole `unreal:test` in their place.
+- **The lint beside the tests.** `unreal:lint -- --since <base>` over a few units runs beside `unreal:test -- --filter`, within [the load a machine carries](../../../../docs/agents/environments.md#local-sessions). The whole lint and the whole `unreal:test` run one after the other: each takes as many processes as the machine's memory holds for it alone.
 - **On which system.** One is enough for a change that says nothing of either. What is under `#if PLATFORM_…`, in a section of `Config/` for one system, or in `engine-platform.ts` is run on the system it is for, and a change to HLSL compiled on both before a pull request into `main`, since Metal and Vulkan refuse different things. Say in the pull request what was run on one alone.
 - **While `unreal:test` runs, edit nothing in `Shaders/`**: the binary is built, but the engine reads the shaders from the checkout as it runs, so Specs fail that the change has nothing to do with.
-- **The wide checks** run once each and after the review, as [Work tracking](../../../../docs/agents/work-tracking.md#the-steps-of-a-tickets-session) says:
+- **The wide checks** run once each, after the review and beside CI, as [Work tracking](../../../../docs/agents/work-tracking.md#the-steps-of-a-tickets-session) says:
   - **For a pull request into a spec's branch**, of one ticket or a group: the whole `unreal:test`, beside the ticket's checks. Its lint stays `--since <base>`.
   - **The whole stage's checks**, for a pull request into `main`; for a spec its last ticket runs them: `unreal:build`, `unreal:global-shaders`, `unreal:generate -- --twice` where the Generator changed, `unreal:test`, the whole `unreal:lint`, and `compare:reaches` where a light, a mesh or the ray-traced scene changed.
 

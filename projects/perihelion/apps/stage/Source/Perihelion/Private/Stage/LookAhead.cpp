@@ -14,14 +14,21 @@ namespace Perihelion
 		FShowFrame Beneath = Under;
 		FRoomLights::FRunOn RunOn;
 
-		if (bDoHeadsRun || Pictures)
+		const bool bDoClipsPlay = Rate > 0.0 && Playback.HasClips();
+
+		if (bDoHeadsRun || bDoClipsPlay || Pictures)
 		{
 			const int32 First = ShowSteps::Nearest(From.Seconds);
 
-			RunOn = [this, bDoHeadsRun, &Beneath, First, Last = First + FRoomLights::StepsAhead(Rate), &bIsOvertaken](const double Ahead, FShowFrame& Frame) {
+			RunOn = [this, bDoHeadsRun, bDoClipsPlay, &Beneath, First, Last = First + FRoomLights::StepsAhead(Rate), &bIsOvertaken](const double Ahead, FShowFrame& Frame) {
+				if (bIsOvertaken)
+				{
+					return false;
+				}
+
 				const FShowMoment Then = Playback.MomentInShow(From, From.Seconds + Ahead);
 
-				if (Then.OpeningSeconds || Then.IsDark())
+				if (bDoClipsPlay || Then.OpeningSeconds || Then.IsDark())
 				{
 					Beneath = Programmer.FrameUnderHeads(Programmer.StateOver(Playback.StateAt(Then), Rate), Step.DeviceSeconds + Ahead, 0.0);
 					const FPanelsLight Picture = Frame.Picture;
@@ -38,6 +45,8 @@ namespace Perihelion
 				{
 					Frame.Picture = Pictures->At(FMath::Min(First + ShowSteps::Nearest(Ahead), Last), Last, bIsOvertaken).Get(Frame.Picture);
 				}
+
+				return true;
 			};
 		}
 

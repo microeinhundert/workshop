@@ -23,6 +23,7 @@ import { drawATunnel } from '#examples/client/draw-a-tunnel.ts';
 import { drawTheLines } from '#examples/client/draw-the-lines.ts';
 import { fadeToSmoke } from '#examples/client/fade-to-smoke.ts';
 import { fillTheLamp } from '#examples/client/fill-the-lamp.ts';
+import { findTheLostFlashes } from '#examples/client/find-the-lost-flashes.ts';
 import { fireTheConfetti } from '#examples/client/fire-the-confetti.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
 import { fireTheJets } from '#examples/client/fire-the-jets.ts';
@@ -113,6 +114,7 @@ const PROGRAMS = LookupTable.make({
   'client/draw-the-lines.ts': Effect.asVoid(drawTheLines),
   'client/fade-to-smoke.ts': Effect.asVoid(fadeToSmoke),
   'client/fill-the-lamp.ts': Effect.asVoid(fillTheLamp),
+  'client/find-the-lost-flashes.ts': Effect.asVoid(findTheLostFlashes),
   'client/fire-the-confetti.ts': Effect.asVoid(fireTheConfetti),
   'client/fire-the-flames.ts': Effect.asVoid(fireTheFlames),
   'client/fire-the-jets.ts': Effect.asVoid(fireTheJets),

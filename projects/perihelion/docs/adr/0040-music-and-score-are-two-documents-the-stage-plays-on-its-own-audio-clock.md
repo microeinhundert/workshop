@@ -30,6 +30,6 @@ Today the Stage plays a built-in Score of 90 seconds at 128 BPM, and a program t
 
 - The Stage gains the playing of a sound file and of a loaded Score, in place of the built-in one while a Track plays.
 - Presets, selection rules and phasers (#2551) come first: they are what a Clip holds.
-- The flicker limit stays on and holds for every Score. At 128 BPM not even one flash a beat passes for long, so a Show gets its energy from movement, colour, chases, lasers and pixel lines, and keeps flashes for the drop. The editor shows each flash the limit leaves out.
+- The flicker limit stays on and holds for every Score. At 128 BPM one flash a beat passes and no more, so a Show gets its energy from movement, colour, chases, lasers and pixel lines, and keeps flashes for the drop. The editor shows each flash the limit leaves out.
 - The audience follows the energy and the Acts. The View stays the watcher's choice and has no Lane.
 - A headset fits the same protocol, since the Stage fetches by ID and plays alone. Finding and pairing devices is a decision of its own, taken only once a slice of the Stage has been shown to hold 90 frames a second on it ([research](../research/stage-on-vision-pro.md)).

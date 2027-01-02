@@ -1,13 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Path } from 'effect';
-import { ChildProcess } from 'effect/process';
-
-/**
- * The folder of the TLA+ models, from this test's folder (tests/features/power/lib).
- */
-const MODELS = ['..', '..', '..', '..', 'tooling', 'models'];
+import { modelCheckOf } from '@microeinhundert/test-kit/model-checks';
+import { Duration, Effect } from 'effect';
 
 /**
  * How long one model check may take; the kit's design explores about 120
@@ -16,20 +10,9 @@ const MODELS = ['..', '..', '..', '..', 'tooling', 'models'];
 const CHECK_TIMEOUT = Duration.seconds(120);
 
 /**
- * The exit code and output of `everystate` on the keep-awake model with the given configuration.
+ * The check of the keep-awake model with one of its configurations.
  */
-const modelCheck = Effect.fnUntraced(function* (configuration: string) {
-  const path = yield* Path.Path;
-  const models = path.join(import.meta.dirname, ...MODELS);
-
-  return yield* runProcess(
-    ChildProcess.make('npx', ['--no-install', 'everystate', '-config', path.join(models, configuration), path.join(models, 'KeepAwake.tla')], {
-      cwd: models,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-});
+const modelCheck = modelCheckOf(import.meta.dirname, '../../../../tooling/models/KeepAwake.tla');
 
 layer(NodeServices.layer, {
   timeout: CHECK_TIMEOUT,

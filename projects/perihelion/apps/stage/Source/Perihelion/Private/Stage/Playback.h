@@ -46,6 +46,11 @@ namespace Perihelion
 		bool IsOf(const IScoreSource& Score) const;
 
 		/**
+		 * Whether Clips play the score (`IPlaybackSource::HasClips`).
+		 */
+		bool HasClips() const;
+
+		/**
 		 * Where a moment of another show that is not over lies in this one: at the same, or at its end where it
 		 * is over by then, and the opening with it. That is the last step of a show that would begin again.
 		 */

@@ -231,31 +231,6 @@ namespace Perihelion::PixelLines
 		}
 
 		/**
-		 * What a tube shows on the mean, where a tube that shows the screens shows a colour of theirs.
-		 */
-		FLinearColor MeanOf(const FPixelTubeState& State, const int32 Tube, const FLinearColor& Picture)
-		{
-			if (State.Source == EPixelLineSource::Plain)
-			{
-				return ColorAt(State, Tube);
-			}
-
-			if (State.Source == EPixelLineSource::Screens)
-			{
-				return Picture * static_cast<float>(State.Level * State.Passed);
-			}
-
-			FLinearColor Sum = FLinearColor::Black;
-
-			for (int32 Read = 0; Read < MeanReads; ++Read)
-			{
-				Sum += ColorAt(State, Tube + (Read + 0.5) / MeanReads);
-			}
-
-			return Sum * (1.0f / MeanReads);
-		}
-
-		/**
 		 * The light of a line's tubes from one place along it up to another in a
 		 * frame, linear colour, 1 a channel's full light of one tube. The lines show
 		 * the screens' picture as the wall has it, whatever the other panels show.
@@ -385,6 +360,28 @@ namespace Perihelion::PixelLines
 		}
 
 		return FMath::Lerp(State.SecondColor, State.Color, static_cast<float>(Share)) * Level;
+	}
+
+	FLinearColor MeanOf(const FPixelTubeState& State, const int32 Tube, const FLinearColor& Picture)
+	{
+		if (State.Source == EPixelLineSource::Plain)
+		{
+			return ColorAt(State, Tube);
+		}
+
+		if (State.Source == EPixelLineSource::Screens)
+		{
+			return Picture * static_cast<float>(State.Level * State.Passed);
+		}
+
+		FLinearColor Sum = FLinearColor::Black;
+
+		for (int32 Read = 0; Read < MeanReads; ++Read)
+		{
+			Sum += ColorAt(State, Tube + (Read + 0.5) / MeanReads);
+		}
+
+		return Sum * (1.0f / MeanReads);
 	}
 
 	FLinearColor AskedOf(const FShowFrame& Frame, const int32 Line)

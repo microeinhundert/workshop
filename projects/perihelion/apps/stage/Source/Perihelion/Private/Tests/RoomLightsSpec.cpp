@@ -7,6 +7,7 @@
 #include "Screens/ScreenUses.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
+#include "Tests/ScoreExamples.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -356,6 +357,41 @@ void TestLimited(const TCHAR* const What, const TConstArrayView<double> Flashes)
 	}
 }
 
+/**
+ * The strobe field's light in a frame, at full as 1.
+ */
+static double StrobesLightOf(const Perihelion::FShowFrame& Shown)
+{
+	double Light = 0.0;
+
+	for (const Perihelion::FStrobeState& Strobe : Shown.Strobes)
+	{
+		Light += Perihelion::StrobeField::ShareOf(Perihelion::StrobeField::ShownOf(Strobe));
+	}
+
+	return Light;
+}
+
+/**
+ * A Lane whose Clips have some strobes each, `{}` for the whole field, flash once without a tail: the first at a
+ * beat, the others so many beats after each other. Each Clip is as short as its flash unless it is given a length.
+ */
+static FString HitsOf(const TArray<FString>& Targets, const double Beat, const double Apart, const double Intensity = 1.0, const double Length = 0.1)
+{
+	using namespace Perihelion;
+
+	TArray<FString> Clips;
+
+	for (int32 Index = 0; Index < Targets.Num(); ++Index)
+	{
+		const FString Target = Targets[Index].LeftChop(1) + (Targets[Index].Len() > 2 ? TEXT(",") : TEXT(""));
+		Clips.Add(ScoreExamples::ClipOf(*FString::Printf(TEXT("hit-%d-%d"), FMath::RoundToInt32(Length * 100.0), Index), Beat + Index * Apart, Length, 0.0, 0.0,
+			FString::Printf(TEXT(R"("Entries":[%s"Parameters":{"Intensity":{"Intensity":%f},"Mode":{"Mode":"Flash"},"Rate":{"Rate":0},"FlashSeconds":{"FlashSeconds":0.05}}}])"), *Target, Intensity)));
+	}
+
+	return ScoreExamples::LaneOf(TEXT("\"Strobes\""), *FString::Printf(TEXT("hits-%d"), FMath::RoundToInt32(Length * 100.0)), Clips);
+}
+
 END_DEFINE_SPEC(FRoomLightsSpec)
 
 void FRoomLightsSpec::Define()
@@ -608,6 +644,17 @@ void FRoomLightsSpec::Define()
 			TestTrue(FString::Printf(TEXT("%d frames hold the wall"), Held), Held > 40);
 		});
 
+		It(TEXT("looks no further ahead once it is told to end early"), [this]() {
+			const FRoomLights Lights;
+			int32 Asked = 0;
+			Lights.WouldHoldBack({}, {.DeviceSeconds = FDeviceSeconds(0.0), .WorldSeconds = 1.0 / 44.0}, [&Asked](const double /*Ahead*/, FShowFrame& /*Frame*/) {
+				constexpr int32 EndsAt = 3;
+
+				return ++Asked < EndsAt;
+			});
+			TestEqual(TEXT("How many steps it asks for"), Asked, 3);
+		});
+
 		It(TEXT("says that the LED panels are held by what the whole frame shows of them, however its picture dims from step to step"), [this]() {
 			using enum EPerihelionScreenSurfaces;
 
@@ -847,6 +894,145 @@ void FRoomLightsSpec::Define()
 
 				TestTrue(FString::Printf(TEXT("At %.0f ms a frame the drop gives %.2f of the field"), Slow * 1000.0, Brightest), Brightest >= LitByAHit);
 			}
+		});
+
+		It(TEXT("without a tail stays lit until a picture has shown it, at ten pictures a second too, and no longer than its time where they come fast"), [this]() {
+			/**
+			 * A hit of a Score.
+			 */
+			struct FHit
+			{
+				/**
+				 * What it is.
+				 */
+				const TCHAR* Name;
+
+				/**
+				 * The Score it is in; none for the built-in one.
+				 */
+				TSharedPtr<const FLoadedScore> Score;
+
+				/**
+				 * When it begins, seconds.
+				 */
+				double Seconds;
+
+				/**
+				 * The least light it gives, the field's at full as 1.
+				 */
+				double Light;
+			};
+
+			const TSharedRef<const FLoadedScore> Loaded = ScoreExamples::LoadLanes({HitsOf({TEXT("{}")}, 8.0, 0.0)});
+			TArray<FHit> Hits;
+			Hits.Add({TEXT("the hit of a loaded Score"), Loaded, Loaded->Music().SecondsAt(8.0), 1.0});
+
+			// The drop's hits without a tail, and what the softest gives of the field.
+			for (const double Beat : {97.0, 98.0, 104.0, 120.0})
+			{
+				Hits.Add({TEXT("a hit of the built-in Score"), nullptr, Beat * 60.0 / Score::Tempo, 0.5});
+			}
+
+			for (const FHit& Hit : Hits)
+			{
+				for (const double PicturesASecond : {10.0, 60.0})
+				{
+					// Where the pictures fall about the hit is the machine's.
+					for (int32 Offset = 0; Offset < 10; ++Offset)
+					{
+						const double Picture = 1.0 / PicturesASecond;
+						TUniquePtr<FDesk> Desk = Hit.Score ? MakeUnique<FDesk>(Hit.Score.ToSharedRef()) : MakeUnique<FDesk>();
+						// Far enough before it that the light a jump lands in leaves room for another flash.
+						Desk->SetTransport(At(Hit.Seconds - 1.5 + Picture * Offset / 10.0, true));
+						int32 Lit = 0;
+
+						while (Desk->Seconds() < Hit.Seconds + 0.3)
+						{
+							Desk->Advance(Picture);
+							Lit += Desk->Seconds() > Hit.Seconds - 0.05 && StrobesLightOf(Desk->Frame()) >= 0.5 * Hit.Light ? 1 : 0;
+						}
+
+						const int32 Most = FMath::CeilToInt32((0.05 + 2.0 * FDesk::MechanicsStepSeconds) * PicturesASecond) + 1;
+
+						if (Lit < 1 || Lit > Most)
+						{
+							AddError(FString::Printf(TEXT("%s at %.2f s lights %d pictures at %.0f a second, offset %d"), Hit.Name, Hit.Seconds, Lit, PicturesASecond, Offset));
+						}
+					}
+				}
+			}
+		});
+
+		It(TEXT("that stays lit for its picture makes no flash of several that the limit has seen one after the other"), [this]() {
+			// Row after row, a tenth of a second apart and each too faint for a flash: no two are ever lit at
+			// once, and a picture a fifth of a second long sees two of them, which would be one together.
+			constexpr double Intensity = 0.7;
+			TArray<FString> Rows[2];
+
+			for (int32 Row = 0; Row < StrobeRowCount; ++Row)
+			{
+				Rows[Row % 2].Add(FString::Printf(TEXT(R"({"Row":{"Row":%d}})"), Row));
+			}
+
+			// Every other Clip plays on after its flash, and asks for its light still.
+			const TSharedRef<const FLoadedScore> Chase = ScoreExamples::LoadLanes({HitsOf(Rows[0], 8.0, 0.4, Intensity, 0.39), HitsOf(Rows[1], 8.2, 0.4, Intensity)});
+			const double From = Chase->Music().SecondsAt(8.0) - 0.25;
+
+			/**
+			 * The most light a picture shows of the chase at so many a second.
+			 */
+			const auto MostAt = [&Chase, From](const double PicturesASecond) {
+				FDesk Desk(Chase);
+				Desk.SetTransport(At(From, true));
+				double Most = 0.0;
+
+				while (Desk.Seconds() < From + 1.5)
+				{
+					Desk.Advance(1.0 / PicturesASecond);
+					Most = FMath::Max(Most, StrobesLightOf(Desk.Frame()));
+				}
+
+				return Most;
+			};
+
+			const double AtOnce = MostAt(44.0);
+			const double Slowly = MostAt(5.0);
+			TestTrue(FString::Printf(TEXT("A row is lit, at %.3f, and two would flash"), AtOnce), AtOnce > FFlashCount::Swing / 2.0 && AtOnce < FFlashCount::Swing);
+			TestTrue(FString::Printf(TEXT("A slow picture shows them, at %.3f, and is no flash"), Slowly), Slowly >= AtOnce - 1e-4 && Slowly < FFlashCount::Swing);
+		});
+
+		It(TEXT("that takes the place of other light for a moment adds nothing to a picture that shows that light too"), [this]() {
+			// The wall, which gives as much as the field at full, is dark for as long as that is lit, so
+			// the room is as bright in every step and the limit sees no flash.
+			constexpr const TCHAR* White = TEXT(R"("Crossing":"Cut","Entries":[{"Surfaces":"Wall","Frame":"Panel","Layers":[{"Name":"White","Generator":"Gradient","Beats":{"Beats":0},"Palette":[{"R":1,"G":1,"B":1}],"Contrast":{"Values":[0.25]}}]}])");
+			const FString Wall = ScoreExamples::LaneOf(TEXT(R"("Screens","Surfaces":"Wall")"), TEXT("wall"), {ScoreExamples::ClipOf(TEXT("before"), 0.0, 8.0, 0.0, 0.0, White), ScoreExamples::ClipOf(TEXT("after"), 8.1, 4.0, 0.0, 0.0, White)});
+			FDesk Before(ScoreExamples::LoadLanes({Wall}));
+			Before.SetTransport(At(3.0, false));
+			const double Given = GroupsLightOf(Before.Frame(), {EPerihelionScreenSurfaces::Wall});
+			const TSharedRef<const FLoadedScore> Swap = ScoreExamples::LoadLanes({Wall, HitsOf({TEXT("{}")}, 8.0, 0.0)});
+			const double Seconds = Swap->Music().SecondsAt(8.0);
+
+			/**
+			 * The most light the field gives in a picture at so many a second.
+			 */
+			const auto MostAt = [&Swap, Seconds](const double PicturesASecond) {
+				FDesk Desk(Swap);
+				Desk.SetTransport(At(Seconds - 0.5, true));
+				double Most = 0.0;
+
+				while (Desk.Seconds() < Seconds + 0.5)
+				{
+					Desk.Advance(1.0 / PicturesASecond);
+					Most = FMath::Max(Most, StrobesLightOf(Desk.Frame()));
+				}
+
+				return Most;
+			};
+
+			const double AtOnce = MostAt(44.0);
+			const double Slowly = MostAt(4.0 / 0.9);
+			TestTrue(FString::Printf(TEXT("The field is lit by %.3f, as much as the wall by %.3f"), AtOnce, Given), AtOnce > FFlashCount::Swing && FMath::IsNearlyEqual(AtOnce, Given, 0.5 * FFlashCount::Swing));
+			TestTrue(FString::Printf(TEXT("A slow picture shows the wall, and of the field %.3f"), Slowly), Slowly < FFlashCount::Swing);
 		});
 
 		It(TEXT("goes out by itself where the desk holds on it, and burns where a capture holds the moment"), [this]() {

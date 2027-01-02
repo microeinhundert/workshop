@@ -31,7 +31,7 @@ npm run unreal:remote -- set-strobes --mode flash --intensity 1 --rate 0 --flash
 
 Send it again and it strikes again: setting `Mode` starts the flashes at that moment, even where the mode was `Flash` already. Leave `Mode` out to change only how they look.
 
-- **`FlashSeconds`** is how long the light stays full. 0.05 is a hard hit.
+- **`FlashSeconds`** is how long the light stays full. 0.05 is a hard hit. Where the computer draws so few pictures that a hit would be over before the next one, it stays lit for that picture, as far as [the limit on flicker](/docs/lights/flicker-limit) allows.
 - **`TailSeconds`** is how long it takes to die away. 0 cuts it off.
 
 At an `Intensity` of 1 the haze lights up with the crowd and the whole hall turns pale, as in the Show's own hits:

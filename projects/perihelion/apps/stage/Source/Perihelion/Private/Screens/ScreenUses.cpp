@@ -254,12 +254,11 @@ namespace Perihelion::ScreenUses
 		}
 
 		/**
-		 * Takes the colour of the show's own pictures in a state at some places, but at none on a face that is covered.
+		 * Takes the colour of a source's pictures at some places, but at none on a face that is covered.
 		 * The flags say whether the worker threads share the places.
 		 */
-		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
+		void TakePictures(const TConstArrayView<FScreenUseDrawing> Pictures, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
 		{
-			const TArray<FScreenUseDrawing> Pictures = IPlaybackSource::Of(State).PicturesFrom(State.Screens, State.Clock);
 			TArray<TArray<FPictureOnFace>> OnFaces;
 			OnFaces.SetNum(ScreenAtlas::Faces().Num());
 
@@ -274,7 +273,7 @@ namespace Perihelion::ScreenUses
 				}
 			}
 
-			ParallelFor(TEXT("ScreenUses.TakeShow"), Places.Num(), PlacesATask, [&Pictures, &Places, &OnFaces](const int32 Index) {
+			ParallelFor(TEXT("ScreenUses.TakePictures"), Places.Num(), PlacesATask, [&Pictures, &Places, &OnFaces](const int32 Index) {
 				FPlaceOfShow& Place = Places[Index];
 
 				for (const FPictureOnFace& Shown : OnFaces[Place.Place.Face])
@@ -282,6 +281,29 @@ namespace Perihelion::ScreenUses
 					Place.Show = ScreenLight::ComposedOver(Place.Show, Pictures[Shown.Picture], Shown.Map, Place.Place.Within);
 				}
 			}, Flags);
+		}
+
+		/**
+		 * The same of the show's own pictures in a state.
+		 */
+		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
+		{
+			TakePictures(IPlaybackSource::Of(State).PicturesFrom(State.Screens, State.Clock), Places, Covered, Flags);
+		}
+
+		/**
+		 * Every place the light is taken from, with nothing on it yet.
+		 */
+		TArray<FPlaceOfShow> DarkPlaces()
+		{
+			TArray<FPlaceOfShow> Places;
+
+			for (const FScreenPlace& Place : ScreenPlaces::All())
+			{
+				Places.Add({.Place = Place});
+			}
+
+			return Places;
 		}
 
 		/**
@@ -421,16 +443,18 @@ namespace Perihelion::ScreenUses
 	FPanelsLight LightOver(const FShowState& State, const TConstArrayView<FScreenUse> Uses, const double Beat)
 	{
 		const TArray<int32> Covered = FacesCovered(Uses);
-		TArray<FPlaceOfShow> Places;
-
-		for (const FScreenPlace& Place : ScreenPlaces::All())
-		{
-			Places.Add({.Place = Place});
-		}
-
+		TArray<FPlaceOfShow> Places = DarkPlaces();
 		TakeShow(State, Places, Covered, EParallelForFlags::None);
 
 		return SumOver(Places, Uses, Beat, EParallelForFlags::None);
+	}
+
+	FPanelsLight LightOf(const TConstArrayView<FScreenUseDrawing> Pictures)
+	{
+		TArray<FPlaceOfShow> Places = DarkPlaces();
+		TakePictures(Pictures, Places, {}, EParallelForFlags::ForceSingleThread);
+
+		return SumOver(Places, {}, 0.0, EParallelForFlags::ForceSingleThread);
 	}
 
 	FLight LightFrom(const FShowState& State, const TConstArrayView<FScreenUse> Uses, const double Beat, const TSet<int32>& Changing)

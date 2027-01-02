@@ -36,9 +36,9 @@ type AnswerTo = (url: string, body: string) => Schema.Json;
 
 /**
  * What a stage that answers as the recorded one did answers to a request, by its route and the text of its body: its
- * version, its state, the moment, or, to a command, that it plays it as asked.
+ * version, its state, the flashes of a Score it leaves out, the moment, or, to a command, that it plays it as asked.
  */
-const recordedAnswers = Effect.map(sessionQuotes, ({ api, firstState, readSeconds }): AnswerTo => {
+const recordedAnswers = Effect.map(sessionQuotes, ({ api, firstState, flashesLeftOut, readSeconds }): AnswerTo => {
   return (url, body) => {
     if (pipe(body, String.includes('"functionName":"GetApi"'))) {
       return api;
@@ -46,6 +46,10 @@ const recordedAnswers = Effect.map(sessionQuotes, ({ api, firstState, readSecond
 
     if (pipe(body, String.includes('"functionName":"GetState"'))) {
       return firstState;
+    }
+
+    if (pipe(body, String.includes('"functionName":"GetFlashesLeftOut"'))) {
+      return flashesLeftOut;
     }
 
     if (pipe(url, String.endsWith('/remote/object/property'))) {

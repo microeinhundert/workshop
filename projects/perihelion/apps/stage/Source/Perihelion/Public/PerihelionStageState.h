@@ -206,6 +206,19 @@ struct PERIHELION_API FPerihelionStageState
 	EPerihelionFlashForecast FlashForecast = EPerihelionFlashForecast::NoneHeldBack;
 
 	/**
+	 * Whether the stage still loads a score, or looks the one that plays over for flashes that limit leaves out.
+	 */
+	UPROPERTY()
+	bool bIsLookingOverScore = false;
+
+	/**
+	 * How many it leaves out of that score, played through from its start, those of one moment together
+	 * as one; 0 while the stage is looking. `GetFlashesLeftOut` names their clips and beats.
+	 */
+	UPROPERTY()
+	int32 FlashesLeftOut = 0;
+
+	/**
 	 * Whether the viewer chose a show whose flashes are softened to
 	 * glows, which the stage keeps from one session to the next.
 	 */

@@ -27,10 +27,10 @@ A subagent takes none of these steps but the building and checking it was briefe
    - For work judged by eye, look at each picture yourself and rework what falls short.
    - Every call the ticket leaves open and that is no [reason to ask](#when-to-ask) is yours: decide it, and list it in the pull request.
    - Tick a box once a passing check proves it, and comment when the plan or the scope changes.
-3. **Check.** Before each commit, a small fix included, run the **ticket's checks** on the tree to be committed, each under `time`: the tests of what you changed, the lint and type checks of the files you changed, what the project's `AGENTS.md` adds, and `npm run -s workspace:check` at the root. The root check is CI's to run.
-   - **A wide check** (a project's whole suite or whole lint, where its `AGENTS.md` asks for one that CI cannot run) runs once, after a review with no finding left: each fix after it puts its result out of date.
+3. **Check.** Before each commit, a small fix included, run the **ticket's checks** on the tree to be committed, each under `time`: the tests of what you changed and not the whole suite, the lint and type checks of the files you changed, what the project's `AGENTS.md` adds, and `npm run -s workspace:check` at the root.
+   - **A wide check** (a project's whole suite or whole lint, where its `AGENTS.md` asks for one that CI cannot run) runs once, after a review with no finding left and beside CI: open the pull request, then start it. It is never left out, and the merge or the hand-over waits for it. One that passed on the same sources counts.
    - **A fix after it** takes the ticket's checks and a review of that fix alone. Only on the way into `main` does one that changes behaviour take the wide checks again.
-4. **Open the pull request** against the base, ready for review, since CI skips a draft. Its title has [the form of a commit's subject](../conventions/commits.md). Its body (the `pr` skill) lists the decisions you made, what is unverified, and each check's last line with its time; the slowest gets a ticket.
+4. **Open the pull request** against the base, ready for review, since CI skips a draft. Its title has [the form of a commit's subject](../conventions/commits.md). Its body (the `pr` skill) lists the decisions you made, what is unverified, and each check's last line with its time, a wide check's added once it ends; the slowest gets a ticket.
    - **Every visual change shows a screenshot before, from the base, and one after**, of the same screen at the same size, however small it is and also below the first screen.
      - `npx --no-install repository-checks screenshots <folder> <n>` puts them into the pull request's "Artifacts" tab, from a folder of `before-<what>.png` and `after-<what>.png`; the body names the tab. Commit no picture for it.
    - **Where a public surface changed and no docs page has to**, a line of its own says why, `No docs change: <reason>`. CI reads it there, and "Ready to merge" repeats the reason.
@@ -92,9 +92,8 @@ Every spec ends in a ticket that all its others block. Its session works on the 
 
 - **Review the whole branch** with Claude Code's own `code-review` skill at its default level, and fix the findings that hold.
 - **Hold the whole against the repository**: do the projects, packages and modules still have one job each, does each new module's name say what it holds ([Modules](../conventions.md#generic-code-apart-from-one-vendors-or-cases)), and do the borders still match what the work has made clear? What is wrong is fixed here, or gets an issue where it reaches further.
-- **Clear the documents**: what the work wrote down to get here, such as a plan or a research note whose decision has landed, goes ([Documentation](../conventions/documentation.md#keeping-it-small)).
-- **Run the wide checks**, once all of the above is done.
-- **Open the spec's pull request**: it closes the spec, gathers the decisions and what is unverified from the tickets' pull requests, says plainly what is unfinished, and shows pictures before words where the work is judged by eye.
+- **Clear the documents**: a plan or a research note whose decision has landed goes ([Documentation](../conventions/documentation.md#keeping-it-small)).
+- **Open the spec's pull request**, once all of the above is done, and run the wide checks beside CI: it closes the spec, gathers the decisions and what is unverified from the tickets' pull requests, says plainly what is unfinished, and shows pictures before words where the work is judged by eye.
 - **Sweep the open issues.** Done when no open issue of the spec describes work that is finished, abandoned or out of date, but for what the pull request will close. One that will not be done closes as `wontfix` with a comment saying why.
 
 ### Closing an issue
@@ -113,7 +112,7 @@ Done when the command lists nothing of the merged pull request's, and no parent 
 
 ## Papercuts
 
-A papercut is any small flaw met along the way that is not the task itself but costs the next person time: a flaky or slow check, a misleading message or name, a document that repeats the code or has gone stale, a rough edge in the tooling or these instructions.
+A papercut is a small flaw outside the task that costs the next person time: a flaky or slow check, a misleading message, a stale document, a rough edge in the tooling.
 
 - **File it the moment you notice it, and go on**: one issue each, after checking for a duplicate, labelled `ready-for-agent` with its project label. Its body holds where it is, why it hurts, what done looks like, and the issue it was found in. The session that started a subagent files those of its report.
 - **One that stands in the ticket's way** is part of the ticket: fix it there and say so in the pull request.

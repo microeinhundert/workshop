@@ -16,7 +16,7 @@ struct PERIHELION_API FPerihelionAnswer
 
 	/**
 	 * The forecast for the whole room with the command in it. It is final where no picture the programmer has on the
-	 * LED panels moves, and `Looking` where one does: the state then tells what the stage finds.
+	 * LED panels moves and no loaded score plays, and `Looking` otherwise: the state then tells what the stage finds.
 	 */
 	UPROPERTY()
 	EPerihelionFlashForecast FlashForecast = EPerihelionFlashForecast::NoneHeldBack;

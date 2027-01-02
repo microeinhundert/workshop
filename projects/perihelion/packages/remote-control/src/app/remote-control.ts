@@ -30,6 +30,8 @@ export { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 
 export { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 
+export { FlashesLeftOut, FlashesOfClips } from '#src/shared/model/flashes-left-out.ts';
+
 export {
   AnimationRotationSpeed,
   BeamDegrees,

@@ -1,5 +1,6 @@
 #include "Clips/RigLanes.h"
 
+#include "Algo/AnyOf.h"
 #include "Algo/BinarySearch.h"
 #include "Algo/Transform.h"
 #include "Containers/Map.h"
@@ -164,6 +165,7 @@ namespace Perihelion
 			Algo::Transform(Clips, Timings, &TRigClip<PartType>::Timing);
 			FLane& Lane = Lanes.Add_GetRef({.Times = FLaneTimes(Timings), .FirstFact = ClipCount * PartType::Count});
 			Algo::Transform(Clips, Lane.Sets, &TRigClip<PartType>::Sets);
+			Algo::Transform(Clips, Lane.Places, &TRigClip<PartType>::Place);
 			ClipCount += Clips.Num();
 			NoteUnitsOf(Lanes.Num() - 1);
 		}
@@ -244,6 +246,313 @@ namespace Perihelion
 				}
 			}
 		}
+	}
+
+	template <typename PartType> TArray<FClipPlace> TRigLanes<PartType>::Brightening(const TConstArrayView<int32> Ids, const TOptional<double> Before, const double Gave, const double Beat, const FLight& Light) const
+	{
+		FMoments Moments(*this);
+		double AskedBefore = 0.0;
+		double AskedNow = 0.0;
+
+		for (const int32 Id : Ids)
+		{
+			AskedBefore += Before ? Light(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(*Before), Moments), Id, *Before) : 0.0;
+			AskedNow += Light(Below(EAsked::Everything, Id, Lanes.Num(), Moments.At(Beat), Moments), Id, Beat);
+		}
+
+		TArray<FShare> Shares = SharesOf(Ids, Before, 1.0, Beat, Light, Moments);
+
+		if (const double Given = Gave * AskedNow; Given < AskedBefore)
+		{
+			// A limit held them back before. Light that waited for its turn comes now, though it is asked for no
+			// more than before, and a flash after one that was left out is asked for now: the Clips of both count.
+			for (const FShare& Waited : SharesOf(Ids, Before, Given / AskedBefore, Beat, Light, Moments))
+			{
+				FShare& Share = ShareIn(Shares, Waited.Clip);
+				Share.Rise = FMath::Max(Share.Rise, Waited.Rise);
+			}
+		}
+
+		TArray<FClipPlace> Needed = LargestOf(Shares);
+		Needed.StableSort([](const FClipPlace& One, const FClipPlace& Other) {
+			return One.Lane < Other.Lane;
+		});
+
+		for (FClipPlace& Clip : Needed)
+		{
+			Clip = Lanes[Clip.Lane].Places[Clip.Clip];
+		}
+
+		return Needed;
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::ShareIn(TArray<FShare>& Shares, const FClipPlace& Clip) -> FShare&
+	{
+		const int32 Share = Shares.IndexOfByPredicate([&Clip](const FShare& Other) {
+			return Other.Clip == Clip;
+		});
+
+		return Share == INDEX_NONE ? Shares.Add_GetRef({.Clip = Clip}) : Shares[Share];
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::SharesOf(const TConstArrayView<int32> Ids, const TOptional<double> Before, const double Passed, const double Beat, const FLight& Light, FMoments& Moments) const -> TArray<FShare>
+	{
+		const FStep Step{.Ids = Ids, .Before = Before ? &Moments.At(*Before) : nullptr, .Passed = Passed, .Now = Moments.At(Beat), .Light = Light, .Moments = Moments};
+		TArray<FChange> Changes;
+
+		for (const int32 Id : Ids)
+		{
+			if (const double Rise = RiseOf(Id, Step, {}); Rise != 0.0)
+			{
+				Changes.Add(ChangeOf(Id, Step, Rise));
+			}
+		}
+
+		// What moves light along takes as much from some units as it brings to others.
+		TArray<FShare> Moved;
+
+		for (const FChange& Change : Changes)
+		{
+			for (const FClipPlace& Clip : Change.MadeBy)
+			{
+				ShareIn(Moved, Clip).Rise += Change.Rise;
+			}
+		}
+
+		const TArray<FClipPlace> Makers = LargestOf(Moved);
+		TArray<FShare> Shares = Moved.FilterByPredicate([&Makers](const FShare& Share) {
+			return Makers.Contains(Share.Clip);
+		});
+
+		for (const FChange& Change : Changes)
+		{
+			const bool bIsOfMakers = Change.MadeBy.IsEmpty() || Algo::AnyOf(Change.MadeBy, [&Makers](const FClipPlace& Clip) {
+				return Makers.Contains(Clip);
+			});
+
+			for (const FClipPlace& Clip : Change.GivenBy)
+			{
+				ShareIn(Shares, Clip).Rise += bIsOfMakers ? Change.Rise : 0.0;
+			}
+		}
+
+		return Shares;
+	}
+
+	template <typename PartType> TArray<FClipPlace> TRigLanes<PartType>::LargestOf(const TConstArrayView<FShare> Shares)
+	{
+		// One that changes a unit or two beside those that flash is no part of the flash.
+		constexpr double LeastOfMost = 0.1;
+		double Most = 0.0;
+
+		for (const FShare& Share : Shares)
+		{
+			Most = FMath::Max(Most, Share.Rise);
+		}
+
+		TArray<FClipPlace> Largest;
+
+		for (const FShare& Share : Shares)
+		{
+			if (Share.Rise > 0.0 && Share.Rise >= LeastOfMost * Most)
+			{
+				Largest.Add(Share.Clip);
+			}
+		}
+
+		return Largest;
+	}
+
+	template <typename PartType> double TRigLanes<PartType>::RiseOf(const int32 Id, const FStep& Step, const FAltered& Altered) const
+	{
+		return LightOf({Id}, Altered, Step.Now, Step) - (Step.Before ? Step.Passed * LightOf({Id}, Altered, *Step.Before, Step) : 0.0);
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::ChangeOf(const int32 Id, const FStep& Step, const double Rise) const -> FChange
+	{
+		FChange Change{.Rise = Rise};
+		// Without these the unit brightens as much still, so they count for none of it.
+		TArray<int32> Spared;
+
+		for (const int32 Lane : LanesOf[Id])
+		{
+			const FClipsOn Clips = ClipsOn(Id, Lane, Step);
+
+			if (!Clips.Now && !Clips.Before)
+			{
+				continue;
+			}
+
+			// The change is made by a Lane that changes, and not by one that gives its light all along.
+			const double Held = Step.Before ? Step.Light(ShownWith({.Held = Lane, .Until = Step.Before}, Id, Step.Now, Step.Moments), Id, Step.Now.At()) : 0.0;
+			const double Before = Step.Before ? Step.Passed * Step.Light(ShownWith({}, Id, *Step.Before, Step.Moments), Id, Step.Before->At()) : 0.0;
+			const bool bMakesIt = Step.Before && FMath::Sign(Rise) * (Held - Before) < Nearly * FMath::Abs(Rise);
+
+			if (Rise < 0.0)
+			{
+				if (bMakesIt)
+				{
+					Change.MadeBy.Add(ChangingOf(Id, Lane, Clips, Step, false));
+				}
+
+				continue;
+			}
+
+			Spared.Add(Lane);
+
+			if (FMath::Min(RiseOf(Id, Step, {.Spared = {Lane}}), RiseOf(Id, Step, {.Spared = Spared})) < Nearly * Rise)
+			{
+				Spared.Pop();
+				(bMakesIt ? Change.MadeBy : Change.GivenBy).Add(ChangingOf(Id, Lane, Clips, Step, true));
+			}
+		}
+
+		return Change;
+	}
+
+	template <typename PartType> FClipPlace TRigLanes<PartType>::ChangingOf(const int32 Id, const int32 Lane, const FClipsOn& Clips, const FStep& Step, const bool bBrightens) const
+	{
+		if (!Step.Before || !Clips.Now || !Clips.Before || *Clips.Now == *Clips.Before)
+		{
+			return Clips.Now ? *Clips.Now : *Clips.Before;
+		}
+
+		if (FadesIn(Lane, Clips.Now->Clip, Step))
+		{
+			return LargerOf(Lane, Clips, Step);
+		}
+
+		if (!bBrightens)
+		{
+			return *Clips.Before;
+		}
+
+		const double With = LightOf({Id}, {}, Step.Now, Step);
+
+		// Where the one that plays brings no light, the one before it kept some away, unless it is a flash itself.
+		return Nearly * With > LightOf({Id}, {.Spared = {Lane}}, Step.Now, Step) || GoesOut({Id}, *Clips.Now, Step) ? *Clips.Now : *Clips.Before;
+	}
+
+	template <typename PartType> FClipPlace TRigLanes<PartType>::LargerOf(const int32 Lane, const FClipsOn& Clips, const FStep& Step) const
+	{
+		if (const FClipPlace* const Known = Step.Larger.Find(Lane))
+		{
+			return *Known;
+		}
+
+		const FLane& Of = Lanes[Lane];
+		const TArray<int32> Both = TArray<int32>(Step.Ids).FilterByPredicate([&Of, &Clips](const int32 Id) {
+			return Of.Find(Clips.Before->Clip, Id) && Of.Find(Clips.Now->Clip, Id);
+		});
+
+		/**
+		 * How far the one that plays has faded in at a moment.
+		 */
+		const auto FadedInAt = [&Of, &Clips, Lane](FMoment& Moment) {
+			return Moment.PlayingIn(Lane) == Clips.Now->Clip ? Of.Times[Clips.Now->Clip].FadedIn(Moment.At()) : 0.0;
+		};
+
+		// What each has the units give by its share, beyond their light without the Lane.
+		const double Without = LightOf(Both, {.Spared = {Lane}}, Step.Now, Step);
+		const double ShareThen = FadedInAt(*Step.Before);
+		const double ShareNow = FadedInAt(Step.Now);
+		const double ByBefore = (1.0 - ShareNow) * (LightOf(Both, {.Alone = Clips.Before}, Step.Now, Step) - Without) - (1.0 - ShareThen) * (Step.Passed * LightOf(Both, {.Alone = Clips.Before}, *Step.Before, Step) - Without);
+		double ByNow = ShareNow * (LightOf(Both, {.Alone = Clips.Now}, Step.Now, Step) - Without);
+
+		if (ShareThen > 0.0)
+		{
+			ByNow -= ShareThen * (Step.Passed * LightOf(Both, {.Alone = Clips.Now}, *Step.Before, Step) - Without);
+		}
+
+		const bool bBrightens = ByBefore + ByNow >= 0.0;
+		const bool bIsNow = bBrightens ? ByNow >= ByBefore || GoesOut(Both, *Clips.Now, Step) : ByNow <= ByBefore;
+
+		return Step.Larger.Add(Lane, bIsNow ? *Clips.Now : *Clips.Before);
+	}
+
+	template <typename PartType> double TRigLanes<PartType>::LightOf(const TConstArrayView<int32> Ids, const FAltered& Altered, FMoment& Moment, const FStep& Step) const
+	{
+		double Light = 0.0;
+
+		for (const int32 Id : Ids)
+		{
+			Light += Step.Light(ShownWith(Altered, Id, Moment, Step.Moments), Id, Moment.At());
+		}
+
+		return Light;
+	}
+
+	template <typename PartType> bool TRigLanes<PartType>::GoesOut(const TConstArrayView<int32> Ids, const FClipPlace& Clip, const FStep& Step) const
+	{
+		const double With = LightOf(Ids, {.Alone = Clip}, Step.Now, Step);
+		const double Without = LightOf(Ids, {.Spared = {Clip.Lane}}, Step.Now, Step);
+
+		for (const int32 Steps : {2, 4, 8, 16})
+		{
+			FMoment& Later = Step.Moments.At(Step.Now.At() + Steps * (Step.Now.At() - Step.Before->At()));
+
+			// It is held against the light without it, which may change in the meantime.
+			if (Later.PlayingIn(Clip.Lane) == Clip.Clip && LightOf(Ids, {.Alone = Clip}, Later, Step) * Without < Nearly * With * LightOf(Ids, {.Spared = {Clip.Lane}}, Later, Step))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	template <typename PartType> bool TRigLanes<PartType>::FadesIn(const int32 Lane, const int32 Clip, const FStep& Step) const
+	{
+		const FStandingClip& Playing = Lanes[Lane].Times[Clip];
+
+		return Playing.bFadesFromBefore && (Playing.IsFadingIn(Step.Now.At()) || (Step.Before && Step.Before->PlayingIn(Lane) == Clip && Playing.IsFadingIn(Step.Before->At())));
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::ClipsOn(const int32 Id, const int32 Lane, const FStep& Step) const -> FClipsOn
+	{
+		const FLane& Of = Lanes[Lane];
+		const int32 Playing = Step.Now.PlayingIn(Lane);
+		const int32 Played = Step.Before ? Step.Before->PlayingIn(Lane) : INDEX_NONE;
+		FClipsOn Clips;
+
+		if (Playing != INDEX_NONE && Of.Find(Playing, Id))
+		{
+			Clips.Now = {.Lane = Lane, .Clip = Playing};
+		}
+
+		if (Playing != INDEX_NONE && FadesIn(Lane, Playing, Step) && Of.Find(Playing - 1, Id))
+		{
+			Clips.Before = {.Lane = Lane, .Clip = Playing - 1};
+		}
+		else if (Played != INDEX_NONE && Of.Find(Played, Id))
+		{
+			Clips.Before = {.Lane = Lane, .Clip = Played};
+		}
+
+		return Clips;
+	}
+
+	template <typename PartType> auto TRigLanes<PartType>::ShownWith(const FAltered& Altered, const int32 Id, FMoment& Moment, FMoments& Moments) const -> FState
+	{
+		FState State = PartType::AtRest(Id);
+
+		for (const int32 Lane : LanesOf[Id])
+		{
+			if (Altered.Spared.Contains(Lane))
+			{
+				continue;
+			}
+
+			if (Altered.Alone && Altered.Alone->Lane == Lane)
+			{
+				Moment.LayClip(Lane, Altered.Alone->Clip, *Lanes[Lane].Find(Altered.Alone->Clip, Id), State);
+				continue;
+			}
+
+			LayLane(EAsked::Everything, Id, Lane, Altered.Until && Lane == Altered.Held ? *Altered.Until : Moment, Moments, State);
+		}
+
+		return State;
 	}
 
 	template <typename PartType> auto TRigLanes<PartType>::Below(const EAsked Asked, const int32 Id, const int32 Lane, FMoment& Moment, FMoments& Moments) const -> FState

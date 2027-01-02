@@ -3,6 +3,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 
+import { WireReportedFlashesLeftOut } from '#src/shared/api/flashes-left-out-wire.ts';
 import { WireFlashes } from '#src/shared/api/flashes-wire.ts';
 import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { WireControlSource } from '#src/shared/api/release-wire.ts';
@@ -32,6 +33,15 @@ import type { ViewCommand } from '#src/shared/model/view-command.ts';
 const decodeState = Schema.decodeUnknownEffect(
   Schema.Struct({
     ReturnValue: WireReportedState,
+  }),
+);
+
+/**
+ * The answer of `GetFlashesLeftOut`.
+ */
+const decodeFlashesLeftOut = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    ReturnValue: WireReportedFlashesLeftOut,
   }),
 );
 
@@ -188,6 +198,16 @@ const state = Effect.fn('StageRemote.state', functionSpan('GetState'))(function*
 }, withOutcome);
 
 /**
+ * Which flashes of the Score that plays the limit on flicker leaves out, read from what `GetFlashesLeftOut` returns.
+ */
+const flashesLeftOut = Effect.fn('StageRemote.flashesLeftOut', functionSpan('GetFlashesLeftOut'))(function* (stageConnection: StageConnection) {
+  const body = yield* accepted(stageConnection, 'GetFlashesLeftOut', stageCall('GetFlashesLeftOut', {}));
+  const answer = yield* readAnswer('GetFlashesLeftOut', decodeFlashesLeftOut, body);
+
+  return answer.ReturnValue;
+}, withOutcome);
+
+/**
  * What the stage's API is, read from what `GetApi` returns: its version and the stage's own WebSocket messages. A stage
  * of any version is asked, so a caller can say which one it met.
  */
@@ -242,12 +262,12 @@ const storeCommands = (stageConnection: StageConnection) => {
 };
 
 /**
- * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state,
- * the Fixtures, the trusses, the lasers, the strobes, the pixel lines, the LED panels) and their release,
- * the colour and screen presets, the drawings for the panels, the Track the Show plays to, the start of the
- * Show with its Opening and the skip of it, the jump to the next Act, what its viewer chose about the flashes,
- * its state read back whole or by property, its API's version and messages, and the routes Remote Control serves.
- * Every operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
+ * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
+ * Fixtures, the trusses, the lasers, the strobes, the pixel lines, the LED panels) and their release, the colour and
+ * screen presets, the drawings for the panels, the Track the Show plays to, the start of the Show with its Opening and
+ * the skip of it, the jump to the next Act, what its viewer chose about the flashes, which flashes of the Score are
+ * left out, its state read back whole or by property, its API's version and messages, and the routes Remote Control
+ * serves. Every operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
@@ -257,6 +277,7 @@ const make = Effect.gen(function* () {
     ...storeCommands(stageConnection),
     ...trackCommands(stageConnection),
     api: api(remoteControl),
+    flashesLeftOut: flashesLeftOut(stageConnection),
     info: info(remoteControl),
     nextAct: nextAct(stageConnection),
     readProperty: readPropertyOn(stageConnection),

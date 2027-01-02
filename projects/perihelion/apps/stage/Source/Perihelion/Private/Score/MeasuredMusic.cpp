@@ -67,11 +67,19 @@ namespace Perihelion
 		const double Last = TrackSecondsAt(EndBeat) - OnsetTolerance;
 		double Highest = 0.0;
 
-		for (int32 Index = Algo::UpperBoundBy(Struck, Beat, &FStroke::Beat) - 1; Index >= 0 && Beat - Struck[Index].Beat < RingBeats; --Index)
+		for (int32 Index = Algo::UpperBoundBy(Struck, Beat, &FStroke::Beat) - 1; Index >= 0; --Index)
 		{
+			const double Left = 1.0 - (Beat - Struck[Index].Beat) / RingBeats;
+
+			// None before it can have more left, however strong it was: a fast hi-hat rings on from a hundred at once.
+			if (Left <= Highest)
+			{
+				break;
+			}
+
 			if (Struck[Index].Seconds < Last)
 			{
-				Highest = FMath::Max(Highest, Struck[Index].Strength * (1.0 - (Beat - Struck[Index].Beat) / RingBeats));
+				Highest = FMath::Max(Highest, Struck[Index].Strength * Left);
 			}
 		}
 

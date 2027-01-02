@@ -3,6 +3,7 @@
 #include "Containers/Array.h"
 #include "Templates/SharedPointer.h"
 
+#include "Clips/ClipPlace.h"
 #include "Clips/ClipTiming.h"
 #include "Clips/PreparedScreens.h"
 #include "ScreenContent.h"
@@ -28,6 +29,11 @@ namespace Perihelion
 		 * What it sets there; null where it leaves the Screens alone, as a Look may do.
 		 */
 		TSharedPtr<const FPreparedScreens> Sets;
+
+		/**
+		 * Which Clip of the Score it is.
+		 */
+		FClipPlace Place;
 	};
 
 	/**

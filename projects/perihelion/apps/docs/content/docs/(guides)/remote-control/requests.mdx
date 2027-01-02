@@ -16,7 +16,7 @@ Send every call to `PUT http://127.0.0.1:30010/remote/object/call`, with a body 
 Two parts change from call to call:
 
 - **`functionName`** is what you call, one of those in the [API reference](/docs/reference/set-transport).
-- **`Command`** holds its fields. `GetState` and `GetApi` have none: send them `"parameters": {}`.
+- **`Command`** holds its fields. `GetState`, `GetFlashesLeftOut` and `GetApi` have none: send them `"parameters": {}`.
 
 Copy the other two as they are. `objectPath` names the Stage, and `generateTransaction` stays `false`.
 
@@ -30,7 +30,7 @@ A field you left out comes back empty, like `Travel` here.
 
 Two kinds of function add a `ReturnValue`:
 
-- `GetState` and `GetApi` answer with it alone, since it holds what you asked for.
+- `GetState`, `GetFlashesLeftOut` and `GetApi` answer with it alone, since it holds what you asked for.
 - A command that can make the hall flash says in it whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash.
 
 ## Repeat the name of a field

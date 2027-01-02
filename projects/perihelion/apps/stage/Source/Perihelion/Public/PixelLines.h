@@ -155,6 +155,11 @@ namespace Perihelion::PixelLines
 	PERIHELION_API FLinearColor ColorAt(const FPixelTubeState& State, double Along);
 
 	/**
+	 * What a tube shows on the mean, where a tube that shows the screens shows a colour of theirs.
+	 */
+	PERIHELION_API FLinearColor MeanOf(const FPixelTubeState& State, int32 Tube, const FLinearColor& Picture);
+
+	/**
 	 * The light one line is asked for in a frame, linear colour, 1 a channel's full light of all the lines.
 	 */
 	PERIHELION_API FLinearColor AskedOf(const FShowFrame& Frame, int32 Line);

@@ -1,3 +1,5 @@
+import { availableParallelism } from 'node:os';
+
 import { suitesApart } from '@microeinhundert/oxlint-config/package-config';
 import { defineConfig } from 'vite-plus';
 
@@ -8,7 +10,11 @@ import { defineConfig } from 'vite-plus';
  */
 export default defineConfig({
   test: suitesApart('model-checks', {
-    // Side by side, since the longest part of a check, whether every version settles, runs on one thread.
+    // One suite after the other, so that the limit below holds for all the checks of the package.
+    fileParallelism: false,
+    // Each check is a process of its own that keeps one thread busy: more of them at once than
+    // the machine has threads end no sooner, and every one of them comes closer to its time limit.
+    maxConcurrency: availableParallelism(),
     sequence: {
       concurrent: true,
     },

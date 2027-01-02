@@ -49,7 +49,7 @@ A run of the engine uses many gigabytes, and the host does not have the memory f
 - **Waiting.** A run that waits names the runs before it on standard error. After three hours it fails with `EngineLineBusy`.
 - **The folder of the line** is `~/Library/Caches/Perihelion/EngineLine-3` on a Mac and `~/.cache/Perihelion/EngineLine-3` on Linux. Its number is the version of the protocol. If a run is killed, its files stay there and the next run removes them. Do not delete anything by hand.
 - **An open editor or game** keeps the line until a person closes it, also if its command was killed. The next run ends an unattended program itself.
-- **What does not use the line.** `unreal:build`, `unreal:lint`, `npm ci`, the tests of a workspace, and an engine program that you start by hand. Do not run them while the engine runs.
+- **What does not use the line.** `unreal:build`, `unreal:lint`, `npm ci`, the tests of a workspace, and an engine program that you start by hand. Do not run them while the engine runs. There is one exception: `unreal:lint -- --since` for a few files can run beside `unreal:test -- --filter`.
 - **Too little memory.** If the system ends a run because of this, the run fails with `EngineRunSignalled` and names `SIGKILL`. Run it again alone.
 
 The time limits are:

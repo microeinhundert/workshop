@@ -75,9 +75,9 @@ const spokenOnly = (value: Schema.Json): Schema.Json => {
 };
 
 /**
- * A part of the state as the stage reports it, such as the screens' content or the Track, read by a schema
- * whose fields may be left out. The stage writes every field, also one that has nothing to say
- * (`"Preset": ""`, `"Layers": []`, a phaser without steps), which such a schema refuses.
+ * A part of the state, or an answer, as the stage reports it, such as the screens' content or the
+ * Track, read by a schema whose fields may be left out. The stage writes every field, also one that has
+ * nothing to say (`"Preset": ""`, `"Layers": []`, a phaser without steps), which such a schema refuses.
  */
 export const reported = <Value, Encoded>(command: Schema.Codec<Value, Encoded>) => {
   return Schema.Json.pipe(
