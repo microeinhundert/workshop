@@ -9,6 +9,7 @@
 #include "RenderedSound.h"
 #include "Stage/RemoteControlGuard.h"
 #include "StandInLauncher.h"
+#include "TestPart.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -19,9 +20,10 @@ BEGIN_DEFINE_SPEC(FStageShowSpec, "Perihelion.StageShow", EAutomationTestFlags::
 
 private:
 /**
- * The port a test serves tracks on: each its own, since the system holds one back for a while after its use.
+ * The port a test serves tracks on: each its own, since the system holds one back for a while
+ * after its use, and none of those of another part of the tests, which runs beside this one.
  */
-int32 Port = 47840;
+int32 Port = 47300 + 50 * Perihelion::TestPart::Number();
 
 /**
  * The pitches of the three tracks, Hz.
@@ -779,7 +781,8 @@ void FStageShowSpec::Define()
 	}
 
 	It(TEXT("plays ninety minutes to their end at eight times the speed"), [this]() {
-		constexpr int32 FileRate = 8000;
+		// The output's own, so that no track is brought to another rate.
+		constexpr int32 FileRate = FRenderedSound::SampleRate;
 		constexpr int32 Tracks = 6;
 		constexpr double Longest = 900.0;
 		TArray<int16> Samples;

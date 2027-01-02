@@ -52,14 +52,24 @@ A run of the engine uses many gigabytes, and the host does not have the memory f
 - **What does not use the line.** `unreal:build`, `unreal:lint`, `npm ci`, the tests of a workspace, and an engine program that you start by hand. Do not run them while the engine runs.
 - **Too little memory.** If the system ends a run because of this, the run fails with `EngineRunSignalled` and names `SIGKILL`. Run it again alone.
 
-`unreal:test` takes one turn in the line and starts several engines in it. Each engine runs a part of the tests. The number of engines depends on the threads and the memory of the machine: three threads and 7 GiB for each, after 12 GiB for everything else. `--parts` sets another number. With `--filter`, one engine runs unless `--parts` says otherwise. The report of each part is in `Saved/Automation/Report/part-<n>`.
-
 The time limits are:
 
 | Run                      | Limit                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------- |
 | An unattended engine run | One hour, or ten minutes without progress.                                      |
 | `unreal:lint`            | 30 minutes for the compile database, and ten minutes for each translation unit. |
+
+### The tests
+
+`unreal:test` takes one turn in the line and starts several engines in it. Each engine runs a part of the tests. The number of engines depends on the threads and the memory of the machine: three threads and 7 GiB for each, after 12 GiB for everything else. `--parts` sets another number. The report of each part is in `Saved/Automation/Report/part-<n>`.
+
+- **Some of the tests.** `--filter` runs only the tests whose full names start with a prefix. To run the tests of several Specs, repeat it in one command: an engine needs about 25 seconds before its first test, and the Specs of one command share that time. The command fails if a prefix has no test. It starts a further engine only for each 30 seconds of tests.
+
+  ```sh
+  npm run unreal:test -- --filter Perihelion.Desk --filter Perihelion.StageShow
+  ```
+
+- **How long the tests take.** After a run, the command writes the time of each test to `TestSeconds.json`, in the folder that contains the folder of the line. The next run uses these times to give each engine the same quantity of work. You can delete the file: the next run of all tests makes it again.
 
 ### The beams' shafts
 

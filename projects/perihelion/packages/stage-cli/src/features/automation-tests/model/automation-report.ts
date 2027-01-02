@@ -1,7 +1,9 @@
-import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
+import { Array, Number, Option, pipe, Predicate, Record, Result, Schema, String, Struct, Tuple } from 'effect';
 
 import { AutomationTestsFailed } from '#src/features/automation-tests/model/automation-failures.ts';
 import type { TestPart } from '#src/features/automation-tests/model/test-parts.ts';
+import { unmatchedPrefixes } from '#src/features/automation-tests/model/test-prefix.ts';
+import type { TestSeconds } from '#src/features/automation-tests/model/test-seconds.ts';
 import { counted } from '#src/shared/model/counted.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
 
@@ -24,10 +26,11 @@ const TestEntry = Schema.Struct({
 });
 
 /**
- * One test of a report: what it wrote, its full name (`Perihelion.StageSpace.Position.…`)
- * and how it ended (`Success`, `Fail`, `NotRun`, `InProcess`).
+ * One test of a report: how long it took, seconds, what it wrote, its full name
+ * (`Perihelion.StageSpace.Position.…`) and how it ended (`Success`, `Fail`, `NotRun`, `InProcess`).
  */
 const AutomationTest = Schema.Struct({
+  duration: Schema.optionalKey(Schema.Finite),
   entries: Schema.Array(TestEntry),
   fullTestPath: Schema.String,
   state: Schema.String,
@@ -96,8 +99,8 @@ export interface PartReport {
 
 /**
  * What is wrong with the parts of a run that ran no test where another ran some,
- * each named, none where there is no such part: the stage gives a part no tests
- * only where there are none at all, so the engine left out those it was given.
+ * each named, none where there is no such part: a part that is given none says so
+ * and leaves no report, so the engine left out those this one was given.
  */
 export const idleParts = (parts: readonly PartReport[]): Option.Option<AutomationTestsFailed> => {
   const [busy, idle] = Array.partition(parts, ({ report, testPart }) => {
@@ -114,7 +117,7 @@ export const idleParts = (parts: readonly PartReport[]): Option.Option<Automatio
 
   return Option.some(
     AutomationTestsFailed.make({
-      message: `No Automation test ran in ${spokenList(idle)}, though the stage shares out its tests to every part: the engine found none of those it was given there. Run them again with --parts 1.`,
+      message: `No Automation test ran in ${spokenList(idle)}, though the stage gave it some: the engine found none of those it was given there. Run them again with --parts 1.`,
     }),
   );
 };
@@ -153,30 +156,66 @@ const unpassedTests = (report: AutomationReport) => {
 };
 
 /**
- * The tests a run looked for, in words: every test named `Perihelion.*`, or those under the name prefix it was given.
+ * Whether a report holds a test of a name, however it ended.
  */
-const testsLookedFor = (prefix: Option.Option<string>) => {
-  return Option.match(prefix, {
-    onNone: Function.constant('named Perihelion.*'),
-    onSome: (start) => {
-      return `whose name starts with ${start}`;
-    },
+export const holdsTest = (report: AutomationReport, name: string) => {
+  return Array.some(report.tests, ({ fullTestPath }) => {
+    return fullTestPath === name;
   });
 };
 
 /**
- * How many tests passed: fails with `AutomationTestsFailed`, naming each test that did
- * not pass with its errors, where one failed, did not run or did not end, and where none ran, as a
- * test filter that matches no test leaves a run, naming the prefix the run was given.
+ * The seconds of the tests of a report that passed, by their names: one that failed may have stopped early.
  */
-export const requireTestsPassed = (report: AutomationReport, prefix: Option.Option<string>): Result.Result<number, AutomationTestsFailed> => {
+export const secondsOf = (report: AutomationReport): TestSeconds => {
+  return Record.fromEntries(
+    Array.filterMap(report.tests, ({ duration, fullTestPath, state }) => {
+      if (Predicate.isUndefined(duration) || !Array.contains(PASSED_STATES, state)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(Tuple.make(fullTestPath, duration));
+    }),
+  );
+};
+
+/**
+ * That the engine found no test a run looked for, in words: under the name prefixes
+ * that none starts with, or none named `Perihelion.*` at all where the run was given no prefix.
+ */
+const noneFound = (unmatched: readonly string[]) => {
+  if (Array.isReadonlyArrayNonEmpty(unmatched)) {
+    return `the engine found no test whose name starts with ${spokenList(unmatched, 'or')}.`;
+  }
+
+  return 'the engine found no test named Perihelion.*.';
+};
+
+/**
+ * The name prefixes that match no test, in words below the tests that did not pass: nothing where each matches one.
+ */
+const besideFailures = (unmatched: readonly string[]) => {
+  if (Array.isReadonlyArrayEmpty(unmatched)) {
+    return '';
+  }
+
+  return `\nBeside that, ${noneFound(unmatched)}`;
+};
+
+/**
+ * How many tests passed: fails with `AutomationTestsFailed`, naming each test that did
+ * not pass with its errors, where one failed, did not run or did not end, where none ran, and where
+ * one of the name prefixes the run was given matches no test, naming each such prefix.
+ */
+export const requireTestsPassed = (report: AutomationReport, prefixes: readonly string[]): Result.Result<number, AutomationTestsFailed> => {
   const passed = report.succeeded + report.succeededWithWarnings;
   const unpassed = Number.sumAll([report.failed, report.notRun, report.inProcess]);
+  const unmatched = unmatchedPrefixes(Array.map(report.tests, Struct.get('fullTestPath')), prefixes);
 
   if (unpassed > 0) {
     return Result.fail(
       AutomationTestsFailed.make({
-        message: `${unpassed} of ${counted(passed + unpassed, 'Automation test')} did not pass:${Array.join(unpassedTests(report), '')}`,
+        message: `${unpassed} of ${counted(passed + unpassed, 'Automation test')} did not pass:${Array.join(unpassedTests(report), '')}${besideFailures(unmatched)}`,
       }),
     );
   }
@@ -184,7 +223,15 @@ export const requireTestsPassed = (report: AutomationReport, prefix: Option.Opti
   if (passed === 0) {
     return Result.fail(
       AutomationTestsFailed.make({
-        message: `No Automation test ran: the engine found no test ${testsLookedFor(prefix)}.`,
+        message: `No Automation test ran: ${noneFound(unmatched)}`,
+      }),
+    );
+  }
+
+  if (Array.isReadonlyArrayNonEmpty(unmatched)) {
+    return Result.fail(
+      AutomationTestsFailed.make({
+        message: `${counted(passed, 'Automation test')} passed, but ${noneFound(unmatched)}`,
       }),
     );
   }

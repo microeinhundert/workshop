@@ -2,7 +2,7 @@ import { Console, Effect, Function, Option, pipe } from 'effect';
 
 import { readAutomationReport } from '#src/features/automation-tests/api/automation-report.ts';
 import { crashOf } from '#src/features/automation-tests/model/automation-crash.ts';
-import { isOwnExit, lateEnd, saysNoneMatched, unreportedEnd } from '#src/features/automation-tests/model/automation-end.ts';
+import { isOwnExit, lateEnd, saysNoneDealt, saysNoneMatched, unreportedEnd } from '#src/features/automation-tests/model/automation-end.ts';
 import type { AutomationReportUnreadable } from '#src/features/automation-tests/model/automation-failures.ts';
 import { mergedReport } from '#src/features/automation-tests/model/automation-report.ts';
 import { readRunLog } from '#src/features/engine-runs/api/engine-log.ts';
@@ -87,5 +87,27 @@ export const reportIn = (folder: string) => {
         return reportWithout(unreadable, end, crashResult);
       }),
     );
+  });
+};
+
+/**
+ * The proof of one part of a run as {@link reportIn} gives it, or none where the stage had no test to
+ * give the part, with a word on standard error where it then did not exit as it should.
+ */
+export const partReportIn = (folder: string) => {
+  const reported = reportIn(folder);
+
+  return Effect.fn('partReportIn')(function* (end: RunEnd) {
+    const text = yield* Effect.option(readRunLog(end.files.log));
+
+    if (!Option.exists(text, saysNoneDealt)) {
+      return yield* Effect.asSome(reported(end));
+    }
+
+    const crashResult = yield* crashResultOf(end.files.result);
+
+    yield* tellLateEnd('it had been given no test to run', end, crashResult);
+
+    return Option.none();
   });
 };

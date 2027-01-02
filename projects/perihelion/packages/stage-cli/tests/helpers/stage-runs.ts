@@ -8,6 +8,7 @@ import { ClangTidy } from '#src/features/source-lint/api/clang-tidy.ts';
 import type { ClangTidyPort } from '#src/features/source-lint/model/clang-tidy-port.ts';
 import { HostCapacity } from '#src/shared/api/host-capacity.ts';
 import type { StageProject } from '#src/shared/api/stage-project.ts';
+import type { HostResources } from '#src/shared/model/host-capacity.ts';
 import { passingTools, withScriptedProcesses } from '#tests/helpers/scripted-processes.ts';
 import { engineRoot } from '#tests/helpers/stand-in-engine.ts';
 import { builtStageRoot, inStage } from '#tests/helpers/stand-in-project.ts';
@@ -28,16 +29,17 @@ const NO_CLANG_TIDY = ClangTidy.of({
 /**
  * A machine that holds one run of the engine.
  */
-const SMALL_HOST = HostCapacity.of({
+const SMALL_HOST: HostResources = {
   memory: ByteSize.gibibytes(16),
   threads: 8,
-});
+};
 
 /**
- * The `stage` command line, run on the given arguments, with the given clang-tidy, or none to look for.
+ * The `stage` command line, run on the given arguments, with the given clang-tidy, or none
+ * to look for, on the given machine, or one that holds one engine.
  */
-export const stage = (args: readonly string[], clangTidy: ClangTidyPort = NO_CLANG_TIDY) => {
-  return runStageCommand(args).pipe(Effect.provideService(ClangTidy, clangTidy), Effect.provideService(HostCapacity, SMALL_HOST));
+export const stage = (args: readonly string[], clangTidy: ClangTidyPort = NO_CLANG_TIDY, host: HostResources = SMALL_HOST) => {
+  return runStageCommand(args).pipe(Effect.provideService(ClangTidy, clangTidy), Effect.provideService(HostCapacity, HostCapacity.of(host)));
 };
 
 /**
@@ -53,38 +55,45 @@ export type EngineWrites = <Value, Failure, Requirements>(
  * A stand-in engine that writes the report of a run in which the one Automation test passed.
  */
 export const passingReport: EngineWrites = (effect) => {
-  return withAutomationReport(effect, '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[]}');
+  return withAutomationReport(effect, '{"succeeded":1,"succeededWithWarnings":0,"failed":0,"notRun":0,"inProcess":0,"tests":[{"fullTestPath":"Perihelion.PlanModel.reads a plan","state":"Success","duration":0.5,"entries":[]}]}');
+};
+
+/**
+ * Runs the command line on a machine as {@link runStage} does on one that holds a single engine.
+ */
+export const runStageOn = (host: HostResources) => {
+  return Effect.fnUntraced(function* (args: readonly string[], engineWrites: EngineWrites = Function.identity, answer: (line: string) => ProcessAnswer = passingTools) {
+    const engine = yield* engineRoot;
+    const project = yield* builtStageRoot;
+
+    const run = yield* withScriptedProcesses(
+      stage(args, NO_CLANG_TIDY, host).pipe(
+        engineWrites,
+        inStage(project),
+        withEnvironment({
+          UNREAL_ENGINE_ROOT: engine,
+        }),
+      ),
+      answer,
+    );
+
+    return {
+      engine,
+      lines: Array.map(run.processes, ({ line }) => {
+        return line;
+      }),
+      processes: run.processes,
+      project,
+      result: run.result,
+    };
+  });
 };
 
 /**
  * Runs the command line on the arguments in a built stand-in project with a stand-in engine, every process scripted to
  * pass: the command lines it started, the processes themselves, the folders, and how it ended.
  */
-export const runStage = Effect.fnUntraced(function* (args: readonly string[], engineWrites: EngineWrites = Function.identity, answer: (line: string) => ProcessAnswer = passingTools) {
-  const engine = yield* engineRoot;
-  const project = yield* builtStageRoot;
-
-  const run = yield* withScriptedProcesses(
-    stage(args).pipe(
-      engineWrites,
-      inStage(project),
-      withEnvironment({
-        UNREAL_ENGINE_ROOT: engine,
-      }),
-    ),
-    answer,
-  );
-
-  return {
-    engine,
-    lines: Array.map(run.processes, ({ line }) => {
-      return line;
-    }),
-    processes: run.processes,
-    project,
-    result: run.result,
-  };
-});
+export const runStage = runStageOn(SMALL_HOST);
 
 /**
  * The arguments of a call of the level toolset's `GetCurrentLevel`, as the client is given them: compact JSON.

@@ -21,10 +21,10 @@ namespace Perihelion::TestPart
 	/**
 	 * Of the tests' full names, those of a part. A Spec stays in one part, since its tests
 	 * may write the same files, but for the long ones that write none, which are dealt test
-	 * by test; the parts then take about as long as each other. Where there are fewer to
-	 * deal than parts, the parts left over repeat one, so that each has a test to report on.
+	 * by test. Dealt by the seconds each took the last time, the parts take about as long as each
+	 * other; where there are fewer to deal than parts, the parts left over get none.
 	 */
-	TArray<FString> Of(TArray<FString> Names, int32 Part, int32 Parts);
+	TArray<FString> Of(TArray<FString> Names, int32 Part, int32 Parts, const TMap<FString, double>& Seconds);
 }
 
 #endif
