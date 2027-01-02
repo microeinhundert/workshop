@@ -24,15 +24,16 @@ namespace Perihelion::Yardstick
 	};
 
 	/**
-	 * The most a step of the desk may take, in yardsticks: the 3 ms of ADR 0042, which read 1.9 on the quiet M2 Max of the
-	 * stage's Mac. An x86 processor is quicker at the yardstick's sines, by the fifth that `ScreenGeneratorCostSpec.cpp`
-	 * found, so the same step counts for more of them there. That bound is worked out and not measured.
+	 * The most a step of the desk may take, in yardsticks: the 3 ms of ADR 0042, which
+	 * read 1.9 on the quiet M2 Max of the stage's Mac. An x86 processor is quicker at the
+	 * yardstick's sines, by the fifth that `ScreenGeneratorCostSpec.cpp` found, so the
+	 * same step counts for more of them there. That bound is worked out and not measured.
 	 */
 	constexpr double MostOfDeskStep = PLATFORM_CPU_ARM_FAMILY ? 1.9 : 2.3;
 
 	/**
-	 * What one round of some work costs, work like a step of the desk: a part of it on one thread, and a part that the
-	 * worker threads share.
+	 * What one round of some work costs, work like a step of the desk: a
+	 * part of it on one thread, and a part that the worker threads share.
 	 *
 	 * Another program takes processors from such work, and no number of tries gives them back. So each round is timed
 	 * after one of the yardstick, plain arithmetic with the same two parts, which waits for the same processors. The
@@ -52,7 +53,9 @@ namespace Perihelion::Yardstick
 		TArray<double> Sums;
 		Sums.SetNumZeroed(Places);
 
-		// A sum goes on from its last, or the compiler would leave the work out.
+		/**
+		 * A sum goes on from its last, or the compiler would leave the work out.
+		 */
 		const auto Reckon = [&Sums](const int32 Place, const int32 Steps) {
 			for (int32 Step = 0; Step < Steps; ++Step)
 			{
