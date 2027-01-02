@@ -1,5 +1,158 @@
 # @microeinhundert/harness-kit
 
+## 3.0.0
+
+### Major Changes
+
+- cedb0d4: `stop-command` no longer has the option `output.dedupe`. A configuration that sets it does not load, and `harness-kit config check` names the entry and the section of the migration guide, ["From 2.x to 3.0"](https://microeinhundert.com/harness-kit/docs/operate/migrating#from-2x-to-30). Remove `dedupe: 'none'`. In place of `dedupe: 'tsc'`, run the type check as a linter of `lint-on-stop` with `findings: 'tsc'`, which lists an error that several places have once, as before. `maxLines` and `maxLineChars` stay.
+
+  A linter of `lint-on-stop` takes `findings`, which says how it prints, so that the agent reads a problem it repeats once: `'tsc'` for the TypeScript compiler, and `'clang-tidy'`, which lists a problem in a header once, with its notes, when several source files report it. A linter without it has every line shown.
+- 4acbb74: The `oxfmt` preset of `format-on-edit` runs only where your project configures oxfmt, in a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Until now it formatted a project that has none of them with oxfmt's defaults, which nobody chose. If you relied on that, run `npx oxfmt --init` and commit the `.oxfmtrc.json` it writes; until then edited files are left as they are. A Vite+ project exports the `fmt` block of its `vite.config.ts` from an `oxfmt.config.ts`, or runs `vp fmt` in place of the preset, as the migration guide shows, ["Give oxfmt a configuration file"](https://microeinhundert.com/harness-kit/docs/operate/migrating#give-oxfmt-a-configuration-file).
+
+### Minor Changes
+
+- cedb0d4: Two presets for C, C++ and Objective-C. `{ preset: 'clang-format' }` in `format-on-edit` formats each source and header the agent edits, where the folder holds a `.clang-format`. `{ preset: 'clang-tidy' }` in `lint-on-stop` checks the changed sources when the agent ends its turn, where the folder holds a `.clang-tidy`; a warning holds the turn as an error does, and a problem in a header that several sources report is shown once.
+
+  `linters` of `lint-on-stop` takes a `preset`, as `formatters` of `format-on-edit` does, and an entry may replace the preset's `glob` and `whenFile`. The presets reference lists the linters.
+- cedb0d4: A new built-in Policy, `lint-on-stop`, runs your project's linters when the agent ends its turn and keeps the turn going while one of them fails. List the linters under `linters` as you list formatters for `format-on-edit`: each has a `glob` and a `run`, whose argument `{files}` stands for the changed files the linter takes. Every linter that takes a changed file runs, and the agent reads all their findings at once. A linter whose program is missing holds the turn with its install hint.
+
+  A changed file whose name holds `$$`, `$&`, a space at its start or a character git prints in quotes, such as `ü`, now reaches a formatter and counts for a `stop-command` under its own name.
+- cedb0d4: `lint-on-stop` knows eight more linters by name: `{ preset: 'biome' }`, `'eslint'`, `'go-vet'`, `'oxlint'`, `'rubocop'`, `'ruff'`, `'standardrb'` and `'tsc'`. Each brings its command, the files it takes and what to do when it is missing. None corrects a file, and a changed file your project tells the tool to ignore does not hold the turn. `go-vet` and `tsc` check the project once when one of their files changed, and `rubocop` and `standardrb` run behind `bundle exec` where a `Gemfile.lock` is. `eslint` needs ESLint 8.51 or later with an `eslint.config.js`: write the linter out for a project that still has an `.eslintrc` file. The presets reference lists what each linter needs of your project.
+
+  A linter that cannot run, such as an ESLint without a configuration or a RuboCop whose gems are not installed, holds the turn as one that could not run, and the agent is told to make it run instead of fixing your files. The kit tells by the exit code, which each preset knows. For a linter you write out, name the exit code of its findings in `findingsExitCode`.
+
+  The presets `rubocop`, `ruff` and `standardrb` of `format-on-edit` leave a file alone that your project excludes. Until now they formatted it after an edit.
+
+  The `biome` preset runs with a `biome.jsonc`, `.biome.json` or `.biome.jsonc` too, and the `rubocop` preset with a `.config/.rubocop.yml` or `.config/rubocop/config.yml`. If you replaced `whenFile` for one of these names, you can remove it.
+
+  A changed file whose path starts with `@` reaches a linter as that file, never as a list of more arguments.
+
+  The output of a failed linter or stop command reaches the agent without the blank lines it starts with, as ESLint's does.
+- 0985fa5: A new built-in Policy, `main-checkout-commands`, refuses a Bash command that an agent working in a linked git worktree would run in the repository's main checkout (after a `cd`, `pushd` or `popd`, or with `git -C`, read with the variables the line sets), or a line that ends with a `cd` into the main checkout, where the agent's next call would start.
+
+  The refusal names the command, the main checkout and the same command aimed at the matching folder of the worktree, quoted so that it runs as written; `decision: "ask"` lets the user confirm instead. A move behind `eval` or `command`, and a `builtin cd`, is followed.
+
+  With `unknown: "refuse"`, a command whose folder the Policy cannot follow (`cd "$DIR"`, `cd "$(…)"`, `cd -`, `git -C "$X"`, after `source` or a function that moves), a line that ends in such a folder and a line the parser reads only in part (a script it runs with `sh -c` or `eval` included) are answered the same way, with a fix that names a form it can follow (the folder as an absolute path, or the script in a file run by path), so the agent rewrites the command and retries; by default they are allowed.
+
+  With `paths: "refuse"`, a command that names a path in the main checkout's own files (an absolute or `~` path, `--name=/path`, `-I/path`, `NAME=/path`, a relative path that climbs out of the worktree with `..`) or redirects into one is answered the same way, with the worktree's matching path as the fix; a worktree, the folder that holds the worktrees, the main checkout's git dir and paths outside the repository stay allowed. By default such paths are not judged.
+
+  A call from a main checkout, a folder inside another worktree, a command on a remote host and a worktree of a bare repository are allowed.
+- 1b545af: `readCommandLine(input)` reads the command line of a Bash call for a Policy of your own. It gives the commands the line runs, each with its program, its arguments, the folder it runs in and the programs it stands behind (`sudo`, `sh -c`), and the files the line's redirections write. What the line does not tell, such as a folder after `cd "$DIR"`, is an `Option.none`, never a guess, and `isComplete` is false for a line that could not be read whole. The page on writing a custom Policy has a worked example.
+- 1b545af: `shell-edits` says when it only guesses which program changed a file. After `npx vp fmt src && node check.mjs` the agent was told that it had changed `src/a.ts` through `node`; now the note says that the file changed and that `node` may have changed it. A file the line gives a program to write (`sed -i … src/a.ts`, `tee src/a.ts`) or a redirection writes is still said to be changed through it, and comes first where a call has both.
+
+  A `hint` replaces the step in both notes, so word it to fit a file the program may not have changed.
+- 15fa2a9: Add the built-in Policy `shell-edits`: after a Bash call it tells the agent which tracked files the call changed through a script, a stream editor (`editors`, interpreters, `sed`, `perl` and `tee` by default) or a redirection, with the step to edit them with the Edit and Write tools instead. Untracked and ignored files, and what a formatter, git or a package manager writes on a line without an editor, are never named.
+- 1b545af: `lint-on-stop` and `stop-command` can also hold a subagent before it reports: name its type in the new option `subagentTypes`, as in `subagentTypes: ['builder']`, and run `harness-kit settings sync`, which writes the hook for `SubagentStop`. A subagent is held for what it changed itself, in the working copy it ends in, and gives its whole report again once the check passes. In a working copy it shares with other agents, git cannot tell their uncommitted changes apart, so these are checked too. A held subagent takes its parent's time. Without the option nothing changes.
+
+  A Policy of your own that uses `stopCheck` on `SubagentStop` now judges a subagent by what that subagent changed, no longer by what its whole session did, and is no longer skipped for a subagent that runs in the background. `recordTouch` records a subagent's Touch as its own when the call you pass carries the `agentId`, which every `HookInput` does.
+
+  `HookInput` gains `agentTranscriptPath` on `SubagentStop`, the path of the subagent's own transcript, so code that builds such a call with `HookInputSchema.cases.SubagentStop.make` has to pass it.
+- 1b545af: A Policy can run on `PostToolUseFailure`, Claude Code's event for a tool call that ran and failed: the call carries the tool, its input, the text of the `error` and whether it was aborted (`isInterrupt`), and the Policy's context or objection reaches the agent beside the error. `tools` applies to it as to the other tool events, and `harness-kit settings sync` writes its hook entry once a Policy runs on it. No built-in Policy does.
+
+  `HookInput` and `HookEvent` gain the event, so code that matches every case of either, as with `HookInputSchema.match`, needs a case for it before it type-checks again.
+- cedb0d4: `whenFile` of a formatter in `format-on-edit` and of a linter in `lint-on-stop` takes a list of names beside a single one, as in `whenFile: ['.prettierrc', '.prettierrc.json']`: the tool runs where the folder holds any one of them. A single name works as before.
+
+### Patch Changes
+
+- cedb0d4: A command in a message shows an argument such as `--max-warnings=0` as you wrote it. Until now every word with a `=` stood in quotes, though a shell reads an assignment only in front of the program's name.
+- 2d08096: The `harness-kit` stand-in says why its bundle could not be loaded and exits with 2, instead of Node's unhandled rejection, where `dist/cli.mjs` is cut off. In a checkout that holds the kit's `src/`, it runs the bin from there where `dist/` is missing or cannot be loaded.
+- cedb0d4: `lint-on-stop` counts the blocks in a row for each linter. A linter that has blocked three times in a row no longer holds the turn, with a note that names it, and the other linters still do; until now one lasting failure let every linter of the entry through.
+- 2d08096: A configuration that overrides an entry of the configuration it extends, whose options do not decode, now blames the extended file that writes them, instead of the file that overrides the entry.
+- 15fa2a9: The codegraph Policy reads the exit code of a background index build only from decimal digits, so an end line that names none (`0x10`, `1.`) no longer counts as a failed build.
+- 15fa2a9: `harness-kit config check --config <file>` checks the file as if it lay in place of the configuration your hooks run, so a proposed configuration passes or fails by what it holds. Before, every file outside its place failed, whatever it held. To check that the hooks run that very file, use `harness-kit settings check --config <file>`.
+- 95aa889: `config check` prints the adapters in the order the configuration names them, where it printed them in the order they answered, so two runs over one configuration read the same.
+- 2d08096: A configuration that cannot load because it imports a name its module does not export now says why. If the module is a chunk of a bundle that a build is rewriting, the message says to retry in a moment. If it is a package whose installed build is older than the configuration, the message names the build to run or the update to install.
+- 15fa2a9: A derived gate's path finds an element of an array only by its index in digits, not by `0x0`, `0e0` or `0.`, and a date in a Jira description whose timestamp is no whole number is left out instead of reading `1970-01-01`.
+- 15fa2a9: `format-on-edit` now formats a file edited in a linked worktree by the worktree's own formatter and configuration. In a session that started in the main checkout, the main checkout's formatter ran on it before, and a file of a worktree outside the main checkout was not formatted at all. A worktree whose formatter is not installed leaves the note that says so.
+- cedb0d4: The reference of a built-in Policy lists the fields of a list option's entries below the option (`pins[].match`, `sources[].into`, `linters[].glob`), each with its type, its default and its description, and the example configuration writes those defaults out.
+- cedb0d4: `format-on-edit` tells the agent when the formatter refuses the edited file. A formatter that exits with a code other than 0, as on a syntax error, was ignored before, so the file stayed unformatted without a word. The agent now reads the file, the exit code and the first lines the formatter wrote with the answer of its edit. The edit still stands, and nothing is said of a formatter that exits with 0.
+- 0985fa5: A defect in the worktree check's gate is no longer swallowed silently: it reaches the dispatcher, which logs it as `policy_failed_open` and lets the call through. The codegraph build's log removal, listing and close now log a defect they drop (`codegraph_build_log_removal_died`, `codegraph_build_log_listing_died`, and the problem on `codegraph_build_log_close_failed`).
+- 15fa2a9: `gate` and `gate await` keep to their time limits when the machine's clock is set while they wait. The limit was a time of day, so a clock set forward ended a run, its wait for the lock or an await early, and one set back prolonged it.
+- 2b495b3: `worktree-health` says first that an agent whose brief names its base keeps it, and names the fast-forward or the rebase after that, for a worktree meant to build on the session tip. Until now the command came first and the given base last, so an agent followed the command and left its base.
+- cedb0d4: `lint-on-stop` and `stop-command` judge a command as soon as it exits, on everything it wrote. A command that left a daemon or a background job running held the turn until the check ran out of time, where that program kept the command's output open.
+- 2d08096: The `harness-kit` command now starts through the kit launcher that every kit of this family shares. A build that cannot run now says `harness-kit cannot run:`, why, and on a `Fix:` line the build to run. Setting `MICROEINHUNDERT_SOURCE=true` runs the kit from its source where the package holds it, without trying the build.
+- cedb0d4: `format-on-edit` tells the agent that a formatter is not installed, with what to do about it. The agent reads it once in a session for each program and each working copy; at later edits the note goes to standard error, as before.
+- 15fa2a9: `main-checkout-commands` also judges a line through the shells it may leave, and refuses what it finds beside what it refused before.
+
+  - **Parts that may not run** (after `&&` or `||`, a branch, a loop's body) are judged with and without: `D=/main; [ -n "$X" ] && D=/worktree; git -C "$D" commit` is refused.
+  - **Declarations** set the variables they assign, a `~` expanded: `export D=~/main; cd "$D" && git commit` is refused.
+  - **Child shells** get the line's variables, their command's own (`D=/main sh -c '…'`, `env D=/main sh -c '…'`) and the text their parent expands.
+  - **With `unknown: "refuse"`**, a value the line may have changed out of sight (`read D`, `source env.sh`, a `for` over the name) and a function that moves, exported to a child shell or removed on a branch that may not run, are refused as unknown.
+  - **A line past the bound of its reading** is refused, whatever `unknown` says, where the Policy failed open before, let it through or kept the other Policies from answering: one that costs too much to read (a variable that doubles twenty times and is run, a script nested in scripts), takes longer than three seconds, or nests too deeply to parse (hundreds of groups, more than a hundred command substitutions). The refusal says which.
+  - **Thousands of words after a heredoc's opener** and **a blank that is not ASCII** (`ls` and a no-break space) no longer keep a line from being read; such a blank is a part of its word, as in bash.
+  - **A folder that cannot be looked up** (no permission, a name of 300 characters) no longer keeps the rest of the line from being judged; `failMode` answers only where nothing else is refused.
+  - **A `~` that `env -C` or `sudo -D` enters** is the home folder: `env -C ~/main git commit` is refused, and `env -C ~ git -C ../../.. log`, refused before by mistake, is allowed.
+  - **An error of the parser in one reading of a line** no longer keeps the other from being judged.
+
+  It is no complete account of what a shell may do: the Policy's page lists what it lets through.
+- 15fa2a9: On a Node.js that is too old for it, `harness-kit` now says how to get the right one, after which version it needs and which it found: quit the app that ran it and open it again, or start the app or the command from a shell with a newer Node.js. A session start shows this in its notice. The `harness-kit` command says it too where its build is missing, instead of ending with a stack trace or naming a build that would not help.
+- cedb0d4: A type error at two places ends with `[+1 more location, same message]` in what the agent reads, in place of `[+1 more locations, same message]`, and a line cut by one character says `[1 more character cut]`.
+- cedb0d4: The reference of the built-in Policies shows the default of every option that has a fixed one in its default column, where 26 of them named it only in their description, or not at all. What an entry that leaves an option out gets is unchanged. `ExternalPolicyOptions`, the decoded options of an external Policy, now always holds `timeoutMillis`.
+- 0985fa5: A Policy override reads its sources only up to the first one that is on: a failing read of the allow file no longer fails the check when the environment variable already turned the override on.
+- cedb0d4: `lint-on-stop` no longer runs a linter again that passed in the same session, until its command or a changed file it takes is different. A slow linter costs its time once and not at every end of a turn. A linter names other files that change its result, such as headers and its configuration, in the new option `rerunOn`; every preset names its own. A file that git ignores, such as `build/compile_commands.json`, counts when `rerunOn` names it without a wildcard; ignored folders are never searched.
+- cedb0d4: A local pin of the `toolchain` Policy that writes the default `match: 'exact'` out is no longer reported as loosening a pin of the extended configuration that leaves `match` out, nor the other way round. Both say the same.
+- 15fa2a9: A command the kit prints for the agent to run holds a branch, a remote, a plugin or a path as one word of the shell, and does what it says for that name alone. Git accepts a branch named `feature/$(…)`, and the `git push` of `work-saved` and `pull-request` printed it as it is, so an agent that ran the line ran what the name holds, which another person may have chosen. Such a name is in single quotes now.
+
+  - A printed push or merge that names a branch names it in full, `refs/heads/<branch>:refs/heads/<branch>`, since git reads a branch named `@`, `tag`, `heads/main` or `--mirror` as something else. `git push` and `git push -u origin HEAD` print as before.
+  - A name with a character that cannot be printed (a control character, a line separator, a change of direction) gets no command: the message says what to do without it.
+  - A `createHint` is not filled with a name that holds shell syntax, starts with `-` or `+`, or is `@`.
+  - A configuration whose `remote` for `work-saved` or `pull-request` is empty, starts with a dash or holds such a character is refused, naming the option: git reads `--mirror` in its place as an option.
+  - Branch names in the messages of `work-saved` and `pull-request` stand in backticks.
+  - In every message but those of `main-checkout-paths` and `main-checkout-commands`, such a character of a branch, a path or a text of the forge or the tracker stands as `�`, so a name with a line feed in it adds no line that reads as the kit's own.
+- cedb0d4: The Policies that judge the files a `Bash` call writes, such as `new-file` and those that protect files, name the right files of an edit in place:
+
+  - The program of `perl -pi -e '<program>' file` and `ruby -i -pe '<program>' file`, and the script of `perl -pi fix.pl file`, are no edited files. Only `file` is.
+  - `awk -i inplace '<program>' file` and its `gawk` form edit `file`, which these Policies did not see before.
+- 018ef95: A session that writes its state again just as another session's start sweeps it no longer loses that state where a second sweep runs at the same time or the first one is stopped: what is not yet back in the session's folder is kept, and a later session start puts it back.
+- 2d08096: The session-state sweep makes the folders it puts back owner-only (mode 700) like every state folder, and puts files back by renaming them, without replacing an entry the session made, where the file system refuses hard links.
+- 95aa889: The README's setup runs `settings sync` before `config check`, which in a new repository fails until the settings are written, and the description of `hookRuntime` says that a hook whose Node is missing prints a note and lets the call go on.
+- cedb0d4: `shell-edits` no longer blames an editor that runs on another host for files changed here: `ssh host 'sed -i …' && npx vp fmt src` gives no note on what the formatter wrote.
+- 4d22490: `lint-on-stop` and `stop-command` no longer hold a session for what others merged while it ran. `session-start`, the default `diffBase`, now moves on with the default branch of `origin`: what your checkout has taken in from there does not count as the session's change, and `{diff_base}` moves on with it. The session's own commits and edits still count, also after it has merged that branch in.
+- cedb0d4: `shell-edits` no longer blames a program that wrote none of the files a formatter on the same line did. After `npx vp fmt src && git diff | sed -n 1,20p` the agent was told that it had changed files through `sed`.
+
+  - `sed` and `awk` count only with an in-place option.
+  - `perl` and `ruby` run as a line filter (`-n`, `-p`) count only with `-i`; a script of theirs counts as before.
+  - Such a filter still counts where the line also writes into a file and moves or copies one (`sed … a.ts > tmp && mv tmp a.ts`).
+  - `tee` is blamed only for the files it is given, so `npx vp fmt src | tee fmt.log` names nothing, and `sponge` is an editor by default in the same way.
+  - A file the line only reads through a redirection (`< a.ts`) is not named.
+
+  `new-file` reads the same options, so it no longer takes the `i` of `perl -MList::Util` for an edit in place, and sees what `sed -I` of BSD and `sed -i -es/a/b/` edit.
+- 4acbb74: `shell-edits` credits a stream editor in place only with the files it is given. After `sed -i s/1/2/ message.txt && npx vp fmt src` the agent was told that it had changed every file the formatter wrote through `sed`; now nothing is named.
+
+  Where the line does not tell the files (`sed -i … src/*.ts`, `xargs sed -i …`), every changed file is named as before.
+- 4acbb74: `shell-edits` names a `sed` or `awk` that only filters just where the line moves or copies what it wrote onto a changed file. A line that kept a formatter's log and moved it, or copied some other file, blamed the filter that read beside it: `npx vp fmt src > fmt.log; sed -n 1,5p fmt.log; mv fmt.log old.log`.
+
+  An editor that may write any file, such as `python3`, is named beside `tee` or a redirection only for a changed file that no write on the line accounts for.
+- 4acbb74: `shell-edits` names a tracked file that a line writes by a relative path after it moved the shell: `cd src && printf … > a.ts` was read from the folder the shell ended in, so nothing was named.
+- 15fa2a9: `shell-edits`, and `format-on-edit` with `shellWrites`, now see what one `Bash` call writes in every folder a Policy limited by `stack` or `whenFile` works in. Before, only the files in the first of those folders were formatted or named.
+- 15fa2a9: `shell-edits`, and `format-on-edit` with `shellWrites`, now read the checkout a `Bash` call ran in. An agent working in a linked worktree was told that its read-only command had changed files that another session was editing in the main checkout, those files were formatted for it, and its own writes in the worktree went unseen.
+- cedb0d4: `lint-on-stop` holds the turn when clang-tidy skips the changed sources because its compile database is empty. clang-tidy passes then, so the turn used to end with nothing checked. The agent reads which sources were skipped and that `compile_commands.json` has to be written again. A linter you write out does the same with `findings: 'clang-tidy'`.
+- cedb0d4: The description of `format-on-edit`'s `shellWritesLimit` says where the note on a passed limit goes: into Claude Code's debug log; the agent is not told.
+- 15fa2a9: `GIT_SAFETY` now also denies `git stash pop`, which drops the entry it applies and takes the top entry of the one stash every worktree of a repository shares, so an agent's pop can apply and drop another agent's work. `git stash apply <entry>` keeps the entry and stays allowed.
+- cedb0d4: `shell-edits` and the Policies that judge what a `Bash` call writes read more spellings of a stream editor's options:
+
+  - `perl -0xFF fix.pl`, `perl -dt:Trace fix.pl`, `perl -wd:Trace fix.pl` and `ruby -Kn fix.rb` run a script that may edit any file, so `shell-edits` names what the call changed.
+  - `sed -i -nes/a/b/p file` edits `file`: its script stands at the end of a group of options.
+  - A backup suffix such as the one of `sed -i.before` is no longer read as further options.
+- 2d08096: A configuration that fails to load with a `TypeError` reading `bind` or Effect's `Fiber.runLoop: Not a valid effect`, the forms a bundle swapped by a rebuild takes, now says a rebuild can cause it and to retry in a moment.
+- e6a7925: Two sessions that start at once no longer both report the same old session's state as removed: a sweep leaves a folder that another one set aside within the last minute to that sweep, and still removes one that a killed sweep left behind.
+- 2d08096: The session-state sweep no longer overwrites an entry a session writes while the sweep puts back a folder it set aside: a file is linked into place and a folder made there, so an entry that appeared in the meantime stays as the session wrote it.
+- cedb0d4: `lint-on-stop` answers when its time is up: the agent reads what the finished linters found, and which linter did not finish and how long it had, instead of only that the Policy did not decide. The linter that ran out of time runs after the others at the next stop, so it no longer keeps them from running. `stop-command` names its command and how long that had.
+- 15fa2a9: A hook payload that is not JSON with a known `hook_event_name`, and a project catalog file that does not parse as JSON, now say why in parentheses, such as `(Expected a valid JSON string)`.
+- 15fa2a9: `work-saved` and `pull-request` no longer take a count of commits they cannot read for 0, which said that everything is pushed. Where `git` gives no count, because it refuses, runs out of time or prints something else, as a wrapper of that name on the `PATH` may, the stop is blocked with "Cannot tell whether `<branch>`'s commits are pushed", what git was asked and what went wrong in one line, each cut to a length of its own, and the command that pushes them, beside everything else the check found.
+- 15fa2a9: A hook whose program throws a value that has no conversion to a text while it loads, such as an object without a prototype, still blocks with exit code 2 and says what was thrown. It ended with Node's 1 before, which lets the tool call through.
+- cedb0d4: A refusal or question about the main checkout shows an argument with a `=` as it is (`--outDir=dist`), in its reason and in the command it names instead, rather than in quotes.
+- 0a2fd57: When `"type": "commonjs"` in a `package.json` keeps `harness.config.ts` from loading, the `Fix:` line names that `package.json` and says to set `"type": "module"`.
+- 2d08096: A run from the source (`MICROEINHUNDERT_SOURCE=true`) keeps Node's compile cache in the package's `node_modules/.cache/<tool>/compile-cache`, no longer in a `src/node_modules` folder.
+- 15fa2a9: A command that fails with a long answer prints all of it: the process ended before a pipe that is read slowly had taken what was written, on the Mac after the first 64 KB, and now ends once standard output and standard error have flushed, whatever its exit code. An exception that comes while it waits for them is reported, and neither it nor SIGHUP, SIGINT or SIGTERM changes that code.
+- 15fa2a9: What a kit says of a failure's cause, in a message or the log, is complete and short:
+
+  - **What an error holds in an Effect `Cause`** is named, every defect once and five at most (`cause=TypeError: …`), where the text said only "Constructor adapter can only throw schema issues".
+  - **A failed validation** says what was expected and where (`cause=Expected number at ["count"]`), in place of nothing or of the whole tree of the Schema.
+  - **A failure of the file system or a process** is told once, with the system's error (`PlatformError: NotFound: FileSystem.open (/config) (cause=Error: ENOENT: …)`), and no message holds Effect's type markers.
+  - **A value that is no error** is cut at 300 characters.
+- 2d08096: A configuration whose load rejects with Effect's `Fiber.runLoop: Not a valid effect` as a bare string, as Effect's runtime rejects it, now names a rebuild as the possible cause like the `Error` form, and a `TypeError` reading `bind` of `null` or any other bug of the configuration is no longer told to retry.
+
 ## 2.0.0
 
 ### Major Changes
