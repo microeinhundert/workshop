@@ -368,6 +368,7 @@ void FFlashReviewSpec::Define()
 
 		constexpr const TCHAR* Even = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":67},"Parameters":{"Level":{"Level":1}}}])");
 		constexpr const TCHAR* Run = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":67},"Parameters":{"Source":{"Source":"Runner"},"Spacing":{"Spacing":12},"Speed":{"Speed":25}}}])");
+		constexpr const TCHAR* Runners = TEXT(R"("Entries":[{"From":{"From":0},"To":{"To":67},"Parameters":{"Level":{"Level":1},"Source":{"Source":"Runner"},"Spacing":{"Spacing":12},"Speed":{"Speed":25}}}])");
 		// The heads dark and turned by turns, without a gap.
 		TArray<FString> Turns;
 
@@ -432,6 +433,13 @@ void FFlashReviewSpec::Define()
 					{ClipOf(TEXT("flashing"), 8.0, 1.0, 0.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":1},%s}}])"), Flashing)),
 						ClipOf(TEXT("dark"), 9.0, 12.0, 10.0, 0.0, TEXT(R"("Entries":[{"Parameters":{"Intensity":{"Intensity":0}}}])"))})},
 				TEXT("flashing")},
+			{TEXT("A steady Clip that fades into flashes"),
+				{LaneOf(Strobes, TEXT("rising"),
+					{ClipOf(TEXT("steady"), 0.0, 4.0, 0.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"Parameters":{%s}}])"), Full)),
+						ClipOf(TEXT("flashing"), 4.0, 20.0, 8.0, 0.0, FString::Printf(TEXT(R"("Entries":[{"Parameters":{%s,%s}}])"), Full, Flashing))})},
+				TEXT("flashing")},
+			{TEXT("A strike beside an even line that fades into runners"),
+				{LaneOf(Lines, TEXT("fading"), {ClipOf(TEXT("even"), 0.0, 1.0, 0.0, 0.0, Even), ClipOf(TEXT("runner"), 1.0, ScoreBeats - 1.0, 24.0, 0.0, Runners)}), Part(TEXT("struck"), 67.0, 87.0, LineLevel)}, TEXT("struck")},
 			{TEXT("A fifth of a line that shows the wall"), {Wall, Part(TEXT("showing"), 0.0, 17.0, TEXT(R"("Level":{"Level":1},"Source":{"Source":"Screens"})")), Part(TEXT("plain"), 17.0, 87.0, LineLevel)}, TEXT("plain+showing")},
 			{TEXT("A shutter that opens below the dimmer"), {Long(Heads, TEXT("closed"), TEXT(R"("Shutter":{"Values":[0]})")), Short(Heads, TEXT("open"), TEXT(R"("Shutter":{"Values":[1]})")), Long(Heads, TEXT("dimmer"), TEXT(R"("Dimmer":{"Values":[1]})"))},
 				TEXT("closed+dimmer+open")},

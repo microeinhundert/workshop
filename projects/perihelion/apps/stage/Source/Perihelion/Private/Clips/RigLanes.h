@@ -270,14 +270,9 @@ namespace Perihelion
 			FMoment* Until = nullptr;
 
 			/**
-			 * A Lane whose Clip has faded in so far.
+			 * A Clip that is the only one of its Lane, with all of its light.
 			 */
-			int32 Fading = INDEX_NONE;
-
-			/**
-			 * How far, 0 to 1.
-			 */
-			TOptional<double> FadedIn;
+			TOptional<FClipPlace> Alone;
 		};
 
 		/**
@@ -307,10 +302,11 @@ namespace Perihelion
 		FChange ChangeOf(int32 Id, const FStep& Step, double Rise) const;
 
 		/**
-		 * Which Clip of a Lane it is that has a unit brighten, where the Lane does: the one that plays, unless the one
-		 * before it gives the light yet, or kept light away until now that the one that plays adds nothing to.
+		 * Which Clip of a Lane it is that has a unit brighten or darken, where the Lane does: of two that
+		 * fade into each other the one with the larger part in it. Otherwise light goes with the Clip before,
+		 * and comes with the one that plays, unless that brings none and the one before only kept light away.
 		 */
-		FClipPlace BrighteningOf(int32 Id, int32 Lane, const FClipsOn& Clips, const FStep& Step) const;
+		FClipPlace ChangingOf(int32 Id, int32 Lane, const FClipsOn& Clips, const FStep& Step, bool bBrightens) const;
 
 		/**
 		 * The Clips of a Lane on a unit in a step.
@@ -328,10 +324,9 @@ namespace Perihelion
 		FState Below(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments) const;
 
 		/**
-		 * Lays what a Lane shows on a unit over what is below it. A Clip that
-		 * fades in may be taken to have done so up to a share, 0 to 1.
+		 * Lays what a Lane shows on a unit over what is below it.
 		 */
-		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State, TOptional<double> FadedIn = {}) const;
+		void LayLane(EAsked Asked, int32 Id, int32 Lane, FMoment& Moment, FMoments& Moments, FState& State) const;
 
 		/**
 		 * A fact of a Clip of a Lane on a unit.
