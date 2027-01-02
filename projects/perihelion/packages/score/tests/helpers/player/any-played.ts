@@ -148,6 +148,7 @@ const Entries = Schema.NonEmptyArray(Schema.Union([SendingEntry, SettingEntry]))
 const PLAYING = {
   FadeInBeats: Schema.Literals([0, 1, 2]),
   FadeOutBeats: Schema.Literals([0, 0, 1]),
+  FadeRampBeats: Schema.optionalKey(Schema.Literals([0.25, 1])),
   OffsetBeats: Schema.optionalKey(whole(0, 3)),
   Reaction: Schema.optionalKey(
     Schema.Struct({

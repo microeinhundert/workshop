@@ -511,6 +511,7 @@ namespace Perihelion::ScoreReader
 			FClipTiming Timing{.StartBeat = Clip.GetNumberField(TEXT("StartBeat")), .LengthBeats = Clip.GetNumberField(TEXT("LengthBeats")), .Reaction = ReactionOf(Clip)};
 			Clip.TryGetNumberField(TEXT("FadeInBeats"), Timing.FadeInBeats);
 			Clip.TryGetNumberField(TEXT("FadeOutBeats"), Timing.FadeOutBeats);
+			Clip.TryGetNumberField(TEXT("FadeRampBeats"), Timing.FadeRampBeats);
 			Clip.TryGetNumberField(TEXT("OffsetBeats"), Timing.OffsetBeats);
 
 			return Timing;

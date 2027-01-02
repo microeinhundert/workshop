@@ -110,12 +110,31 @@ const lightBlended = (fade: Fade, standing: HeadValues): HeadValues => {
 };
 
 /**
- * The share of a fade that has passed. One of no beats has passed at once.
+ * `fade-ramp`: how far a fade has come after a share of its beats, where it gathers pace over a share of them.
  */
-const passed = (since: number, beats: number) => {
-  const share = Option.getOrElse(Number.divide(since, beats), Function.constant(1));
+const wayAt = (share: number, ramp: number): number => {
+  if (share > 1 - ramp) {
+    return 1 - wayAt(1 - share, ramp);
+  }
 
-  return Number.min(share, 1);
+  if (share < ramp) {
+    const gathered = share / ramp;
+
+    return (ramp / (1 - ramp)) * gathered ** 3 * (1 - gathered / 2);
+  }
+
+  return (share - ramp / 2) / (1 - ramp);
+};
+
+/**
+ * How far a fade has come so many beats after it began. One of no beats is over at once.
+ */
+const passed = (since: number, beats: number, rampBeats = 0) => {
+  if (since >= beats) {
+    return 1;
+  }
+
+  return wayAt(since / beats, Number.min(rampBeats / beats, 1 / 2));
 };
 
 /**
@@ -179,7 +198,7 @@ const fadedIn = (under: Under, following: Following): Shown => {
   return (beat) => {
     const fade = {
       from: from(beat),
-      share: passed(beat - clip.StartBeat, clip.FadeInBeats),
+      share: passed(beat - clip.StartBeat, clip.FadeInBeats, clip.FadeRampBeats),
       to: clipOver(under, following)(beat),
     };
 
@@ -204,7 +223,7 @@ const fadedOut = (under: Under, following: Following): Shown => {
   return (beat) => {
     const fade = {
       from: under.below(beat),
-      share: passed(end - beat, clip.FadeOutBeats),
+      share: passed(end - beat, clip.FadeOutBeats, clip.FadeRampBeats),
       to: clipOver(under, following)(beat),
     };
 
